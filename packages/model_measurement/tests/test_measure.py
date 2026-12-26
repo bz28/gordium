@@ -2705,6 +2705,29 @@ def test_a_spot_by_a_part_standing_in_the_courtyard_is_that_parts():
     assert grade is None and "is 3.00 ft below the grade plane" in why, why
 
 
+def test_a_courtyard_spot_under_an_eave_or_just_inside_its_wall_is_the_courtyards():
+    """Round 2: a spot at a courtyard wall's foot under a roof hanging 1.5 ft over the courtyard (the plan is every
+    face seen from above, so the eave line is the courtyard's edge), or 0.3 ft inside the drawn wall, was nobody's:
+    a courtyard 1 ft lower measured 0.0. It is the courtyard's, as such a spot at an outside wall is that wall's. A
+    spot under a part standing in the courtyard, far from its walls, is nobody's (ground beneath it), never the
+    courtyard's."""
+    from model_measurement.places.ithaca_city.measure import _grade_from_points
+    house = _court_house()
+    roof = house[0]["faces"][1]
+    roof["holes"] = [[[x, y, 34] for x, y in [(19.5, 36.5), (25.5, 36.5), (25.5, 53.5), (19.5, 53.5)]]]
+    foot = [[22.5, 35.3, -1], [22.5, 54.7, -1], [18.3, 45, -1], [26.7, 45, -1]]
+    open_ = [[22.5, 37.5, 0], [22.5, 52.5, 0], [20.5, 45, 0], [24.5, 45, 0]]
+    grade, why = _grade_from_points(house, OUTSIDE + foot + open_)
+    assert grade is None and "is 1.00 ft below the grade plane" in why, why
+    assert _grade_from_points(house, OUTSIDE + [[x, y, 0] for x, y, _ in foot]) == (0.0, None)
+    grade, why = _grade_from_points(_court_house(), OUTSIDE + COURT + [[17.7, 45, -10]])
+    assert grade is None and "is 10.00 ft below" in why, why
+    island = prism([(19.5, 40), (25.5, 40), (25.5, 50), (19.5, 50)], 0, 10, id="island")
+    court = [[22.5, 35.5, 0], [22.5, 54.5, 0], [18.3, 45, 0], [26.7, 45, 0]]
+    by_it = [[22.5, 39.5, 0], [25.8, 45, 0], [22.5, 50.5, 0], [19.2, 45, 0]]
+    assert _grade_from_points(_court_house() + [island], OUTSIDE + court + by_it + [[22.5, 45, -5]]) == (0.0, None)
+
+
 def test_flat_ground_and_an_open_sided_courtyard_measure_as_before():
     """GOD-269: flat ground is flat everywhere, the courtyard too: never held for it. A courtyard open on one side
     (a U) is no hole: its walls are the outline's own, read from the spots by them as before."""

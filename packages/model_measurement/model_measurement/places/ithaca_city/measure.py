@@ -2025,13 +2025,13 @@ def _grade_from_points(buildings: list[dict], points: list, others: list = ()) -
     if short:                           # for along it (GOD-268): held, never measured without it
         return None, short
     courts = _courtyards(outline)       # a courtyard's spots are its own ground, never an outside wall's (GOD-269)
-    def courts_own(hole, own, p):       # a spot in the courtyard, unless by a wall of a part standing in it (an
-        here = Point(p[0], p[1])        # island of the building, whose own outside walls those are)
-        if not hole.covers(here):
-            return False
-        isle = [w for w in walls if hole.covers(w)]
-        reach = min((w.distance(here) for w in isle), default=math.inf)
-        return reach > SPOT_REACH or reach > min((w.distance(here) for w in own), default=math.inf)
+    def courts_own(hole, own, p):       # the courtyard's spot: by its walls (within SPOT_REACH, nearer them than any
+        here = Point(p[0], p[1])        # other wall: one at a wall's foot under an eave, or just inside the drawn
+        to_court = min((w.distance(here) for w in own), default=math.inf)      # wall, too, as at an outside wall),
+        to_other = min((w.distance(here) for w in walls), default=math.inf)    # or in its open ground away from every
+        if to_court <= SPOT_REACH and to_court < to_other:                     # other wall (never under or by a part
+            return True                                                        # standing in it: that part's own)
+        return to_other > SPOT_REACH and hole.difference(outline).covers(here)
     inside = [[p for p in points if courts_own(hole, own, p)] for hole, own in courts]
     points = [p for p in points if not any(p in spots for spots in inside)]
     elsewhere = [_projection(b) for b in others if b.get("faces")]          # filled: a point under one is its own
