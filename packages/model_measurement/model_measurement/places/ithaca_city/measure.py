@@ -1554,13 +1554,13 @@ def ground_not_finished(facts: dict) -> str | None:
     ground after completion of any change in contour": ground as it is now is finished only where nothing will change
     it, which only the architect knows. So existing ground (grade_is existing) never decides, and spot grades or
     terrain decide only where stated finished: grade_is finished (Rhino's "No regrading near the house", a regrade),
-    or Revit's "Finished spot grades" (grade_from finished_spots). Revit's plain "Spot grades" send no grade_is: they
-    are the ground as it is (docs/decisions/2026-11-25_story_facts_from_the_model.md; routes.story_place reads them
+    or Revit's "Finished spot grades" (grade_from finished_spots). Revit's plain "Spot grades" send grade_is only where
+    "Gordium: Spot grades are finished ground" is answered (GOD-218; blank: none): unanswered they are the ground as it is (docs/decisions/2026-11-25_story_facts_from_the_model.md; routes.story_place reads them
     so), and wait for the architect's word (GOD-206: a 30 ft box on them passed). Flat ground stated with its
     elevation (grade_elevation, "the ground level heights are measured from", README) is the architect's own grade
     plane: it decides."""
     if facts.get("grade_is") == "existing":
-        return stop("existing_grade")
+        return stop("existing_spots" if facts.get("grade_from") == "spot" else "existing_grade")
     if facts.get("grade_is") != "finished" and facts.get("grade_points") and facts.get("grade_from") != "finished_spots":
         # the words follow where the ground came from: Revit's plain spot grades, or terrain / a source not said
         return stop("spots_not_finished" if facts.get("grade_from") == "spot" else "ground_not_stated_finished")
@@ -2290,7 +2290,14 @@ def _measure(site: dict, facts: dict) -> dict[str, dict]:
     if why_ground:
         for name in ("building_height", "stories"):
             if out[name].get("value") is None and not out[name].get("readings"):
-                continue                       # nothing measured: its own reason (no ground, ...) says why
+                # nothing measured: its own reason (no building, ...) says why; but ground stated existing with no
+                # heights sent (Revit's plain spot grades answered not finished, GOD-218: their heights would be the
+                # design's ground, so none go) is no missing ground: the existing-ground stop says what to do (only
+                # where spot grades were placed: existing ground with no level given at all keeps "isn't given", PR #18)
+                if (facts.get("grade_is") == "existing" and facts.get("grade_from") == "spot"
+                        and out[name].get("reason") == stop("no_ground")):
+                    out[name] = _missing(name, stop("existing_spots_unread"))
+                continue
             as_is = out[name].get("value")     # what the ground as it is gives: shown, never decides (no reading)
             as_is_readings = sorted({r["value"] for r in out[name].get("readings") or [] if r.get("value") is not None})
             out[name] = _missing(name, why_ground)

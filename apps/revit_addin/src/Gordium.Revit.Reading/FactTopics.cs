@@ -30,7 +30,7 @@ public static class FactTopics
     {
         // the lot and the site (zoning)
         ["facts.corner_lot"] = Lot, ["facts.abuts_r1_district"] = Lot, ["facts.street_line"] = Lot, ["facts.stream_near_lot"] = Lot,
-        ["facts.stream_distance"] = Lot, ["facts.lot_surveyed"] = Lot, ["facts.grade_from"] = Lot, ["facts.primary_buildings"] = Lot,
+        ["facts.stream_distance"] = Lot, ["facts.lot_surveyed"] = Lot, ["facts.grade_from"] = Lot, ["facts.grade_is"] = Lot, ["facts.primary_buildings"] = Lot,
         ["facts.primary_buildings_same_use"] = Lot, ["facts.primary_floor_area"] = Lot,
         // the use and its units
         ["facts.dwelling_units"] = Use, ["facts.attached_units_in_building"] = Use, ["facts.accessory_dwelling_unit"] = Use,

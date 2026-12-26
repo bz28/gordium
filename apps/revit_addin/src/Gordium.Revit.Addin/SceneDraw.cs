@@ -168,14 +168,9 @@ internal static class SceneDraw
                 : Prism(doc, outline, z0, z1, context ? RevitRead.ContextMark : null);
             ids[ds.UniqueId] = oid;
         }
-        foreach (var p in scene["spots"]!.AsArray())
-        {
-            var ds = DirectShape.CreateElement(doc, new ElementId(BuiltInCategory.OST_GenericModel));
-            ds.ApplicationId = RevitRead.MarkApplication;
-            ds.ApplicationDataId = RevitRead.SpotMark;
-            ds.SetShape(new List<GeometryObject> { Autodesk.Revit.DB.Point.Create(new XYZ(p![0]!.GetValue<double>() - offset.X,
-                p[1]!.GetValue<double>() - offset.Y, p[2]!.GetValue<double>() - offset.Z)) });
-        }
+        foreach (var p in scene["spots"]!.AsArray())        // the architect's own marker (GradeMarkers, GOD-218)
+            GradeMarkers.Place(doc, new XYZ(p![0]!.GetValue<double>() - offset.X, p[1]!.GetValue<double>() - offset.Y,
+                                            p[2]!.GetValue<double>() - offset.Z), Gordium.Revit.Reading.SpotKind.Plain);
         if (t.Commit() != TransactionStatus.Committed)
             throw new InvalidOperationException("Revit didn't commit the scene's drawing");
         return new Drawn(ids, facts, buildings);
