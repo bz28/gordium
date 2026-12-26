@@ -129,7 +129,7 @@ public static class StairReader
             return ["the model's inside wasn't read"];
         var why = new List<string>();
         if (MarkReading.AllStairs(model) is not true)
-            why.Add($"{Marks.AllStairs.Name} is {(MarkReading.AllStairs(model) is false ? "No" : "not set")} on Project " +
+            why.Add($"{Marks.AllStairs.Quoted} is {(MarkReading.AllStairs(model) is false ? "No" : "not set")} on Project " +
                     "Information: until it says Yes, a stair not drawn as one would go unchecked");
         why.AddRange(Blockers(model));
         return why;
@@ -387,12 +387,12 @@ public static class StairReader
         var why = new List<string>();
         const string Read = "the mark can't clear a Revit stair or railing: it is read as one (clear the mark, or delete the element if it isn't one)";
         foreach (var s in (records.Stairs ?? []).Where(s => SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption) && MarkedNotAStair(s.InstanceMarks)))
-            why.Add($"Stair \"{s.Name ?? s.UniqueId}\" is marked {Marks.NotAStair.Name} Yes, but {Read}");
+            why.Add($"Stair \"{s.Name ?? s.UniqueId}\" is marked {Marks.NotAStair.Quoted} Yes, but {Read}");
         foreach (var r in (records.Railings ?? []).Where(r => SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && MarkedNotAStair(r.InstanceMarks)))
-            why.Add($"Railing \"{r.Name ?? r.UniqueId}\" is marked {Marks.NotAStair.Name} Yes, but {Read}");
+            why.Add($"Railing \"{r.Name ?? r.UniqueId}\" is marked {Marks.NotAStair.Quoted} Yes, but {Read}");
         foreach (var c in records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
                                                              && MarkedNotAStair(c.InstanceMarks) && StairKinds.Contains(c.Kind)))
-            why.Add($"{c.BuiltInCategory.Replace("OST_", "")} \"{c.Name ?? c.UniqueId}\" ({c.Kind}) is marked {Marks.NotAStair.Name} Yes, but {Read}");
+            why.Add($"{c.BuiltInCategory.Replace("OST_", "")} \"{c.Name ?? c.UniqueId}\" ({c.Kind}) is marked {Marks.NotAStair.Quoted} Yes, but {Read}");
         return why;
     }
 
@@ -1477,7 +1477,7 @@ public static class StairReader
             why = null;
             if (MarkReading.AllGuards(model) is not true)
             {
-                why = $"{Marks.AllGuards.Name} is {(MarkReading.AllGuards(model) is false ? "No" : "not set")} on Project " +
+                why = $"{Marks.AllGuards.Quoted} is {(MarkReading.AllGuards(model) is false ? "No" : "not set")} on Project " +
                       "Information: until it says Yes, a handrail drawn as something else (a wall sweep) would be missed";
                 return null;
             }
@@ -1498,7 +1498,7 @@ public static class StairReader
                 var top = Marks.YesNo(r.TypeMarks.TryGetValue(Marks.TopRailIsHandrail.Guid, out var v) ? v : null);
                 if (top is null && r.Parts.Any(p => p.Kind == RailingPartKind.TopRail && p.Solids is { Count: > 0 }))
                 {
-                    why = $"{Marks.TopRailIsHandrail.Name} isn't set on the type of railing \"{r.Name ?? r.UniqueId}\": whether its top rail is a handrail isn't stated";
+                    why = $"{Marks.TopRailIsHandrail.Quoted} isn't set on the type of railing \"{r.Name ?? r.UniqueId}\": whether its top rail is a handrail isn't stated";
                     return null;
                 }
                 var (a0, a1) = _regions[uid];
@@ -2642,7 +2642,7 @@ public static class StairReader
             RefuseRailing(e);
             return $"a railing ({Named(e)}) stands on its {side} side and isn't read as its handrail beside the wall (it isn't on " +
                    "this stair, rises more than 38 in over the nosings, reaches past the middle or the wall face, can't be read exactly, " +
-                   $"or has a part not sent as a handrail, such as a top rail marked {Marks.TopRailIsHandrail.Name} No, a post " +
+                   $"or has a part not sent as a handrail, such as a top rail marked {Marks.TopRailIsHandrail.Quoted} No, a post " +
                    "or a baluster, standing farther in than its handrail)";
         }
 

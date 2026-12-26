@@ -24,7 +24,12 @@ public enum MarkBinding { Instance, Type }
 /// <param name="Feeds">The interior description's field it feeds (for the architect's tooltip and the tests).</param>
 /// <param name="Description">The tooltip Revit shows the architect.</param>
 public sealed record MarkDefinition(string Name, Guid Guid, MarkValueKind Kind, MarkBinding Binding,
-                                    IReadOnlyList<string> Categories, string Feeds, string Description);
+                                    IReadOnlyList<string> Categories, string Feeds, string Description)
+{
+    /// <summary>The name in quotes, as every reason names a mark, so it reads as the parameter's name inside a sentence
+    /// (GOD-256: <c>"Gordium: Operation" is not set</c>, never <c>Gordium: Operation is not set</c>).</summary>
+    public string Quoted => $"\"{Name}\"";
+}
 
 /// <summary>Gordium's marks, exactly the design note's section 3 table.</summary>
 public static class Marks

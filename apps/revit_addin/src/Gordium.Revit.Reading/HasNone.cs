@@ -92,7 +92,7 @@ public static class HasNone
                 foreach (var s in (records.Stairs ?? []).Where(s => InDesign(s.PhaseDemolished, s.DesignOption)))
                     conflicts.Add($"stair \"{s.Name ?? s.UniqueId}\" is drawn");
                 if (MarkReading.AllStairs(model) is false)
-                    conflicts.Add($"{Marks.AllStairs.Name} is No (a stair not drawn as a Revit stair)");
+                    conflicts.Add($"{Marks.AllStairs.Quoted} is No (a stair not drawn as a Revit stair)");
                 blockers.AddRange(StairReader.Blockers(model));
                 found = "no Revit stair in the model";
                 break;
@@ -110,7 +110,7 @@ public static class HasNone
                     if (!(records.Stairs ?? []).Any(s => StairReader.OnStair(s, r)))
                         conflicts.Add($"railing \"{r.Name ?? r.UniqueId}\" is drawn on no stair (a guard)");
                 if (MarkReading.AllGuards(model) is false)
-                    conflicts.Add($"{Marks.AllGuards.Name} is No (a guard or handrail not drawn as a railing)");
+                    conflicts.Add($"{Marks.AllGuards.Quoted} is No (a guard or handrail not drawn as a railing)");
                 // a railing on a stair not read as a handrail beside a wall may be a guard along the stair
                 blockers.AddRange(GuardReader.Blockers(model, stairs));
                 found = "no railing off a stair in the model";

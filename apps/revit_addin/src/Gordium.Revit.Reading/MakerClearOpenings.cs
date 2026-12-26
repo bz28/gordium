@@ -196,7 +196,7 @@ public static class ClearPrefills
                 $"{label}: its clear opening was filled by Gordium from {source![SourcePrefix.Length..].Split(',')[0]} earlier, but " +
                 $"the type no longer matches (its Manufacturer {Quote(e.TypeManufacturer)}, Window Type {Quote(windowType)}, Model " +
                 $"{Quote(e.TypeModel)}): re-check it against the maker's tables before confirming, or empty its " +
-                $"{Marks.ClearWidth.Name}, {Marks.ClearHeight.Name} and {Marks.ClearSource.Name}.");
+                $"{Marks.ClearWidth.Quoted}, {Marks.ClearHeight.Quoted} and {Marks.ClearSource.Quoted}.");
         if (entry is null)
         {
             if (MakerClearOpenings.MakerOf(e.TypeManufacturer) is not { } maker)
@@ -205,9 +205,9 @@ public static class ClearPrefills
             return new(e.TypeUniqueId!, label, PrefillState.KnownMakerOnly,
                 $"{label}: made by {maker.Maker}, but its Window Type ({Quote(windowType)}) and Model ({Quote(e.TypeModel)}) " +
                 "aren't a product line Gordium has a formula for, so Gordium fills nothing: " + (empty
-                    ? $"take its clear opening from {maker.Maker}'s clear-opening tables ({pdfs}) into {Marks.ClearWidth.Name}, " +
-                      $"{Marks.ClearHeight.Name} and {Marks.ClearSource.Name}."
-                    : $"its {Marks.ClearWidth.Name}, {Marks.ClearHeight.Name} and {Marks.ClearSource.Name} are as typed on it " +
+                    ? $"take its clear opening from {maker.Maker}'s clear-opening tables ({pdfs}) into {Marks.ClearWidth.Quoted}, " +
+                      $"{Marks.ClearHeight.Quoted} and {Marks.ClearSource.Quoted}."
+                    : $"its {Marks.ClearWidth.Quoted}, {Marks.ClearHeight.Quoted} and {Marks.ClearSource.Quoted} are as typed on it " +
                       $"(check them against {maker.Maker}'s clear-opening tables: {pdfs})."));
         }
         var vent = Shared(e, [entry.VentAreaParameter]) is { HasValue: true, Number: { } a } && double.IsFinite(a) ? a : (double?)null;
@@ -215,8 +215,8 @@ public static class ClearPrefills
         // the formula is for its operation only: an Operation set to another is never filled; unset, the line asks for it
         var operation = Marks.Text(MarkReading.Value(e, Marks.Operation));
         if (fill is not null && operation is not null && Operations.ForOpening(operation) != Operations.ForOpening(entry.Operation))
-            (fill, why) = (null, $"its {Marks.Operation.Name} is \"{operation}\", but {entry.Maker}'s formula is for a {entry.Operation}");
-        var ask = operation is null ? $" Set its {Marks.Operation.Name} to {entry.Operation} (the formula is for one)." : "";
+            (fill, why) = (null, $"its {Marks.Operation.Quoted} is \"{operation}\", but {entry.Maker}'s formula is for a {entry.Operation}");
+        var ask = operation is null ? $" Set its {Marks.Operation.Quoted} to {entry.Operation} (the formula is for one)." : "";
         if (empty)
         {
             if (fill is not { } f)
@@ -236,7 +236,7 @@ public static class ClearPrefills
             && Math.Abs(h - now.Height) <= SameFeet && source == now.Source)
             return new(e.TypeUniqueId!, label, PrefillState.Filled, Line(label, entry, done: true) + ask);
         return new(e.TypeUniqueId!, label, PrefillState.Differs,
-            $"{label}: its {Marks.ClearSource.Name} says Gordium filled it, but its clear opening isn't what Gordium would " +
+            $"{label}: its {Marks.ClearSource.Quoted} says Gordium filled it, but its clear opening isn't what Gordium would " +
             $"fill now ({(fill is null ? why : "the type was resized, or a value edited since")}): check all three against " +
             $"{entry.Maker}'s tables ({entry.Url}) before confirming, or empty them for Gordium to fill again.");
     }
@@ -285,7 +285,7 @@ public static class ClearPrefills
     private static string Line(string label, MakerFormula entry, bool done) =>
         $"{label}: Gordium {(done ? "filled" : "will fill")} the clear opening from {entry.Maker} {entry.FormulaPage}: confirm it " +
         $"(check the hinge/hardware: {entry.Caveats}). It is a draft until you confirm it: no clear opening is sent before. " +
-        $"{Marks.ClearOffset.Name} is yours to set (the maker's formula doesn't give it).";
+        $"{Marks.ClearOffset.Quoted} is yours to set (the maker's formula doesn't give it).";
 
     /// <summary>The type's maker's shared parameter (the first of these GUIDs it has), or null.</summary>
     private static MarkValue? Shared(MarkedElement e, IEnumerable<Guid> guids) =>
