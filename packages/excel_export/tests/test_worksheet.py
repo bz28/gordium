@@ -391,3 +391,12 @@ def test_a_fail_that_rests_on_gordiums_reading_says_so(tmp_path):
     assert "confirm with the City zoning office" in ws.cell(row=TOP + 5, column=col).value
     nc = ws.cell(row=TOP + 7, column=col).value
     assert nc.startswith("Non-conforming: ") and "rests on Gordium's reading: confirm" in nc
+
+
+def test_a_pass_under_every_reading_stays_blank():
+    """GOD-134's round 1: a pass with its figures under every reading after "complies" is a plain pass (blank), never
+    "Conforms as noted"."""
+    from rule_format import parts
+    door = {**_item("general.bc_1010_1_2_1_direction_of_swing", "complies", "", "", ""),
+            "reason": "Door 1: Door swings (BCNYS 1010.1.2.1): complies" + parts.UNDER_EVERY_READING + "4.0 to 9.8 occupants"}
+    assert W.noted(door) == "" and W.non_conforming_cell([door]) == ""

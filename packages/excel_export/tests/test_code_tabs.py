@@ -284,3 +284,39 @@ def test_names_of_an_odd_shape_never_stop_the_report(view, item):
     assert sets == {} and books == {}
     assert topics.topic(item, {"x": "X"}, {"k": "K"}) is None
     assert topics.book(item["law_key"], {"k": "K"}, "Egress (law)") == "Egress (law)"
+
+
+def test_a_pass_under_every_reading_is_a_plain_pass_never_as_noted():
+    """GOD-134's round 1: a pass under every reading says its figures after "complies" ("complies under every reading:
+    4.0 to 9.8 occupants"); certain under every reading, it is a plain "No", never "as noted (confirm)"."""
+    from rule_format import parts
+    line = "Level 1 › D1: Door swings (BCNYS 1010.1.2.1): complies" + parts.UNDER_EVERY_READING + "4.0 to 9.8 occupants"
+    assert C.clause_row("1010.1.2.1 Direction of swing",
+                        [_line(1, "complies", "", "", "", line)])["non_conforming"] == "No"
+
+
+def test_a_noted_pass_under_every_reading_says_its_note_once():
+    """The orchestrator's round 1, F2: a story's pass under every reading with a note after its figures ("…: complies
+    under every reading: 12.0 to 30.0 occupants (the dwelling units are counted…)") listed each story's whole line,
+    its part named; the note is said once, as for any noted pass."""
+    from rule_format import parts
+    note = "Gordium's reading, to confirm: the dwelling units are counted from the rooms"
+    lines = [_line(n, "complies", "", "", "",
+                   f"Level {n} › D{n}: Two exits (BCNYS Table 1006.3.4(1)): complies" + parts.UNDER_EVERY_READING
+                   + f"{n}2.0 to {n}9.0 occupants ({note})") for n in (1, 2)]
+    assert C.clause_row("1006.3.4 Single exits", lines)["non_conforming"] == f"No, as noted (confirm): {note}"
+
+
+def test_a_sentence_after_a_passes_figures_is_never_cut_at_its_first_bracket():
+    """The orchestrator's round 2, F4: a change of occupancy's "this pass stands" sentence after a pass's figures
+    (existing_work.CH10_PASS) was cut at its first "(": the note lost its opening words and its brackets didn't pair.
+    The whole sentence is kept, as on main without the figures."""
+    from design_checker import existing_work
+    from rule_format import parts
+    kept = existing_work.CH10_PASS.format(way="to a higher hazard category", before="R-3", after="R-2",
+                                          sections="1020.3")
+    line = existing_work._with_kept("Level 1 › C1: Corridor capacity (BCNYS 1020.3): complies"
+                                    + parts.UNDER_EVERY_READING + "corridor occupant load 0.0 to 21.1", kept)
+    said = C.clause_row("1020.3 Corridor capacity", [_line(1, "complies", "", "", "", line)])["non_conforming"]
+    assert "A change of occupancy to a higher hazard category (Existing Building Code Table 1011.5" in said, said
+    assert said.count("(") == said.count(")"), said

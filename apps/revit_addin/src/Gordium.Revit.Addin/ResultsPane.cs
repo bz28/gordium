@@ -391,6 +391,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>A line in the panel (a click's result, a problem), when the panel exists. From any thread.</summary>
     internal static void Say(string words) => Ui(() => _view?.Say(words));
 
+    /// <summary>Clears the pane's line when it is one of <paramref name="lines"/>, and no other line. From any
+    /// thread.</summary>
+    internal static void Unsay(IReadOnlyList<string> lines) => Ui(() => _view?.Unsay(lines));
+
     /// <summary>Save's warning (null: none) for the project <paramref name="project"/> (its key), kept through the check
     /// the Save begins and said with the line it ends on while that project is shown (CheckAgainState.Notice: review
     /// round 1 of #616). From any thread.</summary>
@@ -758,28 +762,40 @@ internal sealed class ResultsPane : IDockablePaneProvider
         view is { IsTemplate: false } && doc.GetElement(id) is { } e && !e.IsHidden(view)
         && new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType().WherePasses(new ElementIdSetFilter([id])).Any();
 
+    /// <summary>Whether the active view shows one of <paramref name="ids"/> (after Show: whether anything was shown).</summary>
+    internal static bool ShowsAny(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids) =>
+        ids.Any(id => Shows(doc, uidoc.ActiveView, id));
+
     /// <summary>Opens a view that shows one of <paramref name="ids"/> when the active view shows none (ShowView.Order: the
     /// floor plans of the level most of them are on, then the 3D views, the first one that shows an element), so Revit's
     /// ShowElements zooms there at once instead of asking to search its closed views. The active view kept when it shows
-    /// one, or when no view does (Revit's own search then, as before). Never changes the model.</summary>
-    internal static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
+    /// one, or when no view does (Revit's own search then, as before). Each view is tried on its own
+    /// (<see cref="ShowView.FirstOpened"/>): one Revit won't open is passed over. True when the active view shows one now
+    /// (kept or opened); false when none of the views tried does: the caller's ShowElements then runs Revit's own search.
+    /// Never changes the model.</summary>
+    internal static bool OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
     {
         try
         {
-            if (ids.Any(id => Shows(doc, uidoc.ActiveView, id)))
-                return;
-            var level = ShowView.LevelOf(ids.Select(id => doc.GetElement(id)?.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
-            foreach (var id in ShowView.Order(Candidates(doc), level))
-                if (doc.GetElement(new ElementId(id)) is Autodesk.Revit.DB.View view && ids.Any(e => Shows(doc, view, e)))
-                {
-                    uidoc.ActiveView = view;
-                    return;
-                }
+            if (ShowsAny(uidoc, doc, ids))
+                return true;
+            // the level as Setup reads it (a stair's base level: its LevelId is invalid), so its plan is tried first
+            var level = ShowView.LevelOf(ids.Select(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) is { } l
+                                                                && l != ElementId.InvalidElementId ? l.Value : (long?)null));
+            // each view tried on its own: one Revit won't open is passed over, never ending the search
+            return ShowView.FirstOpened(ShowView.Order(Candidates(doc), level), id =>
+            {
+                if (doc.GetElement(new ElementId(id)) is not Autodesk.Revit.DB.View view || !ids.Any(e => Shows(doc, view, e)))
+                    return false;
+                uidoc.ActiveView = view;
+                return true;
+            }, e => e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException) is not null;
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
-            // a view Revit won't open from here: its own search then, as before (never a failed Show)
+            // the candidates or the level couldn't be read: Revit's own search then, as before (never a failed Show)
         }
+        return false;
     }
 
     /// <summary>A floor plan of <paramref name="level"/> made the active view (GOD-236: the rooms Gordium can't read, zoomed
