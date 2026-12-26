@@ -794,6 +794,19 @@ def test_a_discharging_exit_among_the_passers_is_not_who_differs():
     assert "every room whose way out may" in r["footnote"]
 
 
+def test_an_overruled_rows_formula_limit_is_never_printed():
+    """GOD-198 review round 2: a row whose reading an answer overrules (each_part's "overruled") prints no limit of
+    its formula's beside its NEEDS REVIEW (a 250 ft max an answer may make 125 ft), in the code-check table."""
+    g = got(FOUR)
+    rows = tables.code_rows(g)
+    line = next(r for r in rows if r["Required"])
+    x = [x for law in g["laws"] for x in law["items"]][line["Line"] - 1]
+    assert x["item"].get("id") == line["Item id"]
+    x["row"]["overruled"] = True
+    again = {r["Line"]: r for r in tables.code_rows(g)}
+    assert again[line["Line"]]["Required"] == "" and again[line["Line"]]["Proposed"] == line["Proposed"]
+
+
 @pytest.mark.parametrize("complete, groups", [(False, None), (True, None), (False, ["R-1"])])
 def test_the_openings_the_model_may_leave_out_are_one_statement_never_a_marked_opening(monkeypatch, complete, groups):
     """Review round 2 of GOD-214: the escape openings the model may leave out (a stand-in where the model doesn't say

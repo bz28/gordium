@@ -1751,7 +1751,28 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             }})
         if node is not None and node.left.id == "building_height":
             out[-1]["detail"].update(_height_detail(j, facts, values, node, numbers))
+        if row.get("Overruled"):
+            # a building partly off the lot fails whatever the answer: its own fail, words and advice stay (round
+            # 3), and nothing else of the formula's (its limit, margin, line: round 5)
+            keep = ({k: out[-1][k] for k in ("status", "mark", "reason", "hint", "_advice") if k in out[-1]}
+                    if row.get("Crossing") else {})
+            _overruled_item(out[-1], row["Overruled"])
+            out[-1].update(keep)
     return out
+
+
+def _overruled_item(item: dict, why: str) -> None:
+    """A zoning row whose reading an answer overrules (check.py's "Overruled", GOD-198 review round 2): what was
+    measured, and the answer and the reading as its reason, alone; nothing of the formula's (its limit, margin,
+    working, advice, the reading it applied, a limit line on the plan), which would read as a result the answer may
+    change."""
+    item.update({"required": "", "margin": "", "sign": "", "_node": None, "_expr": None, "_raises": [],
+                 "_turns_on": [], "_advice": None, "hint": None, "needs": [], "limit_ft": None, "limit_span_ft": None,
+                 "reason": reason_part("review", why), "_overruled": True})   # (_raise_yards leaves it alone)
+    item["detail"].update({"line": "", "calc": None, "at_limit": None, "basis": []})
+    diagram = item["detail"].get("diagram")
+    if isinstance(diagram, dict) and diagram.get("limit") is not None:    # the height section draws no limit line
+        item["detail"]["diagram"] = {**diagram, "limit": None, "text": {**(diagram.get("text") or {}), "limit": "—"}}
 
 
 def _first_place(rule: dict) -> tuple:
@@ -2625,7 +2646,7 @@ def _raise_yards(items, measured, values, facts):
             expr = ast.unparse(c)
             worst = _worst_case(expr, values, formula.names(expr), measured, facts) if not facts.get("lot_surveyed") else None
             for t in items:
-                if t is i or t.get("measure") != m or t["status"] == FAILS:
+                if t is i or t.get("measure") != m or t["status"] == FAILS or t.get("_overruled"):
                     continue
                 shown = _display(v, req, margin, unit, sign, holds=_evaluate(expr, values))
                 margin = shown[3]                        # a pass is never short (the guarded margin, skeptic round 3)
@@ -3014,6 +3035,7 @@ def view(rows, interior, rules_by_id, measured, facts, extras=None, jurisdiction
     _cautious_for_unsettled(items, facts.get("unsettled"), rules_by_id)
     for i in items:                                  # THE guard: never above the checker's verdict (round 3)
         checker = i.pop("_checker", None)
+        i.pop("_overruled", None)                    # (_raise_yards's mark, done with)
         if checker is not None and RANK[i["status"]] > RANK[checker]:
             i.update(status=checker, mark=MARK[checker])
     settle(items, values, measured, facts)          # Delta, colours, approx: from each row's readings, last
