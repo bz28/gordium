@@ -295,6 +295,103 @@ public sealed class FlatTicksTests
         Assert.Equal(["x"], FlatTicks.Without(line, null, []).Select(g => g.Key).Where(k => k == "x"));
     }
 
+    // ---- GOD-72: a bedroom with no escape window linked, named at the top of the Escape openings page
+
+    // apartment 101's bedroom with its window (wn01); apartment 102's bedroom on Level 2 with none in its walls (its window
+    // in another phase, or its boundary short of the wall: Revit links none to it); a living room with none either
+    private static ChecklistLine Unlinked(params OpeningSides[] more)
+    {
+        var bed2 = Room("102-1", "Bedroom", "102-1", true) with { LevelName = "Level 2" };
+        var model = new RevitModel
+        {
+            Document = "flats",
+            Marked =
+            [
+                Room("101-1", "Bedroom", "101-1", true), Room("101-2", "Living", "101-2", false),
+                bed2, Room("102-2", "Living", "102-2", false),
+                Window("wn01", 3, 5, "Casement"), Window("wn09", 3, 5, "Casement"), Window("wn10", 3, 5, "Casement"), Door("d101"),
+            ],
+            ProjectMarks = new Dictionary<Guid, MarkValue>(),
+        };
+        OpeningSides Out(string id, string room, string level = "Level 1") => new(id, room, null, "l1", level, 0);
+        var lines = SetupChecklist.Build(model, [Out("wn01", "101-1"), Out("wn09", "102-2", "Level 2"), Out("d101", "101-2"), .. more], "building", routes: true);
+        return lines.Single(l => l.Key == "escape_opening");
+    }
+
+    [Fact]
+    public void A_bedroom_with_no_window_linked_is_named_with_its_level_and_what_to_check_in_revit()
+    {
+        var escape = Unlinked();
+        var g = Assert.Single(FlatTicks.Unlinked(escape, new SetupDraft()));
+        Assert.Equal("102-1", g.Key);                        // the room's UniqueId: what Show in model selects
+        Assert.Equal("Bedroom, Apt 102 (Level 2): no escape window linked", FlatTicks.UnlinkedTitle(g));
+        Assert.Equal("Gordium found no window to the outside beside this room (a window into another room can't be its escape " +
+                     "opening). In Revit, check that the room's boundary reaches the window's " +
+                     "wall (walls Room Bounding), that the room and the window are in the same phase, and that the window's " +
+                     "escape mark is filled in. Then run the check again.", FlatTicks.UnlinkedHelp);
+        Assert.Equal("To review", FlatTicks.UnlinkedStatus);
+        Assert.DoesNotContain("by hand", FlatTicks.UnlinkedHelp + FlatTicks.UnlinkedStatus, StringComparison.OrdinalIgnoreCase);
+        // a living room with none is no bedroom: not named; a level unknown is not said
+        Assert.DoesNotContain(FlatTicks.Unlinked(escape, null), x => x.Key == "102-2");
+        Assert.Equal("Bedroom 3: no escape window linked", FlatTicks.UnlinkedTitle(new NeedsOne("x", "Bedroom 3", "", [])));
+        // a window into another room (a sunroom drawn as a Room) is no escape opening, never asked: the bedroom is still
+        // named, and its words say why (round 2 of #681: "no window beside this room" was untrue then)
+        Assert.Equal(["102-1"], FlatTicks.Unlinked(Unlinked(new OpeningSides("wn10", "102-1", "102-2", "l1", "Level 2", 0)), null).Select(x => x.Key));
+        Assert.Contains("a window into another room can't be its escape opening", FlatTicks.UnlinkedHelp, StringComparison.Ordinal);
+        // the unit entry doors have their own page and words
+        Assert.Empty(FlatTicks.Unlinked(escape with { Key = TickBoxes.ExitDoorKey }, null));
+    }
+
+    [Fact]
+    public void An_opening_between_a_bedroom_and_a_balcony_is_the_bedroom_s_whichever_side_revit_calls_from()
+    {
+        // round 3 of #681: Revit's From room of a door swinging in is the balcony; it served the balcony, so the bedroom
+        // was named "no escape window linked" though the door beside it may be its escape opening
+        foreach (var (from, to) in new[] { ("bal", "102-1"), ("102-1", "bal") })
+        {
+            var model = new RevitModel
+            {
+                Document = "flats",
+                Marked =
+                [
+                    Room("101-1", "Bedroom", "101-1", true), Room("101-2", "Living", "101-2", false),
+                    Room("102-1", "Bedroom", "102-1", true), Room("102-2", "Living", "102-2", false),
+                    Room("bal", "Balcony", "102-3", false), Window("wn01", 3, 5, "Casement"), Door("d1"), Window("wn02", 3, 5, "Casement"),
+                ],
+                ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            };
+            var lines = SetupChecklist.Build(model, [new("wn01", "101-1", null, "l1", "Level 1", 0), new("d1", from, to, "l1", "Level 1", 0),
+                                                    new("wn02", from, to, "l1", "Level 1", 0)],
+                                             "building", routes: true);
+            var escape = lines.Single(l => l.Key == "escape_opening");
+            Assert.Empty(FlatTicks.Unlinked(escape, null));
+            Assert.Equal(["d1", "wn02"], escape.NeedsOne.Single(g => g.Key == "102-1").Members.Order(StringComparer.Ordinal));
+            // its window onto the balcony pre-ticked as the bedroom's largest (round 4: the suggestion still took Revit's From)
+            Assert.Contains(escape.Suggestions, x => x.Element == "wn02" && !x.OnType && x.Value.Integer == 1);
+            Assert.StartsWith("Bedroom", escape.YesNo.Single(e => e.Id == "d1").Place, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void A_bedroom_with_no_window_linked_stays_to_review_whatever_is_ticked()
+    {
+        var escape = Unlinked();
+        var draft = new SetupDraft();
+        foreach (var e in escape.YesNo)                      // every window and door on the page ticked Yes
+            draft.TickMark(Marks.EscapeOpening, e.Id, e.Name, true);
+        Assert.Equal(["102-1"], FlatTicks.Unlinked(escape, draft).Select(g => g.Key));
+        Assert.Contains(FlatTicks.Confirm(escape, draft, Seen(escape, draft)).Without, x => x.Key == "102-1");   // Save still names it
+        foreach (var e in escape.YesNo)                      // and every one unticked: still named
+            draft.TickMark(Marks.EscapeOpening, e.Id, e.Name, false);
+        Assert.Equal(["102-1"], FlatTicks.Unlinked(escape, draft).Select(g => g.Key));
+        // once a read links a window to it, it goes (the room has a window to tick)
+        var linked = escape with { NeedsOne = [.. escape.NeedsOne.Select(x => x.Key == "102-1" ? x with { Members = ["wn09"] } : x)] };
+        Assert.Empty(FlatTicks.Unlinked(linked, draft));
+        // and only the Sleeping rooms page's answer that it is no bedroom takes it off
+        draft.TickRoom("102-1", false);
+        Assert.Empty(FlatTicks.Unlinked(escape, draft));
+    }
+
     [Fact]
     public void The_confirmation_names_every_unit_left_with_no_yes_exit_door()
     {

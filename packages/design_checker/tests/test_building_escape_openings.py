@@ -921,3 +921,65 @@ def test_an_opening_naming_its_room_and_saying_its_room_isnt_known_is_refused(ex
     assert any("names the room it opens from and also says" in p for p in got["problems"]), got["problems"]
     _, rows = _rows_1031(_bedroom_and_closet(room="bed", **extra))
     assert [r["outcome"] for r in rows["general.bc_1031_2_escape_opening_where_required"]] == ["needs_review"]
+
+
+def _no_window_of_its_own(*openings):
+    """Bedroom B with no escape opening of its own (GOD-72: the Setup page names it "no escape window linked"), beside
+    Closet C; `openings` are the description's openings, none credited to the bedroom."""
+    desc = _bedroom_and_closet()
+    desc["openings"] = list(openings)
+    return desc
+
+
+def test_a_bedroom_with_no_linked_window_never_passes_1031_2():
+    """GOD-72 (b): a sleeping room no window or door is linked to never passes BCNYS 1031.2. With every opening read and
+    none its own, it fails (a real bedroom with no window: the law's answer); with any opening whose room isn't known,
+    it needs review, the words naming the rooms it may be reaching the room's reason; with the openings not read at
+    all, it needs review."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    _, none_read = _rows_1031(_no_window_of_its_own())
+    assert [r["outcome"] for r in none_read[rid]] == ["fail"]
+    closet = _bedroom_and_closet()["openings"][0]
+    room, unsure = _rows_1031(_no_window_of_its_own(dict(closet, room_unsure=_UNSURE)))
+    assert [r["outcome"] for r in unsure[rid]] == ["needs_review"]
+    assert "Bedroom B" in room["not_measured"]["sleeping_room_escape_openings"]
+    desc = _no_window_of_its_own()
+    desc.pop("openings")
+    _, unread = _rows_1031(desc)
+    assert [r["outcome"] for r in unread[rid]] == ["needs_review"]
+    for rows in (none_read, unsure, unread):
+        assert all(r["outcome"] != "pass" for r in rows[rid])
+
+
+def test_a_bedroom_fails_1031_2_only_where_no_opening_elsewhere_may_be_its_own():
+    """FAIL comes only from openings actually read: one window anywhere whose room isn't known (GOD-202's
+    `room_unsure`, even naming other rooms) turns the bedroom's FAIL into NEEDS REVIEW, as rule_format.parts reads a
+    stray opening as maybe any room's."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    other = dict(_bedroom_and_closet()["openings"][0], id="w2", name="Window (elsewhere)",
+                 room_unsure="Revit puts it in Closet C, but it stands beside Hall H in its wall: which room it is the "
+                             "escape opening of isn't known")
+    _, rows = _rows_1031(_no_window_of_its_own(other))
+    assert [r["outcome"] for r in rows[rid]] == ["needs_review"]
+    owned = {k: v for k, v in other.items() if k != "room_unsure"}
+    _, owned = _rows_1031(_no_window_of_its_own(dict(owned, room="clo")))
+    assert [r["outcome"] for r in owned[rid]] == ["fail"]
+
+
+def test_a_bedroom_s_opening_onto_a_balcony_drawn_as_a_room_never_passes_1031_2():
+    """BCNYS 1031.2 (gov.ny.building.2025.pdf p.360): "Such openings shall open directly into a public way or to a yard or
+    court that opens to a public way, or to an egress balcony that leads to a public way." Whether a balcony drawn as a
+    Room is an egress balcony leading to a public way isn't read, so a bedroom whose escape opening is its door onto the
+    balcony needs review, never passes. The Setup page lists such a door as the bedroom's (round 3 of #681), but the
+    reader sends it as between two rooms, `between_rooms` and never `room` (InteriorTests.An_opening_between_two_rooms_
+    is_sent_between_them_never_as_either_rooms): with no `room` the checker credits it to no room (the missing `room`
+    does it, not `between_rooms`), and every sleeping room's 1031.2 needs review, its reason saying an opening may be its
+    own."""
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    desc = _bedroom_and_closet()
+    desc["rooms"][1].update(id="bal", name="Balcony B", sleeping=False)
+    door = dict(desc["openings"][0], id="bal_door", name="Door to the balcony", between_rooms=["bed", "bal"])
+    desc["openings"] = [door]
+    room, rows = _rows_1031(desc)
+    assert [r["outcome"] for r in rows[rid]] == ["needs_review"]
+    assert "may be this room's" in room["not_measured"]["sleeping_room_escape_openings"]

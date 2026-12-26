@@ -43,6 +43,9 @@ internal sealed class Pane
     /// <summary>How many times the live form asked Revit to show (zoom to) elements.</summary>
     public int Zooms { get; private set; }
 
+    /// <summary>The elements the last show asked for (their UniqueIds).</summary>
+    public IReadOnlyList<string> Zoomed { get; private set; } = [];
+
     /// <summary>What Revit is taken to have done when the live form's rooms Gordium can't read are shown (GOD-236).</summary>
     public RoomsShown ShowsRooms { get; set; } = new(0, 0, 0, null, false, false, false, true);
 
@@ -61,7 +64,11 @@ internal sealed class Pane
                                      () => _view.RedrawSetup(screen, draft, drawn!, null, open))
             {
                 ZoningOnly = () => SaveAndChecks++,
-                Zoom = ids => Zooms++,
+                Zoom = ids =>
+                {
+                    Zooms++;
+                    Zoomed = ids;
+                },
                 ShowRoomsHere = (_, done) => done(ShowsRooms),
                 AcceptList = (list, _, words) =>
                 {
