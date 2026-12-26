@@ -2152,6 +2152,13 @@ def _at_door_ground(at_door: dict, door_id: str, floor: float, flat: bool, short
     return all(max(g) - SAME <= z <= min(*g, low) + AT_GRADE for z in (floor, *bottoms))
 
 
+def _say_landings(through: dict, whys: dict, lowest) -> None:
+    """Each stair's landing reason (GOD-249) added to `through` where it holds no words yet: never over a stair's
+    1028.2 words (discharge_level.HERE: one credited through the level after its door out was refused)."""
+    for e, w in whys.items():
+        through.setdefault((lowest, e), w)
+
+
 def _landing_refused(at_door: dict, door: str, name: str, floor: float, short: bool) -> str | None:
     """Why a stair's door out isn't taken to be at grade where its landing alone refuses it (GOD-249): its floor and
     bottoms at the ground just outside, the ground over its landing (read) more than AT_GRADE under them once an
@@ -2574,9 +2581,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     got.lowest = lowest
     got.through = {(lowest, e): discharge_level.HERE.format(stair=stories[lowest].rooms[e].name)
                    for e in set(readings) | back}
-    for e, w in landing_whys.items():                  # said where the stair stays untraced (GOD-249)
-        if (lowest, e) not in got.through:
-            got.through[(lowest, e)] = w
+    _say_landings(got.through, landing_whys, lowest)
     return got
 
 

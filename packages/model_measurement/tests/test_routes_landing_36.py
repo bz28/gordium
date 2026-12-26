@@ -5,12 +5,15 @@ building, a group missing, a list empty or not a list, a name not known, reads t
 longer landing only refuses more doors). And a door its landing alone refuses says why, with the length read."""
 
 import itertools
+import sys
+from pathlib import Path
 
 import pytest
 
-from model_measurement.routes import _discharging, _short_landing, work_area
+from model_measurement.routes import _discharging, _say_landings, _short_landing, work_area
 from model_measurement.routes.floor import read
 
+sys.path.insert(0, str(Path(__file__).parent))   # the four-unit helpers (skeptic A: --import-mode=importlib alone)
 from test_routes_door_ground import EAST, WEST, _four_unit
 
 
@@ -124,3 +127,36 @@ def test_the_ground_words_say_the_length_read():
         o["landing_low_36"] = 0
     assert "36 in landing" in _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["U"]}).ground
     assert "44 in landing" in _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["U", "B"]}).ground
+
+
+def _said(ground, bottom, l44, l36, groups):
+    d = _four_unit(ground)
+    for o in d["openings"]:
+        o.pop("landing_low")
+        o["clear_bottom_between"] = bottom
+        if l44 is not None:
+            o["landing_low"] = l44
+        if l36 is not None:
+            o["landing_low_36"] = l36
+    got = _discharging(read(d).stories, d, None, None, {"occupancy_groups": groups})
+    return [w for w in got.through.values() if "landing" in w]
+
+
+def test_the_landing_reason_only_where_the_landing_alone_refuses():
+    """Skeptic B: each guard of _landing_refused pinned."""
+    # a 7 in stoop with the landing as low: refused by its floor, never told it's the landing
+    assert _said([-7 / 12] * 3, [0, 0.25], -7 / 12, None, ["R-3", "B"]) == []
+    # no landing read at the length asked (only 36 in sent, a mixed building): nothing to say of a fall
+    assert _said([0, 0, 0], [0, 0.25], None, -1.0, ["R-3", "B"]) == []
+    # R-3 with only 44 in sent: the 44 in landing decides, and is the one named
+    said = _said([0, 0, 0], [0, 0.25], -1.28 / 12, None, ["R-3"])
+    assert len(said) == 2 and all("44 in landing" in w for w in said), said      # each stair's door
+    # the door's bottom 0.4 in up, the landing 0.2 in under the floor: the bottom's, so the words name it too
+    said = _said([0, 0, 0], [0.4 / 12, 0.5 / 12], -0.2 / 12, None, ["R-3", "B"])
+    assert len(said) == 2 and all("under its floor or the bottom of its opening" in w for w in said), said
+
+
+def test_a_landing_reason_never_replaces_a_stairs_1028_2_words():
+    through = {("L1", "s"): "S discharges through this level (1028.2)"}
+    _say_landings(through, {"s": "its landing", "t": "its landing"}, "L1")
+    assert through == {("L1", "s"): "S discharges through this level (1028.2)", ("L1", "t"): "its landing"}

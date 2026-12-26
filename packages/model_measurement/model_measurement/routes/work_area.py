@@ -222,10 +222,10 @@ DOOR_GROUND_WHERE = door_ground(True)
 # stays untraced. A lawn at R401.3's 5 percent is the common case: no compliant landing (1010.1.4's 2 percent; RCNYS
 # R318.3's too), so it stays refused, and the architect is told why and what to do.
 LANDING_FALLS = ("{door} isn't taken to be at grade: the ground over its {length} in landing is more than 1/2 in under "
-                 "its floor once an exterior landing's 2 percent fall is allowed (BCNYS 1010.1.4, 1010.1.5): a drop, a "
-                 "pit, or ground graded away faster than 2 percent, such as a lawn at RCNYS R401.3's 5 percent. Draw "
-                 "the landing (sloped 2 percent at most), or mark the door Gordium: Exit, Exterior door at discharge, if "
-                 "it is one")
+                 "its floor or the bottom of its opening once an exterior landing's 2 percent fall is allowed (BCNYS "
+                 "1010.1.4, 1010.1.5): a drop, a pit, or ground graded away faster than 2 percent, such as a lawn at "
+                 "RCNYS R401.3's 5 percent. Draw the landing (sloped 2 percent at most), or mark the door Gordium: Exit, "
+                 "Exterior door at discharge, if it is one")
 
 
 DERIVED_DOORS = ("Gordium's reading, to confirm: {names} taken to discharge by {its} worked out from the model, not "

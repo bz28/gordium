@@ -463,11 +463,19 @@ public static class GroundReader
         }
         var grounds = new HashSet<(Xyz A, Xyz B, Xyz C)>();
         // the grid: every place has one ground, and with the phases deciding an existing ground under it
-        int nu = (int)Math.Ceiling(width / Grid), nv = (int)Math.Ceiling((length - Adjoin) / Grid);
+        // (a shorter landing, GOD-249 skeptic A: its own rows and every row the 44 in landing's grid has within it, so a
+        // hole the 44 in reading sees within 36 in is never missed by the 36 in one)
+        IEnumerable<double> Rows(double to)
+        {
+            var n = (int)Math.Ceiling((to - Adjoin) / Grid);
+            return Enumerable.Range(0, n + 1).Select(j => Adjoin + (to - Adjoin) * j / n);
+        }
+        var rows = Rows(length).Concat(length < Landing ? Rows(Landing).Where(v => v <= length + 1e-9) : []).Distinct().ToList();
+        int nu = (int)Math.Ceiling(width / Grid);
         for (var i = 0; i <= nu; i++)
-            for (var j = 0; j <= nv; j++)
+            foreach (var v in rows)
             {
-                var at = Plan(new P2(width * i / nu, Adjoin + (length - Adjoin) * j / nv));
+                var at = Plan(new P2(width * i / nu, v));
                 if (Top(near, at, there, out _, out why) is not { } top)
                     return null;
                 if (!Replaces(near, at))

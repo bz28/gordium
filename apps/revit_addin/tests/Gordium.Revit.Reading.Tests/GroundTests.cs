@@ -445,6 +445,7 @@ public sealed class GroundTests
         var src = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "GroundReader.cs"));
         Assert.Contains("var there = I($\"over its landing (within {length * 12:0} in of its face)\");", src, StringComparison.Ordinal);
         Assert.Contains("public const double LandingR3 = 36.0 / 12;", src, StringComparison.Ordinal);
+        Assert.Contains("Rows(Landing).Where(v => v <= length + 1e-9)", src, StringComparison.Ordinal);   // 44 in's rows too
     }
 
     /// <summary>Flat ground at 0: the landing's lowest is 0, raised by the 2 percent fall allowed 1 in out (its nearest
