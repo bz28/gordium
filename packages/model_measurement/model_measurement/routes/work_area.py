@@ -227,13 +227,13 @@ LANDING_FALLS = ("{door} isn't taken to be at grade: the ground over its {length
                  "RCNYS R401.3's 5 percent. Draw the landing (sloped 2 percent at most), or mark the door Gordium: Exit, "
                  "Exterior door at discharge, if it is one")
 # why the 44 in landing is read though every group stated is R-3 or U (GOD-249): the stated groups and the model disagree
-LONG_UNITS = ("44 in, not 36 in: Group {groups} is stated, but the model shows {n} dwelling units, and a "
+LONG_UNITS = ("Landing read at 44 in, not 36 in: {groups} stated, but the model shows {n} dwelling units, and a "
               "building with more than two is Group R-2 (BCNYS 310.3, 310.4), whose landings outside a unit are 44 in")
-LONG_MARKS = ("44 in, not 36 in: the model's unit marks may show more than two dwelling units (the same name on "
-              "several stories), so the 44 in landing is read; mark each unit once if they are the same unit")
-LONG_DECIDED = ("44 in, not 36 in: Gordium's decision of which code governs the building doesn't settle it as one "
-                "of at most two dwelling units, not Group R-2 (BCNYS 310.3, 310.4): {why}")
-LONG_ACCESSORY = ("44 in, not 36 in: accessory occupancies are stated, and each is classified by its own group (BCNYS "
+LONG_MARKS = ("Landing read at 44 in, not 36 in: one unit mark's name is on several stories, so Gordium can't tell "
+              "whether the building holds more than two dwelling units (BCNYS 310.3)")
+LONG_DECIDED = ("Landing read at 44 in, not 36 in: Gordium reads 36 in only where its code decision settles the "
+                "building at two dwelling units or fewer (BCNYS 310.4), and here it says: {why}")
+LONG_ACCESSORY = ("Landing read at 44 in, not 36 in: accessory occupancies are stated, and each is classified by its own group (BCNYS "
                   "508.2.1), which the occupancy groups listed may not name")
 
 

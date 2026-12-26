@@ -189,10 +189,10 @@ def test_r3_stated_but_the_model_shows_3_or_more_units_reads_44_in():
     got = _discharging(floor.stories, d, None, None, facts, units_shown=shown)
     assert WEST not in got and EAST not in got
     said = " ".join(got.through.values())
-    assert work_area.LONG_UNITS.format(n=shown, groups="R-3") in said and "44 in landing" in said, said
+    assert work_area.LONG_UNITS.format(n=shown, groups="Group R-3 is") in said and "44 in landing" in said, said
     out = measure(d, facts=facts)                                 # end to end: measure counts them itself
     words = repr(out)
-    assert "36 in landing" not in words and work_area.LONG_UNITS.format(n=shown, groups="R-3") in words
+    assert "36 in landing" not in words and work_area.LONG_UNITS.format(n=shown, groups="Group R-3 is") in words
 
 
 def test_accessory_occupancies_stated_read_44_in():
@@ -244,7 +244,12 @@ def test_the_units_words_name_the_groups_stated():
         if r["name"].startswith("Apartment"):
             r["unit"] = r["name"]
     out = repr(measure(d, facts=facts))
-    assert work_area.LONG_UNITS.format(n=4, groups="U") in out and "Group R-3 is stated" not in out
+    assert work_area.LONG_UNITS.format(n=4, groups="Group U is") in out and "Group R-3 is stated" not in out
+    d, facts = _stoop(["R-3", "U"])
+    for r in d["rooms"]:
+        if r["name"].startswith("Apartment"):
+            r["unit"] = r["name"]
+    assert work_area.LONG_UNITS.format(n=4, groups="Groups R-3 and U are") in repr(measure(d, facts=facts))
 
 
 def test_the_44_in_note_only_where_the_groups_alone_allow_36_in():
@@ -266,4 +271,4 @@ def test_36_in_only_where_the_code_decision_settles_the_building():
         assert _short_landing(facts) is False, facts
         d, _ = _stoop(["R-3"])
         got = _discharging(read(d).stories, d, None, None, facts)
-        assert WEST not in got and any("Gordium's decision of which code governs" in w for w in got.through.values())
+        assert WEST not in got and any("Gordium reads 36 in only where its code decision settles" in w for w in got.through.values())

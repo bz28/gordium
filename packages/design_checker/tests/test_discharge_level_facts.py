@@ -50,6 +50,12 @@ def test_the_36_in_landing_only_where_the_code_decision_settles_the_building():
         ({"use": "two_family"}, {}, False),                                            # held at review
         ({}, {}, False),
         ({"use": "two_family"}, {"separate_means_of_egress": False}, True),             # R-3 (310.4), 2 units
+        # the common case: a one-family house is the Residential Code's once its stories are stated (the Building
+        # Code's routes, and this landing, don't run); not stated, held at review: 44 in where the Building Code runs
+        ({"use": "one_family_detached"}, {}, False),
+        ({"use": "one_family_detached", "accessory_dwelling_unit": True, "adu_detached": True}, {}, False),
+        ({"use": "one_family_detached", "stories_above_grade_plane": 2}, {}, True),      # Residential Code, 1 unit
+        ({"use": "one_family_detached", "stories_above_grade_plane": 4}, {}, True),      # Building Code, R-3, 1 unit
     ]:
         building = {"occupancy_groups": ["R-3"], **block}
         scope = code_scope.decide(values, building)

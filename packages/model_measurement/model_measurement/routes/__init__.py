@@ -2093,7 +2093,9 @@ def _long_landing(facts, units_shown: int = 0, units_unsure: bool = False) -> st
         return work_area.LONG_MARKS
     if units_shown >= 3:
         groups = sorted(set(facts.get("occupancy_groups") or [])) if isinstance(facts, dict) else []
-        return work_area.LONG_UNITS.format(n=units_shown, groups=" and ".join(groups) or "R-3")
+        groups = groups or ["R-3"]
+        named = ("Groups " if len(groups) > 1 else "Group ") + " and ".join(groups) + (" are" if len(groups) > 1 else " is")
+        return work_area.LONG_UNITS.format(n=units_shown, groups=named)
     return None
 
 
@@ -2222,7 +2224,7 @@ def _landing_refused(at_door: dict, door: str, name: str, floor: float, short: b
             or not _at_door_ground(at_door, door, floor, False, short, landing=False)):
         return None
     said = work_area.LANDING_FALLS.format(door=name, length=LANDING_IN[used])
-    return f"{said} ({long_why})" if long_why and not used else said   # why not 36 in, where R-3/U is stated
+    return f"{said}. {long_why}" if long_why and not used else said   # why not 36 in, where R-3/U is stated
 
 
 def _lowest_grade(ground) -> float | None:
