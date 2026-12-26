@@ -290,7 +290,7 @@ sys.stdout.write(present.export_line(view))
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("CalmPane.DetailsCounts(model, CalmPane.DetailsLine(model), _content.When)", view, StringComparison.Ordinal);
         var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
-        Assert.Contains("Text = PaneTree.HiddenWord,", list, StringComparison.Ordinal);
+        Assert.Contains("Text = FailLetter.Chip(item.Entry),", list, StringComparison.Ordinal);     // HiddenWord, or a law down's "Not checked" (GOD-213)
         Assert.DoesNotContain("NotCheckedMark + \" Hidden\"", list, StringComparison.Ordinal);
         Assert.DoesNotContain(PaneTree.NotCheckedMark, PaneTree.HiddenWord, StringComparison.Ordinal);
     }

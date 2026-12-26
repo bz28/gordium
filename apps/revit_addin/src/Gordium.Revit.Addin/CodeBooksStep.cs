@@ -155,8 +155,8 @@ internal sealed class CodeBooksStep : ISetupStep
             Header = Words(CodeBookRows.AddHeading, Body, semibold: true), IsExpanded = _open.Contains(AddKey),
             Content = inside, Margin = new W.Thickness(0, 14, 0, 0), Tag = AddTag,
         };
-        fold.Expanded += (_, _) => _open.Add(AddKey);
-        fold.Collapsed += (_, _) => _open.Remove(AddKey);
+        fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(AddKey));
+        fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(AddKey));
         Children.Add(fold);
     }
 
