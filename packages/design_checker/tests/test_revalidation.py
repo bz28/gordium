@@ -842,6 +842,19 @@ def test_the_fake_worker_the_revit_tests_run_says_the_workers_own_restart_words(
     assert re.search(r'^CHANGED_WORDS = "([^"]+)"', text, re.M)[1] == revalidation.RESTART_WORDS
 
 
+def test_a_law_being_re_validated_keeps_its_books_own_title_never_its_file_name(monkeypatch, tmp_path, house, worker):
+    """GOD-213 (#657's live check: "– Hidden  gov.ny.building.2025.pdf: not checked"): a law whose rules didn't run has
+    no documents from its certificate; its book is still listed by its sources.yaml title, never its file name."""
+    disk = _Disk(monkeypatch, tmp_path)
+    titles = {d["file"]: d["title"] for d in yaml.safe_load(
+        (disk.folder / "1_source_documents/sources.yaml").read_text(encoding="utf-8"))["documents"]}
+    during = check_site(_site(), dict(FACTS), interior=house)
+    assert [i["name"] for i in _mine(during)] == ["Egress rules: being re-validated"]
+    mine = [d for d in during["view"]["contents"] if d["key"] == RESIDENTIAL]
+    assert mine and all(d["document"] == titles[d["file"]] != d["file"] for d in mine), mine
+    disk.go.set()
+
+
 def test_a_re_validation_holds_back_only_the_books_of_the_folders_it_may_rewrite(monkeypatch, tmp_path, worker):
     """GOD-212 (#657's live check: a comment added to a Maine rule file held New York's egress back for minutes): while
     a run publishes, the laws a check says RUNNING are every book of each folder with a stale one (publish(folder)
