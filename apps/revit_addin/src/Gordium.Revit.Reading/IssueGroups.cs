@@ -143,17 +143,20 @@ public static class IssueGroups
     // the checker's words for a measure it couldn't take: "<measure> not measured: <why>"
     private const string NotMeasured = " not measured:";
 
-    /// <summary>A group's cause, or null where it only says the rule again (a result with no figures whose reason is the
-    /// rule's own words: "Sprinkler system required: Group R (BCNYS 903.2.8)" drawn twice, the live eval of #518).</summary>
     // the figures a pass under every reading says after "complies" (the checker's each_part._span_said, GOD-134): one
-    // result's, never the group's (the live eval of 2026-12-26, L1: 14 doors' line said D03's "4.01 to 9.9 occupants")
-    private static readonly Regex Span = new(@" under every reading: (?:(?!\. |: )[^()])*?(?=\s*\(|\. |: |$)",
+    // result's, never the group's (the live eval of 2026-12-26, L1: 14 doors' line said D03's "4.01 to 9.9 occupants");
+    // after a bare ":" (a pass the existing-building guard turned to review, existing_work._turned) the whole phrase goes
+    private static readonly Regex Span = new(@"(?<head>complies|:) under every reading: (?:(?!\. |: )[^()])*?(?=\s*\(|\. |: |$)",
                                              RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     /// <summary>A group's cause without one result's figures under every reading ("complies under every reading: 3.3 to
-    /// 9.1 occupants" said "complies under every reading"); any other words as they are.</summary>
-    public static string? WithoutSpan(string? cause) => cause is null ? null : Span.Replace(cause, " under every reading");
+    /// 9.1 occupants" said "complies under every reading"; "…(BCNYS 1010.1.2.1): under every reading: 3.3 to 9.1
+    /// occupants", a turned pass's, said "…(BCNYS 1010.1.2.1)"); any other words as they are.</summary>
+    public static string? WithoutSpan(string? cause) =>
+        cause is null ? null : Span.Replace(cause, m => m.Groups["head"].Value == "complies" ? "complies under every reading" : "");
 
+    /// <summary>A group's cause, or null where it only says the rule again (a result with no figures whose reason is the
+    /// rule's own words: "Sprinkler system required: Group R (BCNYS 903.2.8)" drawn twice, the live eval of #518).</summary>
     public static string? SaysMore(string? cause, string rule)
     {
         ArgumentNullException.ThrowIfNull(rule);

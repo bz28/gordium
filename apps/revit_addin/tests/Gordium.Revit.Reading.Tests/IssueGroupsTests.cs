@@ -98,6 +98,11 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.Equal("complies under every reading (Gordium's reading, to confirm: x)",
                      IssueGroups.WithoutSpan("complies under every reading: occupant load 3.4 to 98.6 (Gordium's reading, to confirm: x)"));
         Assert.Equal("worst 7.75 in, needs ≤ 7 in", IssueGroups.WithoutSpan("worst 7.75 in, needs ≤ 7 in"));
+        // a pass the existing-building guard turned to review says its figures after a bare ":": the whole phrase goes,
+        // never a line ending "…: under every reading" (the narrow check of 47eb3044e)
+        Assert.Equal($"Why. Door: {rule}", IssueGroups.WithoutSpan($"Why. Door: {rule}: under every reading: 4.04 to 9.8 occupants"));
+        Assert.Equal($"{rule} (Gordium's reading, to confirm: x)",
+                     IssueGroups.WithoutSpan($"{rule}: under every reading: 4.04 to 9.8 occupants (Gordium's reading, to confirm: x)"));
     }
 
     [Fact]
