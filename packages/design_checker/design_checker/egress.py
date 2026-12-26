@@ -836,26 +836,32 @@ def _stated_units(values: dict) -> int | None:
     """The dwelling units in the building the stated facts give at least (GOD-249 round 3, a skeptic: a two-family
     house with an attached ADU, or a multiple family use, is Group R-2 by code_scope.decide's own reading, 310.3,
     whatever groups are stated): the use's own units (code_scope.HOUSES, a bed and breakfast dwelling 1, an attached
-    one-family dwelling its stated units in the building, else 3, the row's least; a use only ever R-1 or R-2, 3), the
-    lot's stated dwelling units if more, and an accessory dwelling unit stated, one more unless stated detached (not
-    stated: one more, the safe side). None where the use isn't a dwelling's or isn't stated and no units are."""
+    one-family dwelling 3, the row's least; a use only ever R-1 or R-2, 3), the units stated in the building or on the
+    lot if more (round 4: for any use), and each accessory dwelling unit stated, one more unless the one ADU detached
+    describes is stated detached (not stated: one more, the safe side). None where the use isn't a dwelling's or isn't stated and no units are."""
+    def count(v):                                    # a number given: rounded up; never NaN; infinity is 3+
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v:
+            return None
+        return math.ceil(v) if math.isfinite(v) else (3 if v > 0 else None)
     use = values.get("use")
     if use in code_scope.HOUSES:
         n = code_scope.HOUSES[use][2]
     elif use == code_scope.BED_AND_BREAKFAST:
         n = code_scope.BNB_DWELLING[2]
     elif use == code_scope.ATTACHED:
-        stated = values.get("attached_units_in_building")
-        n = stated if type(stated) is int else 3
+        n = 3                                        # the row's least, unless more are stated (below)
     elif use in _NEVER_TWO:
         n = _NEVER_TWO[use]
     else:
         n = None
-    lot = values.get("dwelling_units")
-    if isinstance(lot, (int, float)) and not isinstance(lot, bool) and lot == lot:   # (3.0 too; never NaN)
-        n = max(n or 0, math.ceil(lot))
-    if n is not None and values.get("accessory_dwelling_unit") is True and values.get("adu_detached") is not True:
-        n += 1
+    for key in ("attached_units_in_building", "dwelling_units"):   # (round 4: the building's units, any use)
+        got = count(values.get(key))
+        if got is not None:
+            n = max(n or 0, got)
+    if n is not None and values.get("accessory_dwelling_unit") is True:
+        many = count(values.get("adus_on_parcel"))   # ADU detached describes one (code_scope.decide): each other is
+        many = many if many is not None and many > 1 else 1   # one more, as is one not stated detached
+        n += many - (1 if values.get("adu_detached") is True else 0)
     return n
 
 

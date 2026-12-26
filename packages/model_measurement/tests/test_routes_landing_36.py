@@ -176,15 +176,15 @@ def test_r3_stated_but_the_model_shows_3_or_more_units_reads_44_in():
     from model_measurement.routes import _units_shown, _stair_points
     d, facts = _stoop(["R-3"])
     floor = read(d)
-    assert _units_shown(floor.stories, {r["id"]: r for r in d["rooms"]}, _stair_points(d, None, None), d) == 0
+    assert _units_shown(floor.stories, {r["id"]: r for r in d["rooms"]}, _stair_points(d, None, None), d) == (0, False)
     assert WEST in _discharging(floor.stories, d, None, None, facts)   # not counted (its stairs not all ticked): kept
     for r in d["rooms"]:                                          # the architect's unit marks: 2 a story, 4 in all
         if r["name"].startswith("Apartment"):
             r["unit"] = r["name"]
     floor = read(d)
     items = {r["id"]: r for r in d["rooms"]}
-    shown = _units_shown(floor.stories, items, _stair_points(d, None, None), d)
-    assert shown >= 3, shown                                      # the four-unit eval shows its units
+    shown, unsure = _units_shown(floor.stories, items, _stair_points(d, None, None), d)
+    assert shown >= 3 and not unsure, shown                                      # the four-unit eval shows its units
     assert WEST in _discharging(floor.stories, d, None, None, facts, units_shown=2)   # at most 2: R-3 stands
     got = _discharging(floor.stories, d, None, None, facts, units_shown=shown)
     assert WEST not in got and EAST not in got
@@ -209,21 +209,32 @@ def test_accessory_occupancies_stated_read_44_in():
     assert _short_landing({"occupancy_groups": ["U"], "accessory_occupancies": True}) is False
 
 
-def test_a_unit_marked_on_two_stories_is_one_unit():
-    """Round 3, a skeptic: a duplex, each unit on both floors, marked "Unit South" and "Unit North" on each: 2 units,
-    so R-3 stands and the 36 in landing is read; the same marks with a third name make 3."""
+def test_a_unit_name_on_several_stories_reads_44_in():
+    """The coordinator, round 3: the same unit name on more than one story leaves the count unsure (a duplex, each
+    unit on both floors; or a triplex marked "Unit A" on each of 3 stories, which counted once would be 1): the 44 in
+    landing, said plainly, never "Group R-2". Names on one story count apart."""
     from model_measurement.routes import _units_shown, _stair_points
     d, facts = _stoop(["R-3"])
-    for r in d["rooms"]:
+    for r in d["rooms"]:                                          # the duplex: Unit South, Unit North on both floors
         if r["name"].startswith("Apartment"):
             r["unit"] = "Unit " + r["name"].split()[1]
     floor = read(d)
     items = {r["id"]: r for r in d["rooms"]}
-    assert _units_shown(floor.stories, items, _stair_points(d, None, None), d) == 2
+    assert _units_shown(floor.stories, items, _stair_points(d, None, None), d) == (4, True)
     out = repr(measure(d, facts=facts))
-    assert "dwelling units, and a building with more than two" not in out and "36 in landing" in out
-    items["L2N"]["unit"] = "Unit Upper"
-    assert _units_shown(floor.stories, items, _stair_points(d, None, None), d) == 3
+    assert work_area.LONG_MARKS in out and "Group R-2 (" not in out and "36 in landing" not in out
+    names = {"L1N": "Unit A", "L1S": "Unit B", "L2N": "Unit A", "L2S": "Unit C"}   # one name repeated, others not:
+    for r in d["rooms"]:                                          # as a triplex's "Unit A" on each story, unsure
+        if r["id"] in names:
+            r["unit"] = names[r["id"]]
+    shown, unsure = _units_shown(read(d).stories, {r["id"]: r for r in d["rooms"]}, _stair_points(d, None, None), d)
+    assert unsure and shown == 4, shown
+    got = _discharging(read(d).stories, d, None, None, facts, shown, unsure)
+    assert WEST not in got and any(work_area.LONG_MARKS in w for w in got.through.values())
+    for r in d["rooms"]:                                          # distinct names on one story: counted apart
+        if r["name"].startswith("Apartment"):
+            r["unit"] = r["name"]
+    assert _units_shown(read(d).stories, {r["id"]: r for r in d["rooms"]}, _stair_points(d, None, None), d) == (4, False)
 
 
 def test_the_units_words_name_the_groups_stated():

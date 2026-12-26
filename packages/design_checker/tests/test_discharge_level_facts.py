@@ -49,6 +49,11 @@ def test_the_units_the_statements_give_read_the_44_in_landing():
         ({"use": "two_family", "accessory_dwelling_unit": True, "adu_detached": True}, 2, True),
         ({"use": "one_family_detached", "accessory_dwelling_unit": True, "adu_detached": False}, 2, True),
         ({}, None, True),                                                          # not stated: the groups stand
+        ({"use": "two_family", "attached_units_in_building": 4}, 4, False),      # round 4: any use's building count
+        ({"use": "one_family_detached", "attached_units_in_building": 3}, 3, False),
+        ({"use": "two_family", "accessory_dwelling_unit": True, "adu_detached": True, "adus_on_parcel": 2}, 3, False),
+        ({"use": "one_family_detached", "dwelling_units": float("inf")}, 3, False),   # never a crash
+        ({"use": "one_family_detached", "dwelling_units": float("nan")}, 1, True),
     ]:
         got = egress._route_facts(r3, values)
         assert got.get("stated_units") == units, values
