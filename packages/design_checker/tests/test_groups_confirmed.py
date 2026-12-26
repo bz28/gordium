@@ -387,7 +387,7 @@ def _restated(path, groups, **facts):
 @pytest.mark.parametrize("path, groups, facts", [
     (TWELVE, ["R-3"], {}),                                   # its unit marks name twelve units
     (FOUR, ["R-3"], {"dwelling_units": 4}),                  # four dwelling units stated
-    (FOUR, ["R-2"], {"dwelling_units": 2}),                  # two stated beside Group R-2 (no unit marks to read)
+    (FOUR, ["R-3"], {"use": "two_family", "dwelling_units": 4}),   # a two-family use beside four dwelling units
 ])
 def test_a_stamp_from_setups_view_matches_the_checks_own_key(path, groups, facts):
     """The real Revit requests: the key Setup's light view gives (model_shows over the rooms' marks and levels alone,
@@ -446,7 +446,7 @@ def test_rhino_never_states_the_groups_so_never_confirms_them():
     from design_checker.host_core import facts as host_facts
     assert "occupancy_groups" not in host_facts.STATED_FACTS
     assert code_scope.GROUPS_CONFIRMED not in host_facts.STATED_FACTS
-    plugin = REPO / "apps" / "rhino_plugin"
-    for path in plugin.rglob("*.py"):
-        text = path.read_text(encoding="utf-8", errors="replace")
+    from host_source import host_files, host_text_of
+    for path in host_files("rhino", scripts=True):
+        text = host_text_of(path, purpose="lint")
         assert "groups_confirmed" not in text and "occupancy_groups" not in text, path

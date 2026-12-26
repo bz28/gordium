@@ -1331,7 +1331,7 @@ public static class Marks
     public static readonly MarkDefinition GroupsConfirmed = new(
         "Gordium: Groups confirmed as stated", new("75e44af3-417d-4299-a442-9a7cc3d2d809"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "",
-        "Written by Gordium when you click \"Check as stated\" in Project details, where other facts you stated disagree " +
+        "Written by Gordium from the \"Check as stated\" button in Project details, where other facts you stated disagree " +
         "with the occupancy groups: who confirmed them, when, and what they disagreed with. Gordium then checks by the groups " +
         "as stated. Any change to those facts asks again. Don't type in it.");
 
