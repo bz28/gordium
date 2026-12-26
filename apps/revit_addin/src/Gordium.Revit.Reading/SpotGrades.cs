@@ -10,7 +10,7 @@ public enum SpotKind
     /// <summary>A spot grade of the ground as it is (Ground from: Spot grades).</summary>
     Plain,
 
-    /// <summary>A finished spot grade: the ground after any regrading (Ground from: Finished spot grades).</summary>
+    /// <summary>A finished spot grade: the finished ground, as it will be when the work is done (Ground from: Finished spot grades).</summary>
     Finished,
 }
 
@@ -100,7 +100,7 @@ public static class SpotGrades
         // stated No, it is the existing ground; not stated, the ground as it is
         var finished = kind == SpotKind.Finished || plainFinished == true;
         var said = finished
-            ? n == 0 ? "None placed yet: height and stories need review until they surround the building" : $"{N(n)} placed"
+            ? n == 0 ? "None placed yet: building height, and stories worked out from the ground, need review until they surround the building" : $"{N(n)} placed"
             : (n == 0 ? "None placed yet" : $"{N(n)} placed") + (plainFinished == false ? ExistingNote : PlainNote);
         // round 6: the plain set stated finished is read only where the Toposolid under it is read as finished
         // (SiteReader.MarkerHeights, GroundReader.FinishedAt), which the form can say only of the mark, not the phases
@@ -133,14 +133,17 @@ public static class SpotGrades
     /// on for every lot: the answer Yes, or finished spot grades on the finished ground, the regraded ground or, where
     /// nothing changes it, the ground as it is (§325-3B "GRADE, FINISHED": "the natural surface of the ground or the
     /// surface of the ground after completion of any change in contour"; GOD-241's skeptic: "where the ground will be
-    /// graded" left a lot not being regraded no way on).</summary>
-    public const string PlainNote = ": the ground as it is, so height and stories need review until you answer \"" +
-                                    FinishedQuestion + "\" Yes, or choose \"Finished spot grades\" and place those on " +
-                                    "the finished ground (as it will be after any regrading, or as it is where nothing changes)";
+    /// graded" left a lot not being regraded no way on). GOD-260: the checker's own words (check.py, stops.py: choose
+    /// "Finished spot grades" and place them, "Place finished spot grades"), each control named whole in quotes,
+    /// "regrading" said only inside the question's own name (test_building_words).</summary>
+    public const string PlainNote = ": the ground as it is, so building height, and stories worked out from the ground, need review until you answer \"" +
+                                    FinishedQuestion + "\" Yes, or choose \"Finished spot grades\" for \"Ground from\" " +
+                                    "and place them (\"Place finished spot grades\") on the finished ground near the " +
+                                    "building, as it will be when the work is done, or as it is where nothing changes";
 
     /// <summary>What the plain set's row adds where they are stated not finished (No): the existing ground.</summary>
-    public const string ExistingNote = ": the existing ground (\"" + FinishedQuestion + "\" is No), so height and " +
-                                       "stories need review until the finished ground is given (\"Finished spot grades\")";
+    public const string ExistingNote = ": the existing ground (\"" + FinishedQuestion + "\" is No), so " +
+                                       "building height, and stories worked out from the ground, need review until the finished ground is given (\"Finished spot grades\")";
 
     /// <summary>The Toposolid mark's question as the form shows it (its field's label).</summary>
     public const string ToposolidQuestion = "Toposolid is finished ground";

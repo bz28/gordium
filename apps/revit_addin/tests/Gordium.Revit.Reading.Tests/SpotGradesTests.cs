@@ -39,7 +39,7 @@ public sealed class SpotGradesTests
         Assert.Equal("Place spot grades", SpotGrades.Button(SpotKind.Plain, SpotCounts.None));
         Assert.Equal("Place finished spot grades", SpotGrades.Button(SpotKind.Finished, new SpotCounts(4, 0)));
         Assert.Equal("Place more", SpotGrades.Button(SpotKind.Finished, new SpotCounts(0, 3)));
-        Assert.StartsWith("None placed yet: height and stories need review", SpotGrades.State(SpotKind.Finished, SpotCounts.None));
+        Assert.StartsWith("None placed yet: building height, and stories worked out from the ground, need review", SpotGrades.State(SpotKind.Finished, SpotCounts.None));
         // review round 4: never "one at each wall", which the live Building Code height doesn't read (it needs the
         // ground round the building, 6 ft out: building_height._sides_bare)
         Assert.DoesNotContain("each wall", SpotGrades.State(SpotKind.Finished, SpotCounts.None), StringComparison.Ordinal);
@@ -67,10 +67,24 @@ public sealed class SpotGradesTests
         Assert.DoesNotContain("Tab", SpotGrades.NotChecked, StringComparison.Ordinal);
         Assert.Equal("4 placed", SpotGrades.State(SpotKind.Finished, new SpotCounts(0, 4)));
         // the plain markers placed under Finished spot grades are said, and said not read (never mixed: SiteReader.Grade)
-        Assert.Equal("None placed yet: height and stories need review until they surround the building. 4 spot grades also placed, not read with Finished spot grades",
+        Assert.Equal("None placed yet: building height, and stories worked out from the ground, need review until they surround the building. 4 spot grades also placed, not read with Finished spot grades",
                      SpotGrades.State(SpotKind.Finished, new SpotCounts(4, 0)));
         Assert.Equal("3 placed" + SpotGrades.PlainNote + ". 1 finished spot grade also placed, not read with Spot grades",
                      SpotGrades.State(SpotKind.Plain, new SpotCounts(3, 1)));
+    }
+
+    /// <summary>GOD-260: the plain set's note in the checker's words: each control named whole in quotes, "regrading" only
+    /// inside the question's own name (test_building_words' rule), the finished ground near the building.</summary>
+    [Fact]
+    public void ThePlainNoteSaysTheCheckersWords()
+    {
+        Assert.Equal(": the ground as it is, so building height, and stories worked out from the ground, need review until you answer \"Spot grades are the " +
+                     "finished ground (no regrading near the house)\" Yes, or choose \"Finished spot grades\" for " +
+                     "\"Ground from\" and place them (\"Place finished spot grades\") on the finished ground near the " +
+                     "building, as it will be when the work is done, or as it is where nothing changes", SpotGrades.PlainNote);
+        var outside = System.Text.RegularExpressions.Regex.Replace(SpotGrades.PlainNote, "\"[^\"]*\"", "");
+        Assert.DoesNotContain("regrad", outside, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("regrad", Marks.ToposolidFinished.Description, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Review round 1: plain spot grades are the ground as it is, so height and stories need review however
@@ -82,13 +96,13 @@ public sealed class SpotGradesTests
     public void Plain_spot_grades_never_say_placing_them_settles_height(int n)
     {
         var said = SpotGrades.State(SpotKind.Plain, new SpotCounts(n, 0));
-        Assert.Contains("height and stories need review", said, StringComparison.Ordinal);
+        Assert.Contains("building height, and stories worked out from the ground, need review", said, StringComparison.Ordinal);
         Assert.Contains("Finished spot grades", said, StringComparison.Ordinal);
         Assert.DoesNotContain("until there is one at each wall", said, StringComparison.Ordinal);
         // a way on for a lot not being regraded too (§325-3B: the natural surface is the finished grade where nothing
         // changes it; GOD-241's skeptic), never only "where the ground will be graded"
-        Assert.Contains("choose \"Finished spot grades\" and place those on the finished ground (as it will be after any " +
-                        "regrading, or as it is where nothing changes)", said, StringComparison.Ordinal);
+        Assert.Contains("on the finished ground near the building, as it will be when the work is done, or as it is where " +
+                        "nothing changes", said, StringComparison.Ordinal);
         Assert.DoesNotContain("where the ground will be graded", said, StringComparison.Ordinal);
     }
 
