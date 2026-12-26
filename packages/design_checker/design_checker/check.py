@@ -755,7 +755,7 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
             rule_ids=(), which_code: dict | None = None) -> None:
     """The architects'-format workbook (PR 10), saying what the panel says (spec I1, I2): each rule's Error and
     Comparison are its items' most cautious status (a rule the panel shows as needing review is never PASS here),
-    and a Check tab lists every item, the summary, the draft-rulebook label and the lot and grade sources. In front
+    and a Check tab lists every item, the summary and the lot and grade sources. In front
     of them, the tabs an architect submits (Export to Excel, excel_export): the City's zoning worksheet filled in from
     the check, then the building codes' summary and one tab per chapter checked; it opens on the worksheet."""
     from rule_export.workbook import title, write_block
@@ -804,7 +804,7 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     # counted by rule as the pane counts (the calm pane's safety rule 4, 2026-12-07); the panel's own line is
     # view["summary"]
     title(ws, present.workbook_title(view))
-    lines = [h["place"], h["code"], h["draft"], h["lot"], h["grade"]] + ([h["main"]] if h.get("main") else []) + \
+    lines = [h["place"], h["code"], h["lot"], h["grade"]] + ([h["main"]] if h.get("main") else []) + \
         (h.get("sources") or [])   # where each fact came from
     # which interior the egress rows were worked out from (its fingerprint), so a saved report is traceable to it
     lines.append("Interior: none drawn yet" if not interior_sha256 else
@@ -1314,7 +1314,10 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
                                                          Path(place_here.uses_folder))) if facts.get("use") else "")
                                          if x),
                     "code": "; ".join(b["title"] for b in code_books.books(place_here) if b["key"] in chosen),
-                    "draft": present.DRAFT, "lot": "", "grade": "", "actions": [], "main": None, "sources": []},
+                    # no zoning lot is measured here (lot ""); the ground is read all the same (Table 504.3's height,
+                    # egress's story places: ground_of above), so where it came from is said (GOD-122 review round 1)
+                    "lot": "", "grade": ("Ground: " if facts.get("ground_assumed") == "flat" else "Grade: ") + present.grade_label(facts),
+                    "actions": [], "main": None, "sources": []},
          "groups": []}
     egress.add_to_view(v, law, place_here.name, zoning_title=code_books.zoning_title(place_here, facts))
     v["code_books"] = code_books.listed(place_here, chosen, law.get("ran"))

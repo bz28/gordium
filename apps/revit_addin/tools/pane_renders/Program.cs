@@ -3797,6 +3797,13 @@ internal static class Program
                             Settle(p.View);
                             var greyed = list.Items.OfType<CodeNodeItem>().Where(n => n.Entry.Node is { Greyed: true, State: CodeState.NotCheckedYet }).ToList();
                             Check(greyed.Count > 0, $"40h {tag}: some lines not checked by Gordium yet are listed ({greyed.Count})");
+                            // the first such line brought into view (the accuracy banner above the verdict, GOD-122, pushes
+                            // it past the rows the list draws)
+                            if (greyed.Count > 0)
+                            {
+                                list.ScrollIntoView(greyed[0]);
+                                Settle(p.View);
+                            }
                             var asides = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.TreeAsideTag)).ToList();
                             Check(!asides.Any(t => TextOf(t).Contains("Not checked by Gordium yet", StringComparison.Ordinal)),
                                   $"40h {tag}: no \"Not checked by Gordium yet\" beside a line");
@@ -3955,6 +3962,53 @@ internal static class Program
                                     Settle(p.View);
                                 }
                             });
+                        // GOD-122 round 2, F5: plain spot grades (today's ground) in the banner, and under that line what
+                        // plain spot grades mean in Revit (Gordium can't tell they're finished; "Set grade…" is Rhino's, never drawn)
+                        Step(make(theme, []), $"40n_existing_ground_{tag}", 900, dark, p =>
+                        {
+                            const string existing = "Grade: 3 spot grades (existing)";
+                            const string notChecked = "Not checked: a code book the check left out (render 40n)";
+                            p.Show(title, when, rows with { Accuracy = [existing] }, labels, coverage: notChecked);
+                            Settle(p.View);
+                            var banner = FindAll<Border>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.AccuracyTag));
+                            var lines = banner is null ? new List<string>() : FindAll<TextBlock>(banner).Select(TextOf).ToList();
+                            Check(lines.Count == 2 && lines[0] == existing && lines[1] == AccuracyWarnings.FinishedHowTo
+                                  && FindAll<TextBlock>(banner!).Any(t => Equals(t.Tag, ResultsView.AccuracyHowTag)),
+                                  $"40n {tag}: the existing-ground line, then what plain spot grades mean ({string.Join(" | ", lines)})");
+                            Check(banner?.ToolTip as string == AccuracyWarnings.SpotsTip, $"40n {tag}: its hover names plain spot grades ({banner?.ToolTip})");
+                            // the list item a screen reader reaches says what the entry draws, in order, never its class name
+                            // (live eval, 2026-12-25; rounds 7-8: the banner's line and what it means, the verdict, what wasn't checked)
+                            var itemName = SummaryName(p);
+                            var verdictTitle = CalmPane.Verdict(rows with { Accuracy = [existing] }, when).Title;
+                            Check(itemName is not null && SaysInOrder(itemName, existing, AccuracyWarnings.FinishedHowTo, verdictTitle, notChecked)
+                                  && itemName.StartsWith(existing + ". ", StringComparison.Ordinal) && itemName.EndsWith(". " + notChecked, StringComparison.Ordinal)
+                                  && !itemName.Contains("SummaryItem", StringComparison.Ordinal),
+                                  $"40n {tag}: the summary entry's screen-reader name says the banner, the verdict, then what wasn't checked ({itemName ?? "none"})");
+                            // a screen reader hears the line and what it means (round 3, F11)
+                            Check(banner is not null && System.Windows.Automation.AutomationProperties.GetName(banner) == existing + ". " + AccuracyWarnings.FinishedHowTo,
+                                  $"40n {tag}: the banner's screen-reader name says the line and what it means ({(banner is null ? "none" : System.Windows.Automation.AutomationProperties.GetName(banner))})");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").Contains("Set grade", StringComparison.Ordinal)),
+                                  $"40n {tag}: no Set grade button (a Rhino command)");
+                        });
+                        // round 8, F26 and F28: the pane before the calm one (an answer with no check sets), checked anyway with a
+                        // fact left out and the code undecided: its entry says the not-stated banner, the code line and the state as
+                        // drawn, then (stale) the clock words
+                        Step(make(theme, []), $"40p_older_pane_spoken_{tag}", 900, dark, p =>
+                        {
+                            var code = new WhichCode(null, null, null, "say which code governs (render 40p)", []);
+                            var older = rows with { Views = views with { Sets = null }, Code = code };
+                            p.Show(title, when, older, labels, notStated: ["the number of stories"]);
+                            Settle(p.View);
+                            var name = SummaryName(p);
+                            Check(name is not null && name.StartsWith("Checked without 1 fact: the rules they decide need review", StringComparison.Ordinal)
+                                  && SaysInOrder(name, "Checked without 1 fact", "the number of stories", code.Words, ResultText.StateWords(older.State)),
+                                  $"40p {tag}: the older pane's entry says the not-stated banner, the code, then its state ({name ?? "none"})");
+                            p.Stale();
+                            Settle(p.View);
+                            var staleName = SummaryName(p);
+                            Check(staleName is not null && staleName.Contains(PaneWords.StaleState(ResultText.StateWords(older.State), when), StringComparison.Ordinal),
+                                  $"40p {tag}: stale, its entry says the state with its clock ({staleName ?? "none"})");
+                        });
                         // GOD-215: an escape window's area well rows standing on Gordium's reading of its room's floor (the
                         // twelve-unit's casements, no maker's clear opening confirmed): the tree opened down to the first,
                         // its card saying the reading and the mark that settles it
@@ -5124,6 +5178,13 @@ internal static class Program
         Check(drawnLine is not null && TextOf(drawnLine) == oneLine && drawnLine.TextWrapping == TextWrapping.Wrap && drawnLine.TextTrimming == TextTrimming.None,
               $"{tag}: the verdict at the top, one line, nothing cut ({(drawnLine is null ? "none" : TextOf(drawnLine))})");
         var work = rows.Views!.Work;
+        // GOD-122: the checker's accuracy warnings, a banner at the top with each of its lines, only where they warn
+        var accuracy = FindAll<Border>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.AccuracyTag));
+        Check(rows.Accuracy.Count == 0 ? accuracy is null
+              : accuracy is not null && rows.Accuracy.All(l => FindAll<TextBlock>(accuracy).Any(t => TextOf(t) == l)),
+              $"{tag}: the accuracy banner says the checker's lines ({string.Join(" | ", rows.Accuracy)})");
+        Check(accuracy is null || accuracy.ToolTip as string == AccuracyWarnings.TipOf(rows.Accuracy),
+              $"{tag}: the accuracy banner's hover names plain spot grades only where a line does ({accuracy?.ToolTip})");
         // GOD-121: every button counts rules, Architect review its rules in review that ask nothing to put in the model
         // (a call, an open question, the code's words to check), Needs input the rest in review, the two adding up
         var buttonCounts = PaneTree.Buttons(work);
@@ -5382,6 +5443,28 @@ internal static class Program
         var buttons = FindAll<System.Windows.Controls.Primitives.ButtonBase>(view).Count(b => OnScreen(b) && b is not CheckBox);
         return (words, buttons);
     }
+
+static string? SummaryName(Pane p)
+{
+    var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+    var item = list.Items.OfType<SummaryItem>().FirstOrDefault();
+    return item is not null && list.ItemContainerGenerator.ContainerFromItem(item) is DependencyObject box
+        ? System.Windows.Automation.AutomationProperties.GetName(box) : null;
+}
+
+// whether a spoken name says each of the words in this order (each without its last full stop: the name joins with ". ")
+static bool SaysInOrder(string name, params string[] parts)
+{
+    var at = 0;
+    foreach (var part in parts)
+    {
+        var i = name.IndexOf(part.TrimEnd('.'), at, StringComparison.Ordinal);
+        if (i < 0)
+            return false;
+        at = i + part.TrimEnd('.').Length;
+    }
+    return true;
+}
 
     private static string TextOf(TextBlock t) =>
         t.Text is { Length: > 0 } x ? x : new System.Windows.Documents.TextRange(t.ContentStart, t.ContentEnd).Text;

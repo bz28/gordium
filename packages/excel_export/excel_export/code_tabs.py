@@ -26,7 +26,7 @@ import re
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from excel_export import topics
+from excel_export import topics, worksheet
 from excel_export.worksheet import (COMPLIES, FAILS, MET, MET_WORDS, NEEDS_REVIEW, NOT_APPLICABLE, NOT_CHECKED,
                                     NOT_CHECKED_WORDS, _clean, _limit, _review_like, fail_rests_on, noted)
 
@@ -296,7 +296,7 @@ def _setup(ws):
     ws.sheet_properties.pageSetUpPr.fitToPage = True
 
 
-def write(wb, data: dict, address: str, draft: str, index: int, notes: list[str] | None = None) -> list[str]:
+def write(wb, data: dict, address: str, index: int, notes: list[str] | None = None) -> list[str]:
     """The summary tab, then each chapter's tab, from `index` on; gives the tabs' names. `notes`: lines the summary
     carries under its header (why there is no zoning worksheet)."""
     names = []
@@ -305,7 +305,7 @@ def write(wb, data: dict, address: str, draft: str, index: int, notes: list[str]
     ws = wb.create_sheet(SUMMARY, index)
     names.append(ws.title)
     _setup(ws)
-    r = _header(ws, "Building codes: summary of Gordium's check", address, "", [governs_line, draft, *(notes or [])])
+    r = _header(ws, "Building codes: summary of Gordium's check", address, "", [governs_line, worksheet.VERIFY, *(notes or [])])
     for s in data.get("sections") or []:
         _write(ws, r, 1, _clean(s.get("title")), bold=True)
         ws.merge_cells(start_row=r, start_column=2, end_row=r, end_column=len(WIDTHS))
@@ -335,7 +335,7 @@ def write(wb, data: dict, address: str, draft: str, index: int, notes: list[str]
             names.append(ws.title)
             _setup(ws)
             r = _header(ws, f"{law['document']}: {ch['kind'].capitalize()} {ch['number']} {ch['title']}", address,
-                        law["document"], [governs_line, draft])
+                        law["document"], [governs_line, worksheet.VERIFY])
             for c, head in enumerate(HEADERS, start=1):
                 _write(ws, r, c, head, bold=True, fill=GREY)
             top = r

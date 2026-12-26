@@ -5,7 +5,7 @@ unchanged). Python 3.9 and the standard library only: Rhino 8 imports this into 
 where none of the .venv's packages are installed."""
 
 
-__all__ = ['panel_header', 'status_words', 'row_name', 'USE_STATED', 'list_cells', 'list_values', 'highlight',
+__all__ = ['panel_header', 'status_second', 'status_words', 'row_name', 'USE_STATED', 'list_cells', 'list_values', 'highlight',
     'red_last', 'newly_failing', 'WORKED_OUT', 'detail_parts', 'coloured_info', 'labels_on', 'context_shown',
     'yard_label_shown', 'legend_text', 'COLUMN_DELTA', 'CELL_FRACTIONS', 'cell_text', 'shorten', 'link_text',
     'height_limit_text', 'WAITING', 'WAITING_RGB', 'headline_state', 'headline_mark', 'headline_rgb', 'list_tree',
@@ -13,12 +13,21 @@ __all__ = ['panel_header', 'status_words', 'row_name', 'USE_STATED', 'list_cells
 
 
 def panel_header(head):
-    """The panel's header lines above the summary and below it, from the check's header: where (place), then the
-    draft notice, the lot and the grade. The code's edition line ("Ch. 325 as amended through Ord. No. …") is the
+    """The panel's header lines above the summary and below it, from the check's header: where (place), then the lot
+    and the grade (the draft notice that led them is gone: GOD-122, Ben 2026-12-21). The code's edition line ("Ch. 325 as amended through Ord. No. …") is the
     report's, not the panel's (Ben's team, MVP list, 2026-10-20)."""
     head = head or {}
     return {"above": [head.get("place") or "Gordium"],
-            "below": [head.get("draft") or "Draft rulebook", head.get("lot") or "", head.get("grade") or ""]}
+            "below": [head.get("lot") or "", head.get("grade") or ""]}
+
+
+def status_second(head):
+    """The status box's second row: the header's lot and grade lines where they warn (approximate, not set, existing),
+    joined; none at all where nothing warns, never a blank row (GOD-122: the "Draft rulebook" that led it is gone)."""
+    head = head or {}
+    second = [t for t in (head.get("lot") or "", head.get("grade") or "")
+              if "approximate" in t or "not set" in t or "existing" in t]
+    return [" · ".join(second)] if second else []
 
 
 def status_words(item):

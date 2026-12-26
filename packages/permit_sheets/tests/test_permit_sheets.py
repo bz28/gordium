@@ -266,7 +266,7 @@ def test_title_block_on_every_sheet():
     law = g["laws"][0]
     for number, _, page in pages:
         text = " ".join(page.texts())
-        assert "Prepared with Gordium: draft rules, verify before submission" in text, number
+        assert "Prepared with Gordium: verify before submission" in text and "draft rules" not in text, number
         assert goldens.DATE in text and "status: draft" in text
         assert law["rulebook_sha256"][:20] in text.replace(" ", "")
         assert g["interior_sha256"][:20] in text.replace(" ", "")

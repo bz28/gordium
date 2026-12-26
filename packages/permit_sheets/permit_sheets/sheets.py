@@ -23,7 +23,7 @@ INK, GRID, HEAD, MUTED = "#1a1a1a", "#8c8c8c", "#e6e6e6", "#5a5a5a"
 LOOK = {present.FAILS: ("#b3261e", "#fbe3e1"), present.REVIEW: ("#8a5300", "#fff1d6"),
         present.NOT_CHECKED: ("#4a4a4a", "#ececec"), present.COMPLIES: ("#1e6b34", "#e3f2e6"),
         present.NOT_APPLICABLE: ("#4a4a4a", "#ececec"), present.MET: ("#4a4a4a", "#ececec"), None: (INK, None)}
-DISCLAIMER = "Prepared with Gordium: draft rules, verify before submission"
+DISCLAIMER = "Prepared with Gordium: verify before submission"   # no "draft rules" (GOD-122, Ben 2026-12-21)
 SCALES = [(1 / 2, '1/2" = 1\'-0"'), (3 / 8, '3/8" = 1\'-0"'), (1 / 4, '1/4" = 1\'-0"'), (3 / 16, '3/16" = 1\'-0"'),
           (1 / 8, '1/8" = 1\'-0"'), (3 / 32, '3/32" = 1\'-0"'), (1 / 16, '1/16" = 1\'-0"')]
 
@@ -45,7 +45,7 @@ def _frame(page: Page, info: dict, number: str, title: str, n: int, of: int) -> 
     page.line(x0, EDGE, x0, h - EDGE, stroke=INK, lw=1.2)
     pad, x, y = 8, x0 + 8, EDGE + 8
     room = TB_W - 2 * pad
-    # the warning first, boxed: the rules are drafts (approval deferred, CLAUDE.md principle 2)
+    # the warning first, boxed: verify before submission
     lines = wrap(DISCLAIMER, 9, room - 8, bold=True)
     box_h = 12 + 11 * len(lines)
     page.rect(x, y, room, box_h, stroke="#b3261e", fill="#fbe3e1", lw=1.0)

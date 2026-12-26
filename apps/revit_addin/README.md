@@ -471,8 +471,8 @@ foot then shows one "Save N answers and check" (one undo), which writes through 
 the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`; it filters 120 ms after typing pauses, or at
 once on Enter, Tab, a click in the step (spent on the search) or leaving the box, so the box never lags the typing: GOD-53), the building
 checklist as "What's in the building". The four setup screens draw no question heading (the step line says what each
-is), Code books says why each book applies on screen, and the Summary has one check button and says the rules are
-drafts.
+is), Code books says why each book applies on screen, and the Summary has one check button (its line saying the rules are
+drafts taken out: GOD-122).
 
 **Three tabs, the address first** (GOD-6, Ben 2026-11-30; **Project details** sits left of **Check** on the ribbon):
 

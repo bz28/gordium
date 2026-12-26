@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 38842 >>
+<< /Length 38829 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -771,8 +771,8 @@ BT /F1 6 Tf 0.1 0.1 0.1 rg 598.18 67.4 Td (the room's floor area isn't measured)
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -809,13 +809,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -838,7 +838,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 38884 >>
+<< /Length 38871 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -1459,8 +1459,8 @@ BT /F1 5.5 Tf 0.54 0.33 0 rg 72 50.9 Td (909.20.5.4, 909.20.6, 909.20.6.1, 909.2
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -1497,13 +1497,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1526,7 +1526,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 34997 >>
+<< /Length 34984 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -2128,8 +2128,8 @@ BT /F1 6 Tf 0.1 0.1 0.1 rg 938.14 51.4 Td (1577–1582) Tj ET
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -2166,13 +2166,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2195,7 +2195,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 13701 >>
+<< /Length 13688 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -2359,8 +2359,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 72 523.4 Td (worked out from the rule's own formula
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -2397,13 +2397,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2426,7 +2426,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
 endobj
 13 0 obj
-<< /Length 9268 >>
+<< /Length 9255 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: BASEMENT FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2484,8 +2484,8 @@ BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 396.4 Td (No door on this story is read as an
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -2522,13 +2522,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2551,7 +2551,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
 endobj
 15 0 obj
-<< /Length 15286 >>
+<< /Length 15273 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: 1ST FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2697,8 +2697,8 @@ BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 306.4 Td (at least 1 ?; 35: Vestibule \(35\),
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -2735,13 +2735,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2764,7 +2764,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
 endobj
 17 0 obj
-<< /Length 8232 >>
+<< /Length 8219 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: KITCHEN CRAWL SPACE) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2809,8 +2809,8 @@ BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 396.4 Td (No door on this story is read as an
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -2847,13 +2847,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2876,7 +2876,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 17 0 R >>
 endobj
 19 0 obj
-<< /Length 10829 >>
+<< /Length 10816 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: BANQUET) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2947,8 +2947,8 @@ BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 396.4 Td (No door on this story is read as an
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -2985,13 +2985,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3014,7 +3014,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 19 0 R >>
 endobj
 21 0 obj
-<< /Length 8207 >>
+<< /Length 8194 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: 2ND FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -3059,8 +3059,8 @@ BT /F2 6.5 Tf 0.54 0.33 0 rg 766.4 396.4 Td (No door on this story is read as an
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -3097,13 +3097,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3126,7 +3126,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 21 0 R >>
 endobj
 23 0 obj
-<< /Length 9601 >>
+<< /Length 9588 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: 3RD FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -3189,8 +3189,8 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 312.9 Td (Exit doors with no place in the pla
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Europa restaurant \(Revit model as read) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (at the walkthrough's round 6\)) Tj ET
@@ -3227,13 +3227,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 472.9 Td (de) Tj ET
 0.55 0.55 0.55 RG 1008 462.9 m 1202.4 462.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 454.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 445.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 437.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3266,28 +3266,28 @@ xref
 0000000184 00000 n 
 0000000281 00000 n 
 0000000383 00000 n 
-0000039277 00000 n 
-0000039414 00000 n 
-0000078350 00000 n 
-0000078487 00000 n 
-0000113536 00000 n 
-0000113674 00000 n 
-0000127428 00000 n 
-0000127567 00000 n 
-0000136887 00000 n 
-0000137026 00000 n 
-0000152365 00000 n 
-0000152504 00000 n 
-0000160788 00000 n 
-0000160927 00000 n 
-0000171809 00000 n 
-0000171948 00000 n 
-0000180207 00000 n 
-0000180346 00000 n 
-0000189999 00000 n 
-0000190138 00000 n 
+0000039264 00000 n 
+0000039401 00000 n 
+0000078324 00000 n 
+0000078461 00000 n 
+0000113497 00000 n 
+0000113635 00000 n 
+0000127376 00000 n 
+0000127515 00000 n 
+0000136822 00000 n 
+0000136961 00000 n 
+0000152287 00000 n 
+0000152426 00000 n 
+0000160697 00000 n 
+0000160836 00000 n 
+0000171705 00000 n 
+0000171844 00000 n 
+0000180090 00000 n 
+0000180229 00000 n 
+0000189869 00000 n 
+0000190008 00000 n 
 trailer
 << /Size 26 /Root 1 0 R /Info 25 0 R >>
 startxref
-190296
+190166
 %%EOF

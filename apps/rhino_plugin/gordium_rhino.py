@@ -3376,10 +3376,9 @@ def _check_apply(doc, o, begun, result):
     o.doc = doc.RuntimeSerialNumber
     view = result["view"]
     head = view["header"]
-    second = [head["draft"].split(" · ")[0]] + [t for t in (head["lot"], head["grade"])
-                                                 if "approximate" in t or "not set" in t or "existing" in t]
     # choice B: a design held at needs review only by egress waiting for rooms gets the calm grey headline, no "?"
-    o.message = (logic.headline_state(view), view["summary"], [" · ".join(second)])
+    # nothing to warn of (a surveyed lot, a grade set): no second row at all, never a blank one (GOD-122 review round 1)
+    o.message = (logic.headline_state(view), view["summary"], logic.status_second(head))
     # on a tax-map lot the cautious envelope, every lot line 2'-0" nearer (logic.envelope_outlines)
     outlines = logic.envelope_outlines(result.get("envelope"), result.get("plan"))
     shown = _drawn_envelope(doc, facts, dict(result.get("envelope") or {}, outline=outlines[0])) if outlines \

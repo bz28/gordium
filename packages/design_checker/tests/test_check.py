@@ -1124,7 +1124,7 @@ def test_the_panel_header_has_no_code_edition_line_but_the_report_keeps_it(facts
     assert "Ch. 325" in head["code"]
     lines = logic.panel_header(head)
     assert not any("Ch. 325" in t or "Ordinance" in t or "Ord. No." in t for t in lines["above"] + lines["below"])
-    assert lines["above"] == [head["place"]] and lines["below"][0] == head["draft"]
+    assert lines["above"] == [head["place"]] and lines["below"] == [head["lot"], head["grade"]]   # no draft line (GOD-122)
     text = " ".join(str(c) for ws in openpyxl.load_workbook(tmp_path / "r.xlsx").worksheets
                     for row in ws.iter_rows(values_only=True) for c in row if c)
     assert "Ch. 325" in text

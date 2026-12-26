@@ -1347,7 +1347,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     // the headline as the questions card stands (said again when an answer chosen there changes it)
                     _headline = Typed(new C.TextBlock
                     {
-                        Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null) : PaneWords.StartHere(fails, Groups.Count),
+                        Text = HeadlineNow(model, fails),
                         TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2),
                     }, Body);
                     summary.Children.Add(_headline);
@@ -1411,6 +1411,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // stale: no banner here, the strip pinned under the header is the one notice (StaleStrip, the Revit spot-check)
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
+        // the checker's accuracy warnings (GOD-122): a thin banner above the verdict, its words, only where they warn
+        if (model.Accuracy.Count > 0)
+            summary.Children.Add(AccuracyBanner(model.Accuracy));
         var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
         // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 rules fail · 253 need input · 253 for architect review · 8 not checked yet" (GOD-121), always visible; a
         // zoning-only check says what the list shows on it ("Showing zoning only"); which codes were checked is under
@@ -1436,10 +1439,47 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_content?.Coverage is { } coverage)
             box.Children.Add(Ink(Typed(new C.TextBlock { Text = coverage, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 0, 0, 2), Tag = CoverageTag },
                                        Caption), PanelTokens.TextMuted));
-        W.Automation.AutomationProperties.SetName(box, _content?.Coverage is { } c ? $"{said}. {c}" : said);
+        W.Automation.AutomationProperties.SetName(box, VerdictSpoken(said));
         summary.Children.Add(box);
         return summary;
     }
+
+    /// <summary>The checker's accuracy warnings as one thin banner (GOD-122): an amber edge, each line of the checker's own
+    /// words on its own line, small; hover says what they are. Never a button: the Rhino commands beside them aren't Revit's.</summary>
+    private static C.Border AccuracyBanner(IReadOnlyList<string> lines)
+    {
+        var words = new C.StackPanel();
+        foreach (var line in lines)
+        {
+            words.Children.Add(Typed(new C.TextBlock { Text = line, TextWrapping = W.TextWrapping.Wrap }, Caption));
+            // under an existing-ground line, what plain spot grades mean in Revit (Gordium can't tell they're finished;
+            // GOD-122 rounds 2-4: the checker's "Set grade…" is Rhino's)
+            if (AccuracyWarnings.HowTo(line) is { } how)
+                words.Children.Add(Typed(new C.TextBlock { Text = how, TextWrapping = W.TextWrapping.Wrap, Tag = AccuracyHowTag }, Caption));
+        }
+        var banner = new C.Border
+        {
+            Child = words, Tag = AccuracyTag, BorderThickness = new W.Thickness(3, 0, 0, 0), Padding = new W.Thickness(8, 2, 4, 2),
+            Margin = new W.Thickness(0, 2, 0, 4), ToolTip = AccuracyWarnings.TipOf(lines),
+        };
+        banner.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.StatusReview);
+        banner.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+        W.Automation.AutomationProperties.SetName(banner, AccuracyWarnings.Spoken(lines));
+        return banner;
+    }
+
+    /// <summary>The verdict box's words: its line, then which codes weren't checked (the coverage line drawn under it).</summary>
+    private string VerdictSpoken(string said) => _content?.Coverage is { } c ? $"{said}. {c}" : said;
+
+    /// <summary>The headline the pane before the calm one draws under its state.</summary>
+    private string HeadlineNow(ResultModel model, int fails) =>
+        model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view, v.Sets is not null) : PaneWords.StartHere(fails, Groups.Count);
+
+    /// <summary>The accuracy banner's tag (the renders find it by it).</summary>
+    internal const string AccuracyTag = "pane.accuracy";
+
+    /// <summary>The tag of the banner's how-to line under an existing-ground line (the renders find it by it).</summary>
+    internal const string AccuracyHowTag = "pane.accuracy.how";
 
     /// <summary>The verdict's tag (the renders find it by it).</summary>
     internal const string VerdictTag = "pane.verdict";
@@ -1502,25 +1542,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 top.Children.Add(said);
             }
         // where the grade came from, the checker's own line (GOD-241: the height is measured from ground the architect
-        // stated, or waits on it), as on the spreadsheet's Check sheet; stale or not: the check's ground doesn't change
+        // stated, or waits on it), as on the spreadsheet's Check sheet; stale or not: the check's ground doesn't change.
+        // (No "rules are drafts" line: GOD-122, Ben 2026-12-21, says it nowhere.)
         if (model.Grade is { } grade)
         {
             var said = Small(grade, top: 4);
             said.Tag = GradeTag;
             top.Children.Add(said);
         }
-        // the rules are drafts (decision 3 of the pane design pass, GOD-30): said under Details, as in About and the Summary
-        var draft = Small(RulesDraft.Line, top: 4);
-        draft.Tag = RulesDraftTag;
-        top.Children.Add(draft);
         return top;
     }
 
     /// <summary>The tag of Details' grade line (ResultModel.Grade; the renders find it by it).</summary>
     internal const string GradeTag = "pane.grade";
-
-    /// <summary>The tag of Details' line saying the rules are drafts (RulesDraft; the renders find it by it).</summary>
-    internal const string RulesDraftTag = "pane.rules_draft";
 
     /// <summary>The full sentence of the topics shown: under Details in the calm pane (its words: CalmPane.DetailsSentence),
     /// as the pane's top said it before elsewhere; said again as the questions card's answers change it.</summary>
@@ -3598,7 +3632,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             var after = LayoutNow();
             if (_headline is not null && _content.Model.Stale is null)
+            {
                 _headline.Text = HeadlineWords(_content.Model);
+                // the summary entry's spoken name says the headline as now drawn (round 8, F27: a relayout makes it again;
+                // an answer that brings none changes the words in place)
+                if (_items.OfType<SummaryItem>().FirstOrDefault() is { } top && _list.ItemContainerGenerator.ContainerFromItem(top) is W.DependencyObject c)
+                    EntryView.NameSummary(c);
+            }
             if (ResultViewList.Redraws(_entries, after, answered))
             {
                 var on = Within<C.ListBoxItem>(I.Keyboard.FocusedElement as W.DependencyObject)?.DataContext is QuestionItem q ? q.Entry.Key : null;

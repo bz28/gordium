@@ -226,7 +226,8 @@ public sealed class CalmSetupTests
         // GOD-121: and what of each book the check covered, from its results (CalmPane.ScopeLine)
         Assert.Contains("model?.Views is { } coveredViews ? CalmPane.ScopeLine(coveredViews) : null),", Source("CheckProject.cs"), StringComparison.Ordinal);
         Assert.Contains("if (_content?.Coverage is { } coverage)\n            box.Children.Add(", view, StringComparison.Ordinal);
-        Assert.Contains("W.Automation.AutomationProperties.SetName(box, _content?.Coverage is { } c ? $\"{said}. {c}\" : said);", view, StringComparison.Ordinal);
+        Assert.Contains("W.Automation.AutomationProperties.SetName(box, VerdictSpoken(said));", view, StringComparison.Ordinal);
+        Assert.Contains("private string VerdictSpoken(string said) => _content?.Coverage is { } c ? $\"{said}. {c}\" : said;", view, StringComparison.Ordinal);
         // round 3: none checked is said, never a heading over nothing
         Assert.Contains("else\n            Children.Add(Muted(NoneChecked, top: 6));", setup, StringComparison.Ordinal);
     }

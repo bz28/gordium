@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 26777 >>
+<< /Length 26764 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -451,8 +451,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 70.4 Td (appliance \(a gas range, a furnace, a
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Made-up house 5: basement window well) Tj ET
 0.3 w [] 0 d
@@ -482,13 +482,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -511,7 +511,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 29607 >>
+<< /Length 29594 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -1078,8 +1078,8 @@ BT /F1 6 Tf 0.35 0.35 0.35 rg 68 39.9 Td (the code's words, is in code_analysis.
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Made-up house 5: basement window well) Tj ET
 0.3 w [] 0 d
@@ -1109,13 +1109,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1138,7 +1138,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 8292 >>
+<< /Length 8279 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: FLOOR AT -8'-0") Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1235,8 +1235,8 @@ BT /F1 6 Tf 0 0 0 rg 771.4 465.9 Td (Outside) Tj ET
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Made-up house 5: basement window well) Tj ET
 0.3 w [] 0 d
@@ -1266,13 +1266,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1295,7 +1295,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 10748 >>
+<< /Length 10735 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (ESCAPE-WINDOW SCHEDULE) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
@@ -1436,8 +1436,8 @@ BT /F1 6 Tf 0.35 0.35 0.35 rg 68 530.4 Td (its normal operation; values never ro
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Made-up house 5: basement window well) Tj ET
 0.3 w [] 0 d
@@ -1467,13 +1467,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1506,16 +1506,16 @@ xref
 0000000141 00000 n 
 0000000238 00000 n 
 0000000340 00000 n 
-0000027169 00000 n 
-0000027306 00000 n 
-0000056965 00000 n 
-0000057102 00000 n 
-0000065445 00000 n 
-0000065583 00000 n 
-0000076384 00000 n 
-0000076523 00000 n 
+0000027156 00000 n 
+0000027293 00000 n 
+0000056939 00000 n 
+0000057076 00000 n 
+0000065406 00000 n 
+0000065544 00000 n 
+0000076332 00000 n 
+0000076471 00000 n 
 trailer
 << /Size 14 /Root 1 0 R /Info 13 0 R >>
 startxref
-76648
+76596
 %%EOF

@@ -259,7 +259,8 @@ public sealed class CalmPaneTests
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("var showing = CalmPane.Showing(model, verdict);", view, StringComparison.Ordinal);
         Assert.Contains("var said = CalmPane.OneLine(verdict, showing);", view, StringComparison.Ordinal);
-        Assert.Contains("W.Automation.AutomationProperties.SetName(box, _content?.Coverage is { } c ? $\"{said}. {c}\" : said);", view, StringComparison.Ordinal);
+        Assert.Contains("W.Automation.AutomationProperties.SetName(box, VerdictSpoken(said));", view, StringComparison.Ordinal);
+        Assert.Contains("private string VerdictSpoken(string said) => _content?.Coverage is { } c ? $\"{said}. {c}\" : said;", view, StringComparison.Ordinal);
     }
 
     [Fact]

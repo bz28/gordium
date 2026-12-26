@@ -94,8 +94,9 @@ NOT_APPLICABLE_WORDS = "Not applicable"
 MET_WORDS = "Met as you stated (Gordium doesn't check it)"
 NOT_CHECKED_WORDS = "Not checked yet"
 CONFORMS_AS_NOTED = "Conforms as noted (see Proposed): confirm"
-DRAFT = ("Prepared with Gordium from its check of the model: draft rules, not yet reviewed by a licensed professional. "
-         "Verify before submission.")
+# the workbook's own warning, on every tab it heads (GOD-122: its "draft rules" taken out, Ben 2026-12-21; the warning
+# to verify kept, as on the permit sheets: permit_sheets.sheets.DISCLAIMER)
+VERIFY = "Prepared with Gordium from its check of the model. Verify before submission."
 EXISTING_NOTE = ("Gordium reads the first three rows as the existing condition and the next three as the proposal (the "
                  "City's form labels both \"Proposed\"; only the last row says \"for Proposal\": a reading to confirm). "
                  "Gordium doesn't measure the existing building for zoning, so the existing condition is left for you "
@@ -386,7 +387,7 @@ def worksheet(view: dict, facts: dict, rule_ids, not_applicable=()) -> dict:
             for i in _ordered(other)]
     header = view.get("header") or {}
     return {"address": _clean(facts.get("address")), "district": _clean(facts.get("zone")), "columns": columns,
-            "other": rows, "draft": _clean(header.get("draft")), "summary": _clean(view.get("summary"))}
+            "other": rows, "summary": _clean(view.get("summary"))}
 
 
 def regulation_other(item: dict) -> str:
@@ -476,7 +477,7 @@ def write(wb, data: dict, index: int = 0):
     _box(ws, top, top + 1 + len(ROW_LABELS), 1, last)
     _box(ws, top + 2, top + 4, 1, last)
     r = top + 2 + len(ROW_LABELS) + 1
-    for text in (DRAFT, EXISTING_NOTE, KEY_NOTE) + ((data["summary"],) if data["summary"] else ()):
+    for text in (VERIFY, EXISTING_NOTE, KEY_NOTE) + ((data["summary"],) if data["summary"] else ()):
         ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=last)
         _cell(ws, r, 1, text, size=9, center=False, italic=True)
         ws.row_dimensions[r].height = 28

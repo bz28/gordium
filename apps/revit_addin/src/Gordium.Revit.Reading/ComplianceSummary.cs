@@ -92,6 +92,8 @@ public static class ComplianceSummary
          .Append(".muted { color: ").Append(C(PanelTokens.TextMuted)).Append("; }\n")
          .Append(".not-permit { border: 2px solid ").Append(C(PanelTokens.StatusReview)).Append("; background: ").Append(C(PanelTokens.StatusReviewFill))
          .Append("; padding: 8px 12px; margin: 10px 0 12px; font-weight: 600; font-size: 12pt; }\n")
+         .Append(".accuracy { border-left: 4px solid ").Append(C(PanelTokens.StatusReview)).Append("; padding: 2px 10px; margin: 0 0 10px; }\n")
+         .Append(".accuracy p { margin: 2px 0; }\n")
          .Append("table { border-collapse: collapse; width: 100%; margin-top: 4px; }\n")
          .Append("thead { display: table-header-group; }\n")
          .Append("th { text-align: left; font-weight: 600; font-size: 9pt; color: ").Append(C(PanelTokens.TextMuted))
@@ -115,8 +117,20 @@ public static class ComplianceSummary
 
         h.Append("<h1>Compliance summary" + (partialTitle is null ? "" : ": " + E(partialTitle)) + "</h1>\n<div>").Append(E(project)).Append("</div>\n");
         h.Append("<div class=\"not-permit\" id=\"not-a-permit\">").Append(E(NotAPermit)).Append(".</div>\n");
-        // the rules are drafts (decision 3 of the pane design pass, GOD-30), on the first page with the line above
-        h.Append("<p class=\"muted\" id=\"rules-draft\">").Append(E(RulesDraft.Line)).Append("</p>\n");
+        // the checker's accuracy warnings (GOD-122): where it took the lot lines and the grade from, in its words, where
+        // they say something to know (a tax-map lot, a grade not set); none for a surveyed lot and a grade read
+        if (model.Accuracy.Count > 0)
+        {
+            h.Append("<div id=\"accuracy\" class=\"accuracy\">");
+            foreach (var line in model.Accuracy)
+            {
+                h.Append("<p>").Append(E(line)).Append("</p>");
+                // under an existing-ground line, what plain spot grades mean in Revit (Gordium can't tell they're finished)
+                if (AccuracyWarnings.HowTo(line) is { } how)
+                    h.Append("<p class=\"muted\">").Append(E(how)).Append("</p>");
+            }
+            h.Append("</div>\n");
+        }
         h.Append("<p class=\"muted\">Prepared with Gordium from the Revit model, checked ")
          .Append(E(checkedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))).Append(" and saved ")
          .Append(E(madeAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))

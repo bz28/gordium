@@ -132,7 +132,7 @@ D2 [code] **Header contents.**
 - Address, district and use, with an "Edit site…" button.
 - The code edition the rulebook was compiled from: "Ch. 325 as on eCode360, retrieved 2026-10-19 (incl. Ord. 2025-12) · District Regulations Chart, Apr 2026".
 - The summary.
-- A "Draft rulebook" tag.
+- (No "Draft rulebook" tag: removed, GOD-122, Ben 2026-12-21.)
 - The lot and grade sources, with "Pick survey lot lines…" and "Set grade…" while they are approximate or unset.
 
 D3 [code] **Summary rule.** One function produces the summary used by the panel, the viewport status and the report, with identical text everywhere.
@@ -215,7 +215,7 @@ F4 [code] **Status symbols in the plan** match the panel: review labels are pref
 
 F5 [rhino] **Red** appears only on the encroachment strip, hatched between the wall and the yard line; the massing itself stays neutral.
 
-F6 [both] **Status box,** top right: the summary (D3) plus a second line ("Draft rulebook", plus the lot and grade sources when approximate).
+F6 [both] **Status box,** top right: the summary (D3) plus a second line (the lot and grade sources when approximate or not set; none when nothing warns: GOD-122).
 
 F7 [both] **Out of date.** When the model changes, the viewport and the panel go to "Checking…" / "Out of date" on the same 300 ms rule. In that state:
 - the status colors and the red hatch are dropped;
@@ -230,7 +230,7 @@ G1 [both] **When it appears.** Drawn by the DisplayConduit in the active viewpor
 
 G2 [code] **Several new failures in one command** merge into one notice: "2 items no longer comply: Rear yard, Lot coverage".
 
-G3 [rhino] **It clears** at the next command or after about 6 s. While it shows, the status box still shows "Draft rulebook".
+G3 [rhino] **It clears** at the next command or after about 6 s. While it shows, the status box still shows its summary.
 
 G4 [rhino] **No command-line echo** except on Gordium's own commands; Move prints only Rhino's own message.
 
@@ -257,7 +257,6 @@ H5 [code] **"–"** means only not checked (needs input, or not in this release)
 ## I. Zoning report (button "Zoning report…")
 
 I1 [code] **The report** is the architects'-format workbook from PR 10, plus:
-- the draft-rulebook label;
 - the lot source and grade source;
 - the summary (D3, identical text);
 - the not-checked and not-covered lists;

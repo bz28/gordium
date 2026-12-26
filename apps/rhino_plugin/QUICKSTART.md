@@ -413,7 +413,7 @@ usually what fixes it:
 later release). "Not checked yet" lists the code sections not in Gordium yet (coming in a later version): check
 those by hand for now; each row names its section.
 
-The rules are a **draft**, not yet reviewed by a licensed professional; the panel says so at the top.
+Rules are drafted from the code's own words and verified by code; the panel's top says where the lot lines and the grade came from.
 
 ## Test it yourself
 

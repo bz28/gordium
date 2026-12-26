@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 21827 >>
+<< /Length 21814 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -352,8 +352,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 119.4 Td (read yet: area well area, below grad
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -386,13 +386,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -415,7 +415,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 23679 >>
+<< /Length 23666 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -784,8 +784,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 40.4 Td (prevention device, or none\)) Tj ET
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -818,13 +818,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -847,7 +847,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 30042 >>
+<< /Length 30029 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -1365,8 +1365,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 106.4 Td (interconnected or hard-wired \(BO102
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -1399,13 +1399,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1428,7 +1428,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 27134 >>
+<< /Length 27121 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -1906,8 +1906,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 123.9 Td (name in the CSV\)) Tj ET
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -1940,13 +1940,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1969,7 +1969,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
 endobj
 13 0 obj
-<< /Length 17942 >>
+<< /Length 17929 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -2196,8 +2196,8 @@ BT /F1 6 Tf 0.35 0.35 0.35 rg 68 179.9 Td (the code's words, is in code_analysis
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -2230,13 +2230,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2259,7 +2259,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
 endobj
 15 0 obj
-<< /Length 10916 >>
+<< /Length 10903 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: FLOOR AT 0'-0") Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2377,8 +2377,8 @@ BT /F1 6 Tf 0 0 0 rg 771.4 408.9 Td (Outside) Tj ET
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -2411,13 +2411,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2440,7 +2440,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
 endobj
 17 0 obj
-<< /Length 40467 >>
+<< /Length 40454 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (ESCAPE-WINDOW SCHEDULE) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -3198,8 +3198,8 @@ BT /F1 6 Tf 0.35 0.35 0.35 rg 68 68.4 Td (its normal operation; values never rou
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -3232,13 +3232,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (085) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (8b9d) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (b9803e928b8e9a49108710e5446f32853a6f52bee683868a517d8cf9dd9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (e3c43) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (f99b623e05bf363642b342e7afbaa73151b0ac5502a6e4557d57517737e) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (d7783) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3271,22 +3271,22 @@ xref
 0000000162 00000 n 
 0000000259 00000 n 
 0000000361 00000 n 
-0000022240 00000 n 
-0000022377 00000 n 
-0000046108 00000 n 
-0000046245 00000 n 
-0000076339 00000 n 
-0000076477 00000 n 
-0000103664 00000 n 
-0000103803 00000 n 
-0000121798 00000 n 
-0000121937 00000 n 
-0000132906 00000 n 
-0000133045 00000 n 
-0000173565 00000 n 
-0000173704 00000 n 
+0000022227 00000 n 
+0000022364 00000 n 
+0000046082 00000 n 
+0000046219 00000 n 
+0000076300 00000 n 
+0000076438 00000 n 
+0000103612 00000 n 
+0000103751 00000 n 
+0000121733 00000 n 
+0000121872 00000 n 
+0000132828 00000 n 
+0000132967 00000 n 
+0000173474 00000 n 
+0000173613 00000 n 
 trailer
 << /Size 20 /Root 1 0 R /Info 19 0 R >>
 startxref
-173845
+173754
 %%EOF

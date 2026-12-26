@@ -60,7 +60,6 @@ SITE_MEASURES = {"lot_area", "lot_width", "lot_depth", "use", "district"}
 EIGHTH = 1 / 96                           # 1/8 in, in feet
 PRECISION = ("Measured to 1/8 in.; values are never rounded toward compliance; near a limit they are shown with "
              "one more decimal.")
-DRAFT = "Draft rulebook · not yet reviewed by a licensed professional"
 # the code's own words for each measurement (J5)
 NAMES = {"front_yard": "Front yard", "rear_yard": "Rear yard", "side_yard_smaller": "Side yard",
          "side_yard_larger": "Side yard", "building_area": "Lot coverage", "building_height": "Building height",
@@ -3388,6 +3387,13 @@ def grouped(items: list[dict]) -> list[dict]:
     return [g for _, g in sorted(out, key=lambda x: x[0])] + tail
 
 
+def existing_ground(facts: dict) -> bool:
+    """Whether the grade points may be today's ground: stated so (grade_is existing), or plain spot grades with no kind
+    stated (Revit's "Spot grades" with "Gordium: Spot grades are finished ground" blank: grade_label's "not stated as
+    finished"), where the header offers "Set grade…"."""
+    return facts.get("grade_is") == "existing" or (facts.get("grade_is") is None and facts.get("grade_from") == "spot")
+
+
 def grade_label(facts: dict) -> str:
     """Where the grade comes from, in words: "4 finished spot grades you placed (your statement of the finished
     ground)", "6 spot grades (finished)", "terrain (finished)", "4 spot grades (not stated as finished)", "flat at
@@ -3444,7 +3450,8 @@ def header(facts: dict, extras: dict, documents: dict, use_names: dict) -> dict:
            f"Lot lines: tax map, approximate (±{feet_inches(TOLERANCE)})")
     grade = ("Ground: " if facts.get("ground_assumed") == "flat" else "Grade: ") + grade_label(facts)
     actions = (["Pick survey lot lines…"] if not facts.get("lot_surveyed") else []) + (
-        ["Set grade…"] if grade_label(facts) == "not set" or facts.get("grade_is") == "existing" else [])
+        # today's ground (stated, or plain spot grades): the way to say the finished grade offered (GOD-122 review)
+        ["Set grade…"] if grade_label(facts) == "not set" or existing_ground(facts) else [])
     # several buildings: which one the yards, height and stories are measured to, said, with a way to change it.
     # The checker's word decides it (its measuring asked for a pick), never a count made in Rhino (review round 1)
     main = ("Main building: not picked yet" if extras.get("waiting_main") else
@@ -3452,7 +3459,7 @@ def header(facts: dict, extras: dict, documents: dict, use_names: dict) -> dict:
             "Main building: " + extras["main_name"] if facts.get("main_building") and extras.get("main_name") else None)
     return {"place": " · ".join(p for p in [facts.get("address") or "", facts.get("zone") or "",
                                             use_names.get(use, use.replace("_", " "))] if p),
-            "code": code, "draft": DRAFT, "lot": lot, "grade": grade, "actions": actions, "main": main,
+            "code": code, "lot": lot, "grade": grade, "actions": actions, "main": main,
             "sources": source_lines(extras.get("sources") or {}) + (
                 [OVERLAYS_NONE_LINE.format(**extras["overlays_none_found"])]
                 if (extras.get("overlays_none_found") or {}).get("cleared") else [])}

@@ -309,10 +309,12 @@ def test_groups_come_in_order_and_include_what_isnt_checked(tax_map):
     assert any(n.startswith("Overlays") for n in names) and any("§325-17B" in n for n in names)
 
 
-def test_the_header_names_the_code_edition_the_draft_and_the_sources(tax_map):
+def test_the_header_names_the_code_edition_the_lot_and_the_sources_and_never_a_draft_line(tax_map):
     h = tax_map["view"]["header"]
     assert h["code"].startswith("Ch. 325 as amended through Ord. No. 2026-02")
-    assert "Draft rulebook" in h["draft"] and "tax map" in h["lot"] and "Pick survey lot lines…" in h["actions"]
+    # GOD-122 (Ben, 2026-12-21): no draft line anywhere, the header's included
+    assert "draft" not in h and "tax map" in h["lot"] and "Pick survey lot lines…" in h["actions"]
+    assert not any("draft" in str(v).lower() for v in h.values())
 
 
 def test_side_yards_are_two_rows_west_and_east(tax_map):
@@ -352,7 +354,7 @@ def test_the_report_never_shows_pass_for_a_rule_the_panel_says_needs_review(surv
     assert errors[side] == "NEEDS REVIEW"                                     # the panel's side yards need review
     check_tab = openpyxl.load_workbook(report)["Check"]
     text = " ".join(str(c.value) for row in check_tab.iter_rows() for c in row if c.value)
-    assert "Draft rulebook" in text and "tax map" in text and "Overlays" in text and "§325-8" in text
+    assert "Draft rulebook" not in text and "tax map" in text and "Overlays" in text and "§325-8" in text
 
 
 # ---- J: symbols and words ------------------------------------------------------------------------------------------

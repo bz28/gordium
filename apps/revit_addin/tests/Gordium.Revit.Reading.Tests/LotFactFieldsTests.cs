@@ -225,6 +225,23 @@ public sealed class LotFactFieldsTests(RealWorker worker) : IClassFixture<RealWo
         Assert.All(asked, f => Assert.Contains(f, fed));
     }
 
+    /// <summary>GOD-122 live eval (2026-12-25): Setup's Ground from says the mark's description on its label's hover, from
+    /// the add-in's own words (Marks.GroundFrom), never the project's shared parameter (whose Revit tooltip keeps the words
+    /// it was added with), so a project that had the mark before reads the new words too.</summary>
+    [Fact]
+    public void Ground_from_says_the_marks_words_in_setup()
+    {
+        var marks = Needed();
+        marks[Marks.GroundFrom.Guid] = new(true, Text: "Spot grades");
+        var field = SetupScreen.Build(Model(marks), [], null, null).Fields.Single(f => f.Mark == Marks.GroundFrom);
+        Assert.Contains("Place them from Gordium's Project details", field.Law, StringComparison.Ordinal);
+        Assert.Contains("Spot grades are the ground as it is", field.Law, StringComparison.Ordinal);
+        // the More facts step's row title (the Ground from row the architect sees: MoreFactsStep.FactRow) says the field's
+        // words on hover (round 7, F23: SetupControls' line is the off-topic fold's and the Code books step's)
+        var facts = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));
+        Assert.Contains("title.ToolTip = Tip(f.Law);", facts, StringComparison.Ordinal);
+    }
+
     /// <summary>End to end through the real worker: the ranch in R-1b with a home occupation stated by its marks.
     /// §325-3B HOME OCCUPATION (1)(f): no more than 500 indoor square feet and 25% of the unit. Exactly 500 sq ft of a
     /// 2,000 sq ft unit complies; 500.4 sq ft (never rounded to 500) does not; blank needs review.</summary>

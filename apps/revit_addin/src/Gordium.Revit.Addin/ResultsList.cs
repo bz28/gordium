@@ -1939,7 +1939,48 @@ public sealed class EntryView : C.Border
         var box = new C.Border { Child = item.Build() };
         box.SetResourceReference(BackgroundProperty, PanelTokens.BgPane);
         box.MouseLeftButtonDown += (_, e) => e.Handled = true;              // never selected
+        // the list item a screen reader reaches is named with what the entry draws, in its order (GOD-122 live eval and
+        // rounds 7-8: its Borders and panels have no automation peer, so their names were never heard and it read its class
+        // name; a second list of the words kept by hand left lines out): once it is in its container, and again when the
+        // headline changes in place (ResultsView.Answered)
+        box.Loaded += (_, _) => NameSummary(box);
         return box;
+    }
+
+    /// <summary>Names the summary entry's list item with the words it draws (<see cref="DrawnWords"/>), from any element in
+    /// it or the item itself.</summary>
+    internal static void NameSummary(W.DependencyObject inside)
+    {
+        var item = inside as C.ListBoxItem ?? Up<C.ListBoxItem>(inside);
+        if (item is not null && DrawnWords(item) is { Length: > 0 } words)
+            W.Automation.AutomationProperties.SetName(item, words);
+    }
+
+    /// <summary>The words an element draws, in their order: each shown text block's text (its runs together, read from its
+    /// content where Text is empty: render 40n on c4d71cdfb heard no verdict), the text of
+    /// what is collapsed or hidden left out, and a button's words too (its content); ". " between them.</summary>
+    internal static string DrawnWords(W.DependencyObject root)
+    {
+        var said = new List<string>();
+        void Walk(W.DependencyObject e)
+        {
+            if (e is W.UIElement { Visibility: not W.Visibility.Visible })
+                return;
+            // a text block built from runs (the verdict's title and counts) says nothing in Text: its content is read
+            if (e is C.TextBlock t && (t.Text is { Length: > 0 } x ? x : new W.Documents.TextRange(t.ContentStart, t.ContentEnd).Text).Trim() is { Length: > 0 } text)
+                said.Add(text.TrimEnd('.'));
+            for (var i = 0; i < W.Media.VisualTreeHelper.GetChildrenCount(e); i++)
+                Walk(W.Media.VisualTreeHelper.GetChild(e, i));
+        }
+        Walk(root);
+        return string.Join(". ", said);
+    }
+
+    private static T? Up<T>(W.DependencyObject? e) where T : W.DependencyObject
+    {
+        while (e is not null and not T)
+            e = W.Media.VisualTreeHelper.GetParent(e) ?? (e as W.FrameworkElement)?.Parent;
+        return e as T;
     }
 
     private static W.UIElement Causes(CausesItem item)

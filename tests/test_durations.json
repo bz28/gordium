@@ -1004,6 +1004,7 @@
 "packages/design_checker/tests/test_results_grouping.py::test_a_stair_guard_opening_gordium_does_not_measure_yet_is_listed_as_not_read_never_as_to_fix": 1.1,
 "packages/design_checker/tests/test_revalidation.py::test_a_failed_re_validation_keeps_saying_review_with_why_and_is_not_started_again": 1.3,
 "packages/design_checker/tests/test_revalidation.py::test_every_file_a_check_reads_is_one_the_worker_watches": 184.2,
+"packages/design_checker/tests/test_revit_accuracy_header.py::test_a_check_with_zoning_off_still_says_where_the_grade_came_from": 200.0,
 "packages/design_checker/tests/test_room_use_readings.py::test_a_reading_said_on_a_door_or_a_count_asks_for_the_rooms_use_mark": 57.5,
 "packages/design_checker/tests/test_room_use_readings.py::test_a_use_read_from_a_function_never_moves_a_row_toward_a_pass[apartments]": 29.6,
 "packages/design_checker/tests/test_room_use_readings.py::test_a_use_read_from_a_function_never_moves_a_row_toward_a_pass[day_care]": 32.4,

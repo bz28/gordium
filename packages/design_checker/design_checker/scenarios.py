@@ -82,7 +82,9 @@ def facts(scenario: dict) -> dict:
     if "elevation" in grade:
         out.update(ground_is_flat=True, grade_elevation=grade["elevation"])
     elif grade.get("points"):
-        out.update(grade_from="spot", grade_points=[list(p) for p in grade["points"]])
+        # a scenario's spot grades are of the finished ground (as each scenario says), stated so as Rhino states it:
+        # plain spot grades with no kind stated are the existing ground (present.grade_label, GOD-122)
+        out.update(grade_from="spot", grade_is=grade.get("is", "finished"), grade_points=[list(p) for p in grade["points"]])
     out.update(scenario.get("stated") or {})      # what the architect states (bedrooms, who lives there, ...)
     return out
 
