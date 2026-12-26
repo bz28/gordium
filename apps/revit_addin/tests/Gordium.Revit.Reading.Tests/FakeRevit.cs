@@ -15,6 +15,20 @@ internal sealed class FakeRevit(Transform3 internalToShared)
     /// <summary>A point given in shared coordinates, where Revit holds it (internal).</summary>
     public Xyz Place(double x, double y, double z) => _toInternal.Apply(new Xyz(x, y, z));
 
+    /// <summary>A flat Toposolid pad <paramref name="half"/> ft each way round (x, y), its top at z (shared coordinates
+    /// given; the record holds internal ones): the ground under a spot grade marker, which the reader takes the marker's
+    /// height from (SiteReader.MarkerHeights, GOD-218), never the marker's own.</summary>
+    public GroundRecord Pad(string id, double x, double y, double z, double half = 1)
+    {
+        var (a, b, c, d) = (Place(x - half, y - half, z), Place(x + half, y - half, z), Place(x + half, y + half, z),
+                            Place(x - half, y + half, z));
+        return new GroundRecord(id, "Toposolid", id, [new GroundTriangle(a, b, c), new GroundTriangle(a, c, d)]);
+    }
+
+    /// <summary>The model with these grounds drawn (its interior records' Grounds; the rest as they were).</summary>
+    public static RevitModel WithGrounds(RevitModel model, IEnumerable<GroundRecord> grounds) =>
+        model with { Interior = (model.Interior ?? new InteriorRecords()) with { Grounds = [.. model.Interior?.Grounds ?? [], .. grounds] } };
+
     public static Transform3 Inverse(Transform3 t)
     {
         // rigid: the inverse turn is the transpose, then the origin moved back
