@@ -174,25 +174,39 @@ internal static class SceneDraw
         foreach (var p in scene["finished"]?.AsArray() ?? [])   // scene 27: "Place finished spot grades"'s markers
             GradeMarkers.Place(doc, new XYZ(p![0]!.GetValue<double>() - offset.X, p[1]!.GetValue<double>() - offset.Y,
                                             p[2]!.GetValue<double>() - offset.Z), Gordium.Revit.Reading.SpotKind.Finished);
-        // the ground under each marker, a flat Toposolid pad 1 ft across at its height (half a foot clear of a wall a
-        // marker stands 1 ft out from): each check takes a marker's height from the ground under it, never its own
-        // (SiteReader.MarkerHeights, GOD-218), as the C# scene drawing's pads (SceneDrawing.cs). Each pad is a closed
-        // Toposolid the reader also lists as left out (ElementReader.Toposolid: never ground-like), so a recording of
-        // 07 or 27 doesn't pass yet. To do, once GOD-242 (#716) merges: lot-covering ground #716 drops from left_out,
-        // still at each marker's own height: in 27 the plain markers must read 4 and the finished 0 (one Toposolid at 0
-        // would read the plain ones at 0 too, so a host sending the wrong set would pass unseen)
-        var spots = (scene["spots"]!.AsArray()).Concat(scene["finished"]?.AsArray() ?? []).ToList();
-        if (spots.Count > 0)
+        // the ground under each marker, which each check takes a marker's height from, never its own (SiteReader.
+        // MarkerHeights, GOD-218), as the C# scene drawing's (SceneDrawing.cs). Scene 27 (GOD-242, #716): the ground as it
+        // is, a Toposolid over the whole lot at the plain markers' height made in the first phase and demolished in the
+        // last, and the finished ground, one at the finished markers' height made in the last phase: the finished one is
+        // the lot's ground (SiteReader.IsTheGround), never left out, and the demolished one is never read. Other scenes: a
+        // flat pad 1 ft across under each marker (half a foot clear of a wall a marker stands 1 ft out from), a closed
+        // Toposolid the reader lists as left out, so a live recording of 07 doesn't pass yet (to do: a lot-covering
+        // ground through its slope's markers)
+        var finishedSpots = scene["finished"]?.AsArray() ?? [];
+        var topoType = new FilteredElementCollector(doc).OfClass(typeof(ToposolidType)).FirstElementId();
+        var level = new FilteredElementCollector(doc).OfClass(typeof(Level)).FirstElementId();
+        if (finishedSpots.Count > 0)
         {
-            var topoType = new FilteredElementCollector(doc).OfClass(typeof(ToposolidType)).FirstElementId();
-            var level = new FilteredElementCollector(doc).OfClass(typeof(Level)).FirstElementId();
-            foreach (var p in spots)
+            var ring = Outline(lots[0]!).Select(p => Shift(p, offset)).ToList();
+            var (x0, y0, x1, y1) = (ring.Min(q => q.X) - 5, ring.Min(q => q.Y) - 5, ring.Max(q => q.X) + 5, ring.Max(q => q.Y) + 5);
+            double LevelOf(JsonArray spots) => spots.Select(q => q![2]!.GetValue<double>()).Distinct().Single() - offset.Z;
+            Toposolid Lot(double z) => Toposolid.Create(doc, [new XYZ(x0, y0, z), new XYZ(x1, y0, z), new XYZ(x1, y1, z), new XYZ(x0, y1, z)],
+                                                        topoType, level);
+            var phases = doc.Phases.Cast<Phase>().ToList();
+            if (phases.Count < 2)
+                throw new InvalidOperationException("scene 27 needs two phases (the template's Existing and New Construction)");
+            var asIs = Lot(LevelOf(scene["spots"]!.AsArray()));
+            asIs.CreatedPhaseId = phases[0].Id;
+            asIs.DemolishedPhaseId = phases[^1].Id;
+            Lot(LevelOf(finishedSpots)).CreatedPhaseId = phases[^1].Id;
+        }
+        else
+            foreach (var p in scene["spots"]!.AsArray())
             {
                 var (x, y, z) = (p![0]!.GetValue<double>() - offset.X, p[1]!.GetValue<double>() - offset.Y, p[2]!.GetValue<double>() - offset.Z);
                 Toposolid.Create(doc, [new XYZ(x - 0.5, y - 0.5, z), new XYZ(x + 0.5, y - 0.5, z), new XYZ(x + 0.5, y + 0.5, z), new XYZ(x - 0.5, y + 0.5, z)],
                                  topoType, level);
             }
-        }
         if (t.Commit() != TransactionStatus.Committed)
             throw new InvalidOperationException("Revit didn't commit the scene's drawing");
         return new Drawn(ids, facts, buildings);

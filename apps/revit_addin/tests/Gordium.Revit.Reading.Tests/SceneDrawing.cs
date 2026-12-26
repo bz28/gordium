@@ -166,14 +166,36 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
                     o["layer"]!.GetValue<string>().StartsWith("Gordium::Context", StringComparison.Ordinal) ? GordiumMark.Context : GordiumMark.None));
         }
         var n = 0;
-        // the ground under each marker, which its height is read from (GOD-218). Only as ground records: live, each pad
-        // is also a Toposolid element the reader lists as left out (ElementReader.Toposolid), which no expected
-        // description holds, so live Record scenes 07 and 27 don't pass yet. To do, once GOD-242 (#716) merges:
-        // lot-covering ground instead of the pads, live and here (added here as an element too), still at each marker's
-        // own height: in 27 the plain markers at 4 and the finished at 0, or a wrong set sent would read the same
+        // the ground under each marker, which its height is read from (GOD-218). Scene 27 (GOD-242, #716): the ground as
+        // it is, a Toposolid at the plain markers' height made in the existing phase and demolished in the new one, and the
+        // finished ground, a Toposolid at the finished markers' height made in the new phase, each over the whole lot: the
+        // finished one is the lot's ground (SiteReader.IsTheGround), so never left out, and the demolished one is never read.
+        // The plain markers then read the finished ground too, but Ground from (Finished spot grades) sends only the
+        // finished set: Revit's 27 proves the set sent; Rhino's, the heights (its points keep their own). Other scenes:
+        // a pad 1 ft across under each marker, as ground records only (live, each pad is also a Toposolid the reader lists
+        // as left out, so live Record scenes 07 doesn't pass yet)
         var grounds = new List<GroundRecord>();
-        foreach (var p in Data["spots"]!.AsArray().Concat(Data["finished"]!.AsArray()))
-            grounds.Add(f.Pad($"ground_{grounds.Count + 1}", p![0]!.GetValue<double>(), p[1]!.GetValue<double>(), p[2]!.GetValue<double>(), half: 0.5));   // as SceneDraw's live pads, 1 ft across
+        var finishedSpots = Data["finished"]!.AsArray();
+        var phased = finishedSpots.Count > 0;
+        if (phased)
+        {
+            var ring = Outline(Data["lots"]![0]!);
+            var (x0, y0, x1, y1) = (ring.Min(q => q.X) - 5, ring.Min(q => q.Y) - 5, ring.Max(q => q.X) + 5, ring.Max(q => q.Y) + 5);
+            double Level(JsonArray spots) => spots.Select(q => q![2]!.GetValue<double>()).Distinct().Single();
+            GroundRecord Lot(string id, double z) => new(id, "Toposolid", id,
+                [new GroundTriangle(f.Place(x0, y0, z), f.Place(x1, y0, z), f.Place(x1, y1, z)),
+                 new GroundTriangle(f.Place(x0, y0, z), f.Place(x1, y1, z), f.Place(x0, y1, z))]);
+            var top = Level(finishedSpots);
+            grounds.Add(Lot("ground_existing", Level(Data["spots"]!.AsArray())) with { PhaseCreated = "existing", PhaseDemolished = "new" });
+            grounds.Add(Lot("ground_finished", top) with { PhaseCreated = "new" });
+            var solid = f.Prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], top - 3, top);
+            var topo = new RevitElement { UniqueId = "ground_finished", BuiltInCategory = "OST_Toposolid", Category = "Toposolid",
+                                          Kind = ElementKind.Toposolid, Geometry = [solid] };
+            elements.Add(topo with { BoundingBox = FakeRevit.BoxOf(topo.Geometry!) });
+        }
+        else
+            foreach (var p in Data["spots"]!.AsArray())
+                grounds.Add(f.Pad($"ground_{grounds.Count + 1}", p![0]!.GetValue<double>(), p[1]!.GetValue<double>(), p[2]!.GetValue<double>(), half: 0.5));   // as SceneDraw's live pads, 1 ft across
         foreach (var p in Data["spots"]!.AsArray())
             elements.Add(new RevitElement
             {
@@ -198,6 +220,8 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
             Document = Name + ".rvt", Version = "fake", DisplayUnits = Data["units"]!.GetValue<string>(),
             InternalToShared = shared, Elements = elements, LotLines = lots,
         };
+        if (phased)
+            model = model with { Phases = ["existing", "new"], PhaseNames = ["Existing", "New Construction"], PhaseChecked = "new" };
         // a scene stating its plain spot grades the finished ground (07: grade_is finished) states the ground under them
         // finished too: in Revit that ground is the Toposolid, read as finished only where "Gordium: Toposolid is
         // finished ground" is Yes or the phases show it (SiteReader.MarkerHeights, GOD-218 round 6), so the drawing
