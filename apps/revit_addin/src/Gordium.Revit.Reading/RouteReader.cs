@@ -2614,15 +2614,18 @@ public static class RouteReader
         return null;
     }
 
-    /// <summary>A door's place in its wall, in shared plan coordinates: its clear opening's centre in the middle of the
-    /// wall (half way between the wall's two side faces, at the middle along the wall of the opening it cuts, or, only
-    /// when no cut is found, of what is drawn of it strictly between the faces), a unit direction along the wall, the maker's clear width (the stamp-confirmed <c>stated_clear</c>, never
-    /// a size Gordium works out), and the wall's thickness between its faces.</summary>
-    internal sealed record DoorPlace(P2 Centre, P2 Along, double Thickness, P2 Normal);
+    /// <summary>A door's or window's place in its wall, in shared plan coordinates: its centre in the middle of the wall
+    /// (half way between the wall's two side faces, at the middle along the wall of the opening it cuts, or, only when no
+    /// cut is found, of what is drawn of it strictly between the faces), a unit direction along the wall, the wall's
+    /// thickness between its faces and its normal, and (<see cref="Lo"/>, <see cref="Hi"/>) the ends along
+    /// <see cref="Along"/> of that cut (or of what is drawn).</summary>
+    internal sealed record DoorPlace(P2 Centre, P2 Along, double Thickness, P2 Normal, double Lo = double.NaN, double Hi = double.NaN);
 
     internal static DoorPlace? Place(RevitModel model, OpeningRecord rec, out string? why, double? clearWidth = null,
-                                     string what = "door")
+                                     string what = "door", bool whereOnly = false)
     {
+        // whereOnly: only where it stands in its wall (InteriorReader.Beside, GOD-202), never where its clear opening is:
+        // its type's width and its placement point aren't asked
         // a door's opening wider than it, or off its middle, may hold a sidelight or a pocket; a window's is only wider
         var hint = what == "door" ? " (a sidelight or a pocket?)" : "";
         why = null;
@@ -2697,6 +2700,9 @@ public static class RouteReader
             return null;
         }
         var u = (inWall.Min() + inWall.Max()) / 2;
+        var c = (a + b) / 2;
+        if (whereOnly)
+            return new(new P2(u * along.X + c * n0.X, u * along.Y + c * n0.Y), along, thickness, n0, inWall.Min(), inWall.Max());
         // an opening wider than the door itself (its type's width, or its clear width) and a frame (FrameAllowance) holds
         // a sidelight or a pocket even when the unit is centred: where its clear opening is isn't told (round 2)
         var door = Math.Max(rec.TypeWidth ?? 0, clearWidth ?? 0);
@@ -2725,9 +2731,8 @@ public static class RouteReader
                   hint + ", so where its clear opening is isn't told";
             return null;
         }
-        var c = (a + b) / 2;
         var centre = new P2(u * along.X + c * n0.X, u * along.Y + c * n0.Y);
-        return new(centre, along, thickness, n0);
+        return new(centre, along, thickness, n0, inWall.Min(), inWall.Max());
     }
 
     private static double P2Dot(P2 a, P2 b) => a.X * b.X + a.Y * b.Y;

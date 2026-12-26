@@ -851,3 +851,73 @@ def test_the_third_counts_only_where_the_building_may_count_its_13r_system():
     assert eo._apart(check, 0.6, {"sprinkler_system": "nfpa_13"}, _kinds()) is True
     assert eo._apart(check, 0.4, {"sprinkler_system": "nfpa_13r"}, _kinds()) is None
     assert eo._apart(check, 0.6, {"occupancy_groups": ["R-2"]}, None) is None       # no kinds: never a guess
+
+
+# ---- GOD-202: an opening whose room may not be the one beside it -------------------------------------------------------
+
+_UNSURE = "Revit puts it in Bedroom B, but it stands beside Closet C in its wall: which room it is the escape opening of " \
+          "isn't known"
+
+
+def _bedroom_and_closet(**opening):
+    """Bedroom B with no window of its own and Closet C beside it, its one window in the closet's outside wall: the
+    host either credits it to the bedroom (`room`, as Revit's moved Room Calculation Point did) or sends its words."""
+    return {"format": "gordium.interior/1", "units": "in",
+            "rooms": [{"id": "bed", "name": "Bedroom B", "sleeping": True, "level": "L1",
+                       "floor": [[0, 0], [120, 0], [120, 120], [0, 120]], "floor_elevation": 0, "ceiling_height": 96},
+                      {"id": "clo", "name": "Closet C", "sleeping": False, "level": "L1",
+                       "floor": [[120, 0], [168, 0], [168, 120], [120, 120]], "floor_elevation": 0,
+                       "ceiling_height": 96}],
+            "openings": [{"id": "w", "name": "Window (in the closet's wall)", "escape": True, "operation": "casement",
+                          "frame": {"left": 0, "right": 30, "bottom": 24, "top": 72},
+                          "hinged": {"side": "right", "open_angle": 90, "sash_width": 30, "sash_thickness": 1.5,
+                                     "hinge_offset": 0},
+                          "stated_well": {"below_grade": False}, **opening}]}
+
+
+@functools.lru_cache(maxsize=None)
+def _rules_by_id():
+    from rule_format.rulebook import Context, load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    rules = {r["id"]: r for r in load(ny / "5_building_code_rules/drafted/general.yaml")["rules"]}
+    return rules, Context.for_jurisdiction(ny).allowed()
+
+
+def _rows_1031(desc):
+    from rule_format import parts as part_rules
+    rules, allowed = _rules_by_id()
+    got = egress._escape_openings(copy.deepcopy(desc))
+    p = got["parts"]
+    p["story"] = [{"id": "L1", "measures": {"story_exit_count": 1, "story_fourth_or_higher_above_grade_plane": False}}]
+    p["means_of_egress_door"] = [{"id": "d", "more": {"sides": ["bed (sleeping room)", "clo"]}}]
+    escape_openings.link(p, desc, list(rules.values()))
+    given = {"occupancy_group": "R-3", **{f"sprinklered_903_3_1_{n}": False for n in (1, 2, 3)}}
+    room = next(r for r in p["sleeping_room"] if r["id"] == "bed (sleeping room)")
+    return room, {rid: part_rules.rows(rules[rid], p, given, allowed)
+                  for rid in ("general.bc_1031_2_escape_opening_where_required",
+                              "general.bc_1031_3_1_escape_opening_min_area")}
+
+
+def test_an_opening_whose_room_isnt_known_leaves_1031_2_at_needs_review_naming_both_rooms():
+    """Credited to the bedroom (Revit's moved calculation point), the closet's window made BCNYS 1031.2 pass for a
+    bedroom with no window of its own. The reader now sends `room_unsure` instead: the bedroom's 1031.2 row needs
+    review, never passes, and the words naming both rooms reach the room's reason and the opening's rows."""
+    _, credited = _rows_1031(_bedroom_and_closet(room="bed"))
+    assert [r["outcome"] for r in credited["general.bc_1031_2_escape_opening_where_required"]] == ["pass"]
+    room, rows = _rows_1031(_bedroom_and_closet(room_unsure=_UNSURE))
+    assert [r["outcome"] for r in rows["general.bc_1031_2_escape_opening_where_required"]] == ["needs_review"]
+    assert "sleeping_room_compliant_openings" not in room["measures"]
+    assert "Closet C" in room["not_measured"]["sleeping_room_escape_openings"]
+    mine = [r for r in rows["general.bc_1031_3_1_escape_opening_min_area"] if r["id"] == "w (escape opening)"]
+    assert mine and all(r["outcome"] == "needs_review" and _UNSURE in r["reason"] for r in mine)
+
+
+@pytest.mark.parametrize("extra", [{"between_rooms": ["bed", "clo"]}, {"room_unsure": _UNSURE}])
+def test_an_opening_naming_its_room_and_saying_its_room_isnt_known_is_refused(extra):
+    """`room` beside `between_rooms` (or `room_unsure`) was counted as the room's escape opening (a hand-written
+    description; the reader never sends both): the list is refused, every escape-opening rule at needs review."""
+    got = egress._escape_openings(_bedroom_and_closet(room="bed", **extra))
+    assert got["parts"]["emergency_escape_opening"] is None
+    assert any("names the room it opens from and also says" in p for p in got["problems"]), got["problems"]
+    _, rows = _rows_1031(_bedroom_and_closet(room="bed", **extra))
+    assert [r["outcome"] for r in rows["general.bc_1031_2_escape_opening_where_required"]] == ["needs_review"]

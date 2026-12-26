@@ -535,6 +535,251 @@ public sealed class InteriorTests
         Assert.Contains("no room", Note(InteriorReader.Read(house.Model()), "w1", "room"));
     }
 
+    /// <summary>GOD-202: Revit names a window's room at one calculation point, and a moved point (or a partition met
+    /// within its width) names a room it isn't beside: Bedroom 2 then had Bedroom 1's window and passed BCNYS 1031.2
+    /// with none of its own. The room is taken only where it is beside the window, on one side of its wall, at its
+    /// middle and an inch in from each end; else no room, and words naming the rooms.</summary>
+    [Fact]
+    public void A_window_revit_puts_in_a_room_it_isnt_beside_has_no_room_and_says_which()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        // its own room, in its own wall: still its room (no regression on an outside window)
+        var plain = InteriorReader.Read(house.Model());
+        Assert.Equal(FakeHouse.Uid("bed1"), Opening(plain, "w1")!["room"]!.GetValue<string>());
+        Assert.Null(Opening(plain, "w1")!["room_unsure"]);
+        Assert.Equal(FakeHouse.Uid("bed2"), Opening(plain, "w2")!["room"]!.GetValue<string>());
+        // a moved Room Calculation Point: Revit says Bedroom 2, the window stands in Bedroom 1's wall
+        house.Openings[w] = house.Openings[w] with { ToRoom = FakeHouse.Uid("bed2"), FromRoom = null };
+        var moved = InteriorReader.Read(house.Model());
+        Assert.Null(Opening(moved, "w1")!["room"]);
+        var said = Opening(moved, "w1")!["room_unsure"]!.GetValue<string>();
+        Assert.StartsWith("Revit puts it in Bedroom 2", said);
+        Assert.Contains("beside Bedroom 1", said);
+        Assert.Equal(said, Note(moved, "w1", "room"));
+    }
+
+    /// <summary>GOD-202 follow-up: a room whose floor isn't walked (a partition set not to bound rooms stands in it) is
+    /// still on the plan, so the rooms beside a window are read from every room's outline, never only those whose floor
+    /// is read: Revit putting Bedroom 1's window in Bedroom 2 (a moved calculation point), Bedroom 2's floor unread,
+    /// gave it to Bedroom 2; and Bedroom 1's floor unread, a window Revit gave Bedroom 2 within Bedroom 1's width wasn't
+    /// seen beside Bedroom 1.</summary>
+    [Theory]
+    [InlineData("bed2")]
+    [InlineData("bed1")]
+    public void A_window_is_beside_a_room_whose_floor_isnt_read(string unread)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var i = house.Rooms.FindIndex(r => r.UniqueId == FakeHouse.Uid(unread));
+        house.Rooms[i] = house.Rooms[i] with { Inside = [new NearbyElement("wall-x", "OST_Walls", "Partition")] };
+        var w = house.OpeningIndex("w1");
+        house.Openings[w] = house.Openings[w] with { ToRoom = FakeHouse.Uid("bed2"), FromRoom = null };
+        var read = InteriorReader.Read(house.Model());
+        Assert.Null(Room(read, unread)!["floor"]);                 // its floor not read, as the case asks
+        Assert.Null(Opening(read, "w1")!["room"]);
+        var said = Opening(read, "w1")!["room_unsure"]!.GetValue<string>();
+        Assert.Contains("Bedroom 1", said);
+    }
+
+    /// <summary>A room on the plan whose outline can't be read (a curved segment) whose boundary reaches the window may
+    /// be beside it: the window has no room, naming it, never Revit's room taken.</summary>
+    [Fact]
+    public void A_room_whose_outline_isnt_read_beside_a_window_leaves_it_no_room()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        var host = house.Openings[w].Host;
+        // Window 1 moved 6 ft along its wall to the partition (x 12): its far end along Bedroom 2's stretch of it
+        Xyz Moved(Xyz p) => p with { X = p.X + 6 };
+        var o = house.Openings[w];
+        house.Openings[w] = o with
+        {
+            Location = Moved(o.Location!.Value), Placed = o.Placed!.Select(Moved).ToList(), WallOpening = o.WallOpening!.Select(Moved).ToList(),
+            WallSides = o.WallSides!.Select(f => f with { Point = Moved(f.Point) }).ToList(),
+        };
+        // Bedroom 2's outline unread (a curve on a piece of it not along that wall)
+        var i = house.Rooms.FindIndex(r => r.UniqueId == FakeHouse.Uid("bed2"));
+        var loop = house.Rooms[i].Boundary![0];
+        Assert.Contains(loop, x => x.Element == host);
+        var k = loop.ToList().FindIndex(x => x.Element != host);
+        house.Rooms[i] = house.Rooms[i] with { Boundary = [loop.Select((x, n) => n == k ? x with { IsLine = false } : x).ToList()] };
+        var w1 = Opening(InteriorReader.Read(house.Model()), "w1")!;
+        Assert.Null(w1["room"]);
+        var said = w1["room_unsure"]!.GetValue<string>();
+        Assert.Contains("may stand beside it too", said);
+        Assert.Contains("Bedroom 2", said);
+    }
+
+    /// <summary>Review round 2: Revit's own room with its outline unread (a curved piece), or a placed room with no
+    /// record at all, leaves the window no room, saying why.</summary>
+    [Theory]
+    [InlineData("curved")]
+    [InlineData("no record")]
+    public void Revits_room_unread_or_a_room_unrecorded_leaves_the_window_no_room(string how)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        string expect;
+        if (how == "curved")
+        {
+            var i = house.Rooms.FindIndex(r => r.UniqueId == FakeHouse.Uid("bed1"));
+            var loop = house.Rooms[i].Boundary![0];
+            house.Rooms[i] = house.Rooms[i] with { Boundary = [loop.Select((x, n) => n == 1 ? x with { IsLine = false } : x).ToList()] };
+            expect = "outline on the plan isn't read, so whether it is beside";
+        }
+        else
+        {
+            house.Rooms.RemoveAll(r => r.UniqueId == FakeHouse.Uid("living"));
+            expect = "may stand beside it too";
+        }
+        var w1 = Opening(InteriorReader.Read(house.Model()), "w1")!;
+        Assert.Null(w1["room"]);
+        Assert.Contains(expect, w1["room_unsure"]!.GetValue<string>());
+    }
+
+    /// <summary>Review round 2: a room across the window's wall (a sunroom) whose piece along its face is bounded by
+    /// something else (a room separation line on the face, a finish wall joined to it), its outline read or not,
+    /// leaves the window no room: its face piece, straight, near the window counts, whatever bounds it there (unread
+    /// by a second loop outside its outline, every piece straight, so only the face piece can count). One 3 ft off
+    /// the wall's outer face, far past its inner one, or past either of the window's ends along it, changes nothing (round 3: the box was unpinned).</summary>
+    [Theory]
+    [InlineData("separation-0-porch", false, 0.0, 0.0)]
+    [InlineData("separation-0-porch", true, 0.0, 0.0)]
+    [InlineData("finish-wall-1", true, 0.0, 0.0)]
+    [InlineData("wall-0-ymin", true, 0.0, 0.0)]
+    [InlineData("separation-0-porch", true, -3.0, 0.0)]
+    [InlineData("separation-0-porch", true, 0.0, 5.0)]
+    [InlineData("separation-0-porch", true, 0.0, -5.0)]
+    [InlineData("separation-0-porch", true, 80.0, 0.0)]
+    public void A_room_across_the_wall_leaves_the_window_no_room(string faceBy, bool unread, double dy, double dx)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var f = house.Fake;
+        BoundarySegmentRecord Seg(double ax, double ay, double bx, double by, string el, bool line = true) =>
+            new(f.Place(ax, ay, 0), f.Place(bx, by, 0), line, el);
+        var uid = FakeHouse.Uid("porch");
+        house.Marked.Add(new MarkedElement
+        {
+            UniqueId = uid, BuiltInCategory = Marks.Rooms, Name = "Sunroom", Number = "9",
+            PhaseCreated = FakeHouse.LastPhase, Placement = RoomPlacement.Placed,
+        });
+        house.Rooms.Add(new RoomRecord
+        {
+            UniqueId = uid, Level = "Level 0", LevelElevation = f.Place(0, 0, 0).Z, BaseOffset = 0,
+            Boundary = [[Seg(3 + dx, -6 + dy, 9 + dx, -6 + dy, "porch-wall-s"), Seg(9 + dx, -6 + dy, 9 + dx, -0.5 + dy, "porch-wall-e"),
+                         Seg(9 + dx, -0.5 + dy, 3 + dx, -0.5 + dy, faceBy), Seg(3 + dx, -0.5 + dy, 3 + dx, -6 + dy, "porch-wall-w")],
+                        .. (unread ? new[] { new List<BoundarySegmentRecord> { Seg(60, -60, 62, -60, "far"), Seg(62, -60, 62, -62, "far"),
+                                                                             Seg(62, -62, 60, -62, "far"), Seg(60, -62, 60, -60, "far") } }
+                                   : [])],
+            Inside = [], Under = [], Over = [],
+        });
+        var w1 = Opening(InteriorReader.Read(house.Model()), "w1")!;
+        if (dx != 0 || dy != 0)
+        {
+            Assert.Equal(FakeHouse.Uid("bed1"), w1["room"]?.GetValue<string>());
+            return;
+        }
+        Assert.Null(w1["room"]);
+        Assert.Contains("Sunroom", w1["room_unsure"]!.GetValue<string>());
+    }
+
+    /// <summary>A room whose outline isn't read leaves no room only to the windows its boundary may reach: one far along
+    /// the same wall keeps its room (review: one room made every window on its facade unsure). Bedroom 2 unread by a
+    /// second loop lying outside its outline (two pieces: RouteReader.HolesProblem), every piece straight, none near
+    /// Window 1; a curved piece, whose bulge isn't read, may reach anywhere.</summary>
+    [Fact]
+    public void A_room_whose_outline_isnt_read_far_along_the_wall_changes_nothing()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var f = house.Fake;
+        var i = house.Rooms.FindIndex(r => r.UniqueId == FakeHouse.Uid("bed2"));
+        BoundarySegmentRecord Seg(double ax, double ay, double bx, double by) => new(f.Place(ax, ay, 0), f.Place(bx, by, 0), true, "far-wall");
+        List<BoundarySegmentRecord> far = [Seg(60, 60, 62, 60), Seg(62, 60, 62, 62), Seg(62, 62, 60, 62), Seg(60, 62, 60, 60)];
+        house.Rooms[i] = house.Rooms[i] with { Boundary = [house.Rooms[i].Boundary![0], far] };
+        var read = InteriorReader.Read(house.Model());
+        Assert.Equal(FakeHouse.Uid("bed1"), Opening(read, "w1")!["room"]?.GetValue<string>());
+        // its own window has no room: Revit's room, its outline unread
+        Assert.Null(Opening(read, "w2")!["room"]);
+    }
+
+    /// <summary>Review round 1: where a window stands in its wall is read without its type's width or its placement
+    /// point (asked only of a door's clear opening): an instance-width family, a rough opening wider than the window and
+    /// a frame, or a cut off its placement point, in its own room's wall, keeps its room.</summary>
+    [Theory]
+    [InlineData("no type width")]
+    [InlineData("wide cut")]
+    [InlineData("off its point")]
+    public void A_window_whose_clear_opening_isnt_placed_keeps_its_room_beside_it(string how)
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        var o = house.Openings[w];
+        house.Openings[w] = how switch
+        {
+            "no type width" => o with { TypeWidth = null },
+            "wide cut" => o with { TypeWidth = 1.0 },
+            _ => o with { Location = o.Location!.Value with { X = o.Location!.Value.X + 0.5 } },
+        };
+        var read = InteriorReader.Read(house.Model());
+        Assert.Equal(FakeHouse.Uid("bed1"), Opening(read, "w1")!["room"]?.GetValue<string>());
+        Assert.Null(Opening(read, "w1")!["room_unsure"]);
+    }
+
+    /// <summary>Review round 4: an opening not in a wall (a roof's skylight) is its room's where its placement point is
+    /// within that room and no other room on its level; over the next room, or over no room, or with no point read, no
+    /// room, naming the rooms. Its point is read in shared coordinates (round 5: a house turned and moved far out).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_window_not_in_a_wall_is_its_room_by_its_placement_point(bool turned)
+    {
+        var house = turned ? FakeHouse.Draw("1_ranch_compliant", Transform3.TurnThenMove(Math.PI / 6, new Xyz(875_000.25, -12_345.5, 400.0)))
+                           : FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        var o = house.Openings[w];
+        JsonObject At(double x, double y)       // Window 1 (Bedroom 1's, at x 6 on its outside wall y 0) hosted in no wall
+        {
+            house.Openings[w] = o with { HostIsWall = false, Location = house.Fake.Place(x, y, 0) };
+            return Opening(InteriorReader.Read(house.Model()), "w1")!;
+        }
+        // inside Bedroom 1, over no other room: its room
+        Assert.Equal(FakeHouse.Uid("bed1"), At(6, 2)["room"]?.GetValue<string>());
+        // over Bedroom 2 while Revit says Bedroom 1
+        var over = At(18, 2);
+        Assert.Null(over["room"]);
+        Assert.Contains("Revit puts it in Bedroom 1", over["room_unsure"]!.GetValue<string>());
+        Assert.Contains("over Bedroom 2", over["room_unsure"]!.GetValue<string>());
+        // over no room at all (5 ft outside the house): never Revit's room
+        var outside = At(6, -5);
+        Assert.Null(outside["room"]);
+        Assert.Contains("its placement point isn't within Bedroom 1", outside["room_unsure"]!.GetValue<string>());
+        // no placement point read
+        house.Openings[w] = o with { HostIsWall = false, Location = null };
+        var none = Opening(InteriorReader.Read(house.Model()), "w1")!;
+        Assert.Null(none["room"]);
+        Assert.Contains("its placement point isn't read", none["room_unsure"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void A_window_a_partition_meets_within_its_width_is_beside_both_rooms_and_neither_room_has_it()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var w = house.OpeningIndex("w1");
+        // Window 1 moved 6 ft along its wall, its middle on the line between Bedroom 1 and Bedroom 2 (x 12): Revit keeps
+        // Bedroom 1, but its far end stands beside Bedroom 2
+        Xyz Moved(Xyz p) => p with { X = p.X + 6 };
+        var o = house.Openings[w];
+        house.Openings[w] = o with
+        {
+            Location = Moved(o.Location!.Value), Placed = o.Placed!.Select(Moved).ToList(), WallOpening = o.WallOpening!.Select(Moved).ToList(),
+            WallSides = o.WallSides!.Select(f => f with { Point = Moved(f.Point) }).ToList(),
+        };
+        var read = InteriorReader.Read(house.Model());
+        Assert.Null(Opening(read, "w1")!["room"]);
+        var said = Opening(read, "w1")!["room_unsure"]!.GetValue<string>();
+        Assert.Contains("Revit puts it in Bedroom 1", said);
+        Assert.Contains("beside Bedroom 2", said);
+    }
+
     [Fact]
     public void A_demolished_window_marked_as_an_escape_opening_is_not_read()
     {

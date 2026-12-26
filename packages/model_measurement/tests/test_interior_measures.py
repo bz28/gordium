@@ -2007,6 +2007,8 @@ STOP_CASES = {
     "stairs_left_out": lambda: _found_only(base()),
     "not_a_list": _set(("doors",), "front"),
     "not_a_mapping": _set(("doors",), [1]),
+    # GOD-202: a window naming its room and also two rooms
+    "room_and_unsure": _set(("openings", 0, "between_rooms"), ["b", "c"]),
     "flag_missing": _set(("doors", 0, "exit"), _DELETE),
     # the only door between two rooms, its exit mark blank: set aside (interior/moot.py), so the doors are unread
     "all_set_aside": lambda: {**base(), "rooms": base()["rooms"] + [
