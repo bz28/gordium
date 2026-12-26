@@ -79,6 +79,15 @@ FROM_ROOM = {"opening_room_fourth_or_higher": "sleeping_room_fourth_or_higher",
              "opening_room_door_to_outside": "sleeping_room_door_to_outside"}
 COMPLIES = "opening_room_other_compliant"           # section group 8d: on each opening
 COUNT = "sleeping_room_compliant_openings"           # section group 8d: on each sleeping room
+# GOD-211: the count is of openings that meet the size and sill limits only; where each opens (BCNYS 1031.2: "directly
+# into a public way or to a yard or court that opens to a public way, or to an egress balcony that leads to a public
+# way") is the flag general.bc_1031_2_openings_to_public_way, a person's check wherever 1031.2 applies.
+# Said beside the count's every row (`rests_on`, never holding a pass: rule_format.parts._rests_on), so a row that
+# passes on an outside window never reads as saying where the window leads (a balcony not drawn as a Room is outside to
+# the model)
+COUNT_ONLY = ("this counts the escape openings only; where each one opens is checked on its own row, \"{title}\"")
+WHERE_THEY_LEAD_RULE = "general.bc_1031_2_openings_to_public_way"
+WHERE_THEY_LEAD_TITLE = "Escape openings open to a public way, yard or court (BCNYS 1031.2)"
 
 
 
@@ -342,6 +351,9 @@ def _unknown_why(answers, held) -> str:
 
 def _compliance(parts, rooms: list, openings, rules) -> None:
     held = limits(rules)
+    # the row that checks where the openings lead, as the rulebook titles it (its title moved: still named)
+    lead = next((r["title"] for r in rules or [] if isinstance(r, dict) and r.get("id") == WHERE_THEY_LEAD_RULE
+                 and isinstance(r.get("title"), str) and r["title"].strip()), WHERE_THEY_LEAD_TITLE)
     by_room, unread = {}, set()
     good, _, doubtful = part_rules._read(parts, OPENINGS, part_rules._ids(parts)) if isinstance(openings, list) \
         else ([], [], set())
@@ -358,6 +370,8 @@ def _compliance(parts, rooms: list, openings, rules) -> None:
         m, why = r["measures"], r["not_measured"]
         why.pop(COUNT, None)
         m.pop(COUNT, None)
+        if isinstance(r.get("rests_on"), dict):
+            r["rests_on"].pop(COUNT, None)       # said again below only beside a count made now
         if not isinstance(openings, list):
             why[COUNT] = WHY["openings_not_read"]
             continue
@@ -376,6 +390,10 @@ def _compliance(parts, rooms: list, openings, rules) -> None:
             answers.append(None)
         if True in answers or None not in answers:
             m[COUNT] = answers.count(True)
+            # said only where a pass can rest on the openings counted (round 1 of GOD-211: a room with none, failing
+            # or passing on its story, has no openings to say it of)
+            if m[COUNT] >= 1:
+                _own_map(r, "rests_on")[COUNT] = COUNT_ONLY.format(title=lead)
         else:
             why[COUNT] = _unknown_why(pairs, held)
     for o in openings if isinstance(openings, list) else []:

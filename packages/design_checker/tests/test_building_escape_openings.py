@@ -983,3 +983,64 @@ def test_a_bedroom_s_opening_onto_a_balcony_drawn_as_a_room_never_passes_1031_2(
     room, rows = _rows_1031(desc)
     assert [r["outcome"] for r in rows[rid]] == ["needs_review"]
     assert "may be this room's" in room["not_measured"]["sleeping_room_escape_openings"]
+
+
+_COUNT_ONLY = ('this counts the escape openings only; where each one opens is checked on its own row, "Escape openings '
+               'open to a public way, yard or court (BCNYS 1031.2)"')
+
+
+def test_the_1031_2_count_row_says_it_counts_the_openings_only_and_names_the_row_for_where_they_lead():
+    """GOD-211: the count row passes on an outside window (a balcony not drawn as a Room is outside to the model), but
+    1031.2's "Such openings shall open directly into a public way or to a yard or court that opens to a public way, or
+    to an egress balcony that leads to a public way" is its own row, general.bc_1031_2_openings_to_public_way, a person's
+    check. Every row the count decides says so beside it, its outcome unchanged: a pass stays a pass, a fail a fail."""
+    from design_checker import each_part
+    rid = "general.bc_1031_2_escape_opening_where_required"
+    rules, allowed = _rules_by_id()
+    _, passed = _rows_1031(_bedroom_and_closet(room="bed"))
+    [row] = passed[rid]
+    assert row["outcome"] == "pass" and row["rests_on"] == [_COUNT_ONLY]
+    assert each_part.line(row, rules[rid], {}, allowed).endswith(f"({_COUNT_ONLY})")
+    # a room with none counted has no openings to say it of: its fail, or its pass on its story (round 1: "complies
+    # (this counts the escape openings only…)" for a fifth-story bedroom with no window), says nothing of them
+    _, failed = _rows_1031(_no_window_of_its_own())
+    assert [r["outcome"] for r in failed[rid]] == ["fail"] and not failed[rid][0].get("rests_on")
+    room, _ = _rows_1031(_no_window_of_its_own())
+    room["measures"]["sleeping_room_fourth_or_higher"] = True
+    from rule_format import parts as part_rules
+    [high] = part_rules.rows(rules[rid], {"sleeping_room": [room]}, {"occupancy_group": "R-3"}, allowed)
+    assert high["outcome"] == "pass" and not high.get("rests_on")
+    # a count not made (an opening whose room isn't known) says no count: its reason says why instead
+    _, unsure = _rows_1031(_bedroom_and_closet(room_unsure=_UNSURE))
+    assert [r["outcome"] for r in unsure[rid]] == ["needs_review"] and not unsure[rid][0].get("rests_on")
+    # the row it names is the rulebook's own, under the title it gives
+    assert escape_openings.WHERE_THEY_LEAD_TITLE == rules[escape_openings.WHERE_THEY_LEAD_RULE]["title"]
+    assert rules[escape_openings.WHERE_THEY_LEAD_RULE]["kind"] == "flag"
+
+
+def test_the_count_row_names_the_row_for_where_they_lead_by_the_rulebook_s_title():
+    """A retitled flag is named as the rulebook titles it, never a stale title; with no such rule given, the title kept."""
+    rules, _ = _rules_by_id()
+    renamed = [dict(r, title="Where escape openings lead") if r["id"] == escape_openings.WHERE_THEY_LEAD_RULE else r
+               for r in rules.values()]
+    desc = _bedroom_and_closet(room="bed")
+    got = egress._escape_openings(copy.deepcopy(desc))
+    p = got["parts"]
+    escape_openings.link(p, desc, renamed)
+    room = next(r for r in p["sleeping_room"] if r["id"] == "bed (sleeping room)")
+    assert room["rests_on"][escape_openings.COUNT].endswith('"Where escape openings lead"')
+    # linked again: said once, never stale; and gone where no count is made then (its openings not read)
+    escape_openings.link(p, desc, list(rules.values()))
+    assert room["rests_on"][escape_openings.COUNT] == _COUNT_ONLY
+    escape_openings.link({k: v for k, v in p.items() if k != "emergency_escape_opening"}, desc, list(rules.values()))
+    assert escape_openings.COUNT not in room.get("rests_on", {})
+
+
+def test_the_where_they_lead_flag_s_reason_reads_plainly():
+    """Its reason (the needs-review example's note, after "A person checks this (Gordium doesn't decide it):") names
+    a balcony and says what isn't in the model, in plain words."""
+    rules, _ = _rules_by_id()
+    note = next(e["note"] for e in rules[escape_openings.WHERE_THEY_LEAD_RULE]["examples"] if e["expect"] == "needs_review")
+    assert note == ("Each escape opening must open straight onto a public way, a yard or court that opens to one, or an "
+                    "egress balcony that leads to one. What lies outside each opening, a balcony included, isn't in the "
+                    "model.")
