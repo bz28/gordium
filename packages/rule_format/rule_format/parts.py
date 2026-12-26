@@ -590,7 +590,13 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         if combos is not None:                   # measures given as named readings: every combination decides
             result, reason, waits, question_first = _under_readings(rule, known, allowed, combos)
             span = readings_span(combos) if result == "pass" else None   # its figures, said (words only)
-            if span and (places := span_places(rule, known, allowed, combos, span)):
+            if span and len(span["measures"]) > 1:
+                span = None                      # two measures' ranges lose which goes with which: two figures each
+                #                                  said could fail it together (round 4, F6): none said, as before
+            places = span_places(rule, known, allowed, combos, span) if span else None
+            if places is None:
+                span = None                      # a figure that can't be said on its side of the limit (F7): none
+            elif places:
                 span["places"] = places          # never past the rule's own limit as said (round 3, F5)
         elif result == "needs_review" and (unknown := fails_whatever(rule, known, allowed)):
             result = "fail"                      # fails whatever the measures not given are (2026-10-21)
@@ -918,21 +924,25 @@ def span_figure(value: float, way: str, least: int = 1) -> str:
     return f"{got:,.4f}"
 
 
-def span_places(rule: dict, known: dict, allowed: dict, combos: list, span: dict) -> dict:
+def span_places(rule: dict, known: dict, allowed: dict, combos: list, span: dict) -> dict | None:
     """{measure: the places its figures take} where a tenth would put the least or the most past the rule's own limit,
     whatever it is (a figure the row, given it, wouldn't pass at: Table 506.2's 44,843.75 sq ft, 44,843.72 to 44,843.74
     never reads "44,843.7 to 44,843.8"; round 3, F5): the figure as said is tried in the rule, in the combination it
-    comes from, until it passes, up to 4 places. Words only: the row's result is never moved by it."""
+    comes from, until it passes, up to 4 places. None where 4 places can't keep a figure on its side of the limit
+    (21.24996 ft against "< 21.25" read "21.2500": round 4, F7), or it can't be tried: then no figure is said. One
+    measure only (rows: a span of two measures is never said, F6). Words only: the row's result is never moved by it."""
     places = {}
     for m, (lo, hi) in (span.get("measures") or {}).items():
         ends = [(lo, "near")] if abs(lo - hi) < 1e-9 else [(lo, "down"), (hi, "up")]
         for target, way in ends:
             combo = next((c for _, c in combos if abs(c.get(m, math.inf) - target) < 1e-9), None)
+            if combo is None:
+                return None
             p = places.get(m, 1)
-            while combo is not None and p < 4:
-                said = float(span_figure(target, way, p).replace(",", ""))
-                if part_outcome(rule, {**known, **combo, m: said}, allowed) == "pass":
-                    break
+            while part_outcome(rule, {**known, **combo, m: float(span_figure(target, way, p).replace(",", ""))},
+                               allowed) != "pass":
+                if p >= 4:
+                    return None                  # no figure is kinder than none
                 p += 1
             places[m] = p
     return {m: p for m, p in places.items() if p > 1}

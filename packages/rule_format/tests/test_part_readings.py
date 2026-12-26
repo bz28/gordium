@@ -655,3 +655,38 @@ def test_a_spans_figure_never_reads_past_the_rules_own_limit():
     row = parts.rows(rule, story, {}, {})[0]
     assert parts.span_words(row[parts.READINGS_SPAN], "story", lambda m: "building area") == (
         "building area 39,000.1 to 40,000.1 sq ft")
+
+
+_DEAD_END_1020_5 = {"id": "t.dead_end", "kind": "rule", "for_each": "corridor", "title": "Dead end",
+                    "check": "corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width",
+                    "when_none": "not_applicable"}
+
+
+def _corridor(lengths, widths=None):
+    readings = {"corridor_dead_end_length": [{"value": v, "named": {Q7: a}}
+                                             for v, a in zip(lengths, ("without_door", "with_door"))]}
+    if widths:
+        readings["corridor_dead_end_least_width"] = [{"value": v, "named": {Q7: a}}   # each width with its length
+                                                     for v, a in zip(widths, ("without_door", "with_door"))]
+    return {"corridor": [{"id": "c", "measures": {}, "readings": readings}]}
+
+
+@pytest.mark.parametrize("lengths, widths", [((21.0749, 20.5), (8.431, 8.6)), ((24.0, 21.0), (10.0, 8.5))])
+def test_a_pass_on_two_measures_given_as_readings_says_no_figures(lengths, widths):
+    """The orchestrator's round 4, F6: 1020.5's dead end, its length and its least width both readings. Two ranges lose
+    which length goes with which width, so the figures as said could fail the rule together (24 ft beside 8.5 ft:
+    24 > 2.5 × 8.5; 21.075 beside 8.43 with rounding). Such a pass says no figures, as before this PR."""
+    row = parts.rows(_DEAD_END_1020_5, _corridor(lengths, widths), {}, {})[0]
+    assert row["outcome"] == "pass"
+    assert parts.READINGS_SPAN not in row
+
+
+def test_a_figure_four_places_cant_keep_on_its_side_of_the_limit_is_never_said():
+    """The orchestrator's round 4, F7: 21.24996 ft against "< 21.25" (2.5 × 8.5 ft) read "21.2500", on the limit. Where
+    four places can't keep a figure on its side, no figure is said; one they can is said as before."""
+    rule = dict(_DEAD_END_1020_5, check="corridor_dead_end_length < 21.25")
+    row = parts.rows(rule, _corridor((21.24996, 18.0)), {}, {})[0]
+    assert row["outcome"] == "pass" and parts.READINGS_SPAN not in row
+    row = parts.rows(rule, _corridor((21.2, 18.0)), {}, {})[0]
+    assert parts.span_words(row[parts.READINGS_SPAN], "corridor", lambda m: "dead end length") == (
+        "dead end length 18.0 to 21.2 ft")
