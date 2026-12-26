@@ -601,8 +601,18 @@ def _rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         result, unknown, reason = part_outcome(rule, known, allowed), None, None
         combos = _combinations(rule, part, own, mine)
         hoped, waits, question_first = None, [], False
+        span = None
         if combos is not None:                   # measures given as named readings: every combination decides
             result, reason, waits, question_first = _under_readings(rule, known, allowed, combos)
+            span = readings_span(combos) if result == "pass" else None   # its figures, said (words only)
+            if span and len(span["measures"]) > 1:
+                span = None                      # two measures' ranges lose which goes with which: two figures each
+                #                                  said could fail it together (round 4, F6): none said, as before
+            places = span_places(rule, known, allowed, combos, span) if span else None
+            if places is None:
+                span = None                      # a figure that can't be said on its side of the limit (F7): none
+            elif places:
+                span["places"] = places          # never past the rule's own limit as said (round 3, F5)
         elif result == "needs_review" and (unknown := fails_whatever(rule, known, allowed)):
             result = "fail"                      # fails whatever the measures not given are (2026-10-21)
         elif result == "needs_review" and (got := under_bounds(rule, part, own, known, allowed)) is not None:
@@ -642,6 +652,8 @@ def _rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             row["reason"] = ON_A_READING + "; ".join(confirm)
         elif confirm:                            # a fail (or a needs review) keeps its own reason and comparison,
             row["confirm"] = confirm             # the reading said beside it
+        if span and row["outcome"] == "pass":    # the figures it passes at under every reading (words only)
+            row[READINGS_SPAN] = span
         said = list(dict.fromkeys(_architect_stated(part, mine, shown))) if result != "not_applicable" else []
         if said:                                 # the architect's statement the figure stands on, said beside it
             row["architect_stated"] = said
@@ -880,6 +892,108 @@ def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown:
                 f"({'; '.join(map(_answer_words, bad))})")
     return (f"{first}: it complies if {' or if '.join(map(_answer_words, good))}; it {nope} if "
             f"{' or if '.join(map(_answer_words, bad))}")
+
+
+# A row that passes under every combination of its measures' readings says the figures it stands on, as a mixed one
+# does (GOD-134: a door passing at both its least and its most occupant load said no number at all): {"measures":
+# {measure: [least, most]} over the combinations, "questions": the open questions' tags}, said by span_words after
+# "complies" (design_checker/each_part.line). Words only: never a result, and only on a row that passes.
+READINGS_SPAN = "readings_span"
+UNDER_EVERY_READING = " under every reading: "       # "complies under every reading: 4.0 to 9.8 occupants"
+UNIT_WORDS = {"sf": "sq ft", "ft": "ft", "in": "in"}  # a count says its figure alone, or in its question's words
+
+
+def readings_span(combos: list) -> dict | None:
+    """The least and the most each measure given as readings takes over every combination (_combinations), with the
+    questions that name them; None where there is none."""
+    span = {}
+    for _, combo in combos or []:
+        for m, v in combo.items():
+            if not (isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and abs(v) < 1e12):
+                return None                      # a figure that can't be said: none said, never a wrong one
+            lo, hi = span.get(m, (v, v))
+            span[m] = [min(lo, v), max(hi, v)]
+    if not span:
+        return None
+    return {"measures": {m: span[m] for m in sorted(span)},
+            "questions": sorted({t for answer, _ in combos for t in answer})}
+
+
+def span_figure(value: float, way: str, least: int = 1) -> str:
+    """One figure of a span, to `least` places (a tenth), rounded `way` ("down" for the least, "up" for the most, "near"
+    for a figure that is both): more places where they would put it on a whole number it isn't, or past one (49.96
+    occupants never reads "50.0", 50.04 never "50.0", against 1010.1.2.1's 50; the orchestrator's round 1, F1). A limit
+    that isn't a whole number (Table 506.2's 44,843.75 sq ft for IV-C) is the row's own: span_places gives the places
+    that keep the figure on its side of it (round 3, F5). Up to 4 places."""
+    for places in range(max(1, least), 5):
+        f = 10 ** places
+        got = (math.floor(value * f + 1e-9) if way == "down" else math.ceil(value * f - 1e-9) if way == "up"
+               else round(value * f)) / f
+        whole = abs(got - round(got)) < 1e-9
+        crossed = math.floor(got + 1e-9) != math.floor(value + 1e-9)
+        exact = abs(got - value) < 1e-9
+        if exact or (not (crossed or whole) and (way != "near" or places > 1)):   # a figure that is both: never
+            return f"{got:,.{places}f}"                    # rounded at a tenth either way (3.75 ft: "3.75", F3)
+    # within a ten-thousandth of a whole number it isn't: on its own side of it, never on it (round 2's note)
+    got = (math.floor if value < round(value) else math.ceil)(value * 10 ** 4) / 10 ** 4
+    return f"{got:,.4f}"
+
+
+def span_places(rule: dict, known: dict, allowed: dict, combos: list, span: dict) -> dict | None:
+    """{measure: the places its figures take} where a tenth would put the least or the most past the rule's own limit,
+    whatever it is (a figure the row, given it, wouldn't pass at: Table 506.2's 44,843.75 sq ft, 44,843.72 to 44,843.74
+    never reads "44,843.7 to 44,843.8"; round 3, F5): the figure as said is tried in the rule, in the combination it
+    comes from, until it passes, up to 4 places. None where 4 places can't keep a figure on its side of the limit
+    (21.24996 ft against "< 21.25" read "21.2500": round 4, F7), or it can't be tried: then no figure is said. One
+    measure only (rows: a span of two measures is never said, F6); None too where the figure doesn't decide the pass
+    (another branch of the rule does, whatever it is: L2). Words only: the row's result is never moved by it."""
+    places = {}
+    for m, (lo, hi) in (span.get("measures") or {}).items():
+        # a pass another branch of the rule decides, whatever the figure (an exterior door swinging out passes
+        # 1010.1.2.1 at 63.1 occupants against its 50): its figures aren't what it passes on, so none is said (the
+        # live eval of 2026-12-26, L2). Where the figure decides it, some figure fails it: none or a great many
+        if any(all(part_outcome(rule, {**known, **c, m: x}, allowed) == "pass" for x in (0, 1e9)) for _, c in combos):
+            return None
+        ends = [(lo, "near")] if abs(lo - hi) < 1e-9 else [(lo, "down"), (hi, "up")]
+        for target, way in ends:
+            combo = next((c for _, c in combos if abs(c.get(m, math.inf) - target) < 1e-9), None)
+            if combo is None:
+                return None
+            p = places.get(m, 1)
+            while part_outcome(rule, {**known, **combo, m: float(span_figure(target, way, p).replace(",", ""))},
+                               allowed) != "pass":
+                if p >= 4:
+                    return None                  # no figure is kinder than none
+                p += 1
+            places[m] = p
+    return {m: p for m, p in places.items() if p > 1}
+
+
+def span_words(span: dict, kind=None, name_of=None) -> str:
+    """readings_span's figures in words: "4.1 to 9.8 occupants" (a question that `shows` its measure, in its words),
+    else the measure's name, its figures and unit ("dead end length 5.0 to 18.0 ft"); the least rounded down, the most
+    up, so the span never reads noticeably narrower than it is, each figure never on the other side of a whole number or
+    of the rule's own limit than it is (span_figure, span_places); one figure where the least and the most are the same (round 1, F3: 4.05 never "4.0 to 4.1").
+    `name_of`: a measure's name in words (design_checker/each_part._words), else its key's words."""
+    name_of = name_of or _plain
+    units = {m: d.get("unit") for m, d in ((registry().get(kind) or {}).get("measures") or {}).items()} \
+        if isinstance(kind, str) else {}
+    said = []
+    for m, pair in ((span or {}).get("measures") or {}).items():
+        least = ((span.get("places") or {}).get(m) or 1)
+        if abs(pair[0] - pair[1]) < 1e-9:
+            v = span_figure(pair[0], "near", least)
+        else:
+            lo, hi = span_figure(pair[0], "down", least), span_figure(pair[1], "up", least)
+            v = lo if lo == hi else f"{lo} to {hi}"
+        words = next((q["shows"]["words"] for t in (span.get("questions") or [])
+                      if ((q := READING_QUESTIONS.get(t) or {}).get("shows") or {}).get("measure") == m), None)
+        if words:
+            said.append(words.format(v=v))
+        else:
+            unit = UNIT_WORDS.get(units.get(m))
+            said.append(f"{name_of(m)} {v}" + (f" {unit}" if unit else ""))
+    return ", ".join(said)
 
 
 def is_reading_words(text) -> bool:
