@@ -399,7 +399,7 @@ Then, for each building in turn (Revit running and idle; `$n` = `orangetown`, th
 1. `Copy-Item "$E\${n}_build.json" "$T\build_model_request.json"`. Wait for the `build_model` line: `"ok": true` and
    `"all_built": true` (`failed` empty). Orangetown: walls 41, windows 14, the door 1 (`doors` says "no swing in the
    data, left as Revit placed it"), floors 3, ceilings 17, rooms 17 placed and enclosed, each area beside house.yaml's;
-   106 Ithaca Rd: walls 4, the roof slab, the lot, 4 spot grades.
+   106 Ithaca Rd: walls 4, the roof slab, the lot, 4 finished spot grades (`spot_grades` 0, `finished_spot_grades` 4).
 2. `Copy-Item "$E\${n}_set_marks.json" "$T\set_marks_request.json"`. Wait for the `set_marks` line: `"ok": true`,
    `refused` empty (Orangetown: 38 applied: the 17 rooms' sleeping marks, the 14 windows' escape marks and their 4
    types' operations, the door's exit and escape marks and its type's operation; 106 Ithaca Rd: none, the copy saved).

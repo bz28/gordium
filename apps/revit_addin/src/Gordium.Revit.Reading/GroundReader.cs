@@ -84,8 +84,7 @@ public static class GroundReader
 
     public static Grounds? Of(RevitModel model)
     {
-        var drawn = (model.Interior?.Grounds ?? [])
-            .Where(g => SiteReader.InDesignChecked(model, g.PhaseDemolished, g.DesignOption)).ToList();
+        var drawn = Drawn(model, model.Interior?.Grounds ?? []);
         if (drawn.Count == 0)
             return null;
         var set = new Grounds();
@@ -574,6 +573,77 @@ public static class GroundReader
         }
         by = highest.G.UniqueId;
         return (highest.Z, highest.T);
+    }
+
+    /// <summary>The ground's elevation at <paramref name="at"/> (internal coordinates) for a spot grade placed there,
+    /// by <see cref="Top"/>'s own rule over every ground of the design checked (the highest; a subdivision's top over its
+    /// host), or null with why: the grounds couldn't be listed, a ground of the design couldn't be read (whether it lies
+    /// there isn't known), none lies there, or two do (a survey Toposolid kept under a regrade, higher where the site is
+    /// cut; a subdivision on its own host aside), so which is the finished ground isn't known (review round 5; the
+    /// clicked ground's own top alone sat below a subdivision on it: skeptic, after the live check of 2026-12-25).</summary>
+    internal static double? SpotAt(RevitModel model, IReadOnlyList<GroundRecord>? grounds, P2 at, out string? why,
+                                   out bool two, IReadOnlyList<InteriorLink>? links = null, int coordination = 0,
+                                   string where = "where you clicked")
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        why = null;
+        two = false;
+        if (grounds is null)
+        {
+            why = "the grounds of the model couldn't be listed";
+            return null;
+        }
+        // ground in a linked model isn't read (nor clickable): a link over the click, or with no box to place it by, or
+        // a coordination model, may hold the finished ground there, so the host's Toposolid there isn't known to be it
+        // (skeptic, 2026-12-25: a placeholder Toposolid under a linked civil site model; as Outside's own rule)
+        if (coordination > 0)
+        {
+            why = "a coordination model is linked, and what is in it isn't read, so whether the finished ground is in it isn't known";
+            return null;
+        }
+        if ((links ?? []).FirstOrDefault(l => l.Box is null || Covers(l.Box, at)) is { } link)
+        {
+            why = link.Box is null
+                ? $"the linked model \"{link.Name}\" has no box to place it by, and what is in a link isn't read, so whether the finished ground is in it isn't known"
+                : $"the linked model \"{link.Name}\" reaches over {where}, and what is in a link isn't read, so whether the finished ground there is in it isn't known";
+            return null;
+        }
+        var drawn = Drawn(model, grounds);
+        if (drawn.FirstOrDefault(g => g.Triangles is not { Count: > 0 }) is { } unread)
+        {
+            why = $"the shape of the ground {Named(unread)} couldn't be read, so the ground there isn't known";
+            return null;
+        }
+        var set = new Grounds();
+        foreach (var g in drawn)
+            set.Each.Add((g, g.Triangles!.Select(x => (x.A, x.B, x.C)).ToList()));
+        if (!set.Each.Any(e => e.Triangles.Any(t => Height(t.A, t.B, t.C, at) is not null)))
+        {
+            why = $"no ground is drawn {where} (past the Toposolid's edge, or cut out of it)";
+            return null;
+        }
+        var hits = set.Each.Select(e => e.Triangles.Select(t => Height(t.A, t.B, t.C, at)).Max()).OfType<double>().ToList();
+        if (Top(set, at, where, out _, out why) is not { } top)
+        {
+            two = hits.Count > 1;
+            return null;
+        }
+        // a subdivision lying up to 1/16 in under its host (drawing noise, Top lets it through) is placed at the lower:
+        // never above any ground drawn there (skeptic, 2026-12-25)
+        return Math.Min(top.Z, hits.Where(h => top.Z - h <= S).Min());
+    }
+
+    /// <summary>The grounds of the design checked: never demolished, never in an option left out (one rule for the
+    /// openings' reader and the spot grades placed: <see cref="Of"/>, <see cref="SpotAt"/>).</summary>
+    internal static List<GroundRecord> Drawn(RevitModel model, IEnumerable<GroundRecord> grounds) =>
+        grounds.Where(g => SiteReader.InDesignChecked(model, g.PhaseDemolished, g.DesignOption)).ToList();
+
+    /// <summary>Whether a box (internal coordinates, with its own placement) covers <paramref name="at"/> in plan,
+    /// within 1/16 in.</summary>
+    private static bool Covers(RevitBox b, P2 at)
+    {
+        var box = Box3.Turned(b.Min, b.Max, b.Transform ?? Transform3.Identity);
+        return at.X >= box.Min.X - S && at.X <= box.Max.X + S && at.Y >= box.Min.Y - S && at.Y <= box.Max.Y + S;
     }
 
     /// <summary>Whether <paramref name="host"/> is <paramref name="sub"/>'s host, or its host's, and so on.</summary>

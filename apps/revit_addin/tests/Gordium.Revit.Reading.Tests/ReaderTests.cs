@@ -1020,28 +1020,85 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
 
     // ---- the ground -----------------------------------------------------------------------------------------------
 
-    private static RevitElement Marker(string id, GordiumMark mark, double z) => new()
+    private static RevitElement Marker(string id, GordiumMark mark, double z, double x = 30, double y = 20) => new()
     {
-        UniqueId = id, BuiltInCategory = "OST_GenericModel", Category = "Generic Models", Mark = mark, Location = new(30, 20, z),
+        UniqueId = id, BuiltInCategory = "OST_GenericModel", Category = "Generic Models", Mark = mark, Location = new(x, y, z),
     };
+
+    /// <summary>A sloped Toposolid over the whole lot and round it, its top at z = x / 10 (internal coordinates).</summary>
+    private static GroundRecord Slope(string id = "topo")
+    {
+        static Xyz P(double x, double y) => new(x, y, x / 10);
+        return new GroundRecord(id, "Toposolid", id, [new GroundTriangle(P(-100, -100), P(200, -100), P(200, 200)),
+                                                      new GroundTriangle(P(-100, -100), P(200, 200), P(-100, 200))]);
+    }
+
+    private static JsonObject GradeFacts(string? from)
+    {
+        var f = Box.Facts;
+        f.Remove("ground_is_flat");
+        f.Remove("grade_elevation");
+        return Set(f, "grade_from", from);
+    }
+
+    [Fact]
+    public async Task A_markers_height_is_the_grounds_under_it_never_its_own()
+    {
+        // live, 2026-12-25: a finished marker copied (or mirrored, arrayed, moved) keeps the height it was placed at, and
+        // was sent 3.6 ft above the ground where it now stands; a grade sent too high lowers the height measured
+        var m = FakeRevit.WithGrounds(House(Marker("f", GordiumMark.FinishedGrade, 9, x: 30), Marker("g", GordiumMark.FinishedGrade, -4, x: 50)), [Slope()]);
+        var grade = (await Site(m, GradeFacts("finished_spots")))["grade"]!["points"]!.AsArray();
+        var zs = grade.Select(p => p![2]!.GetValue<double>()).Order().ToArray();
+        Assert.Equal(2, zs.Length);
+        Assert.Equal(3.0, zs[0], 9);
+        Assert.Equal(5.0, zs[1], 9);
+        // plain markers alike
+        var plain = FakeRevit.WithGrounds(House(Marker("s", GordiumMark.SpotGrade, 7, x: 20)), [Slope()]);
+        Assert.Equal(2.0, (await Site(plain, GradeFacts("spot")))["grade"]!["points"]![0]![2]!.GetValue<double>(), 9);
+        // a marker moved off the ground, under a link, over two grounds, with no grounds read: the read is refused,
+        // naming the marker, never its own height in the ground's place, never the marker left out alone
+        var off = await Assert.ThrowsAsync<ReadRefusedException>(() => Site(FakeRevit.WithGrounds(
+            House(Marker("f", GordiumMark.FinishedGrade, 3, x: 30), Marker("away", GordiumMark.FinishedGrade, 3, x: 500)), [Slope()]),
+            GradeFacts("finished_spots")));
+        // what to do first, the marker's place and id, the why last (the pane's card shows it: skeptic on its words)
+        Assert.StartsWith("a grade marker stands where the ground's height isn't known: the one at (", off.Message, StringComparison.Ordinal);
+        Assert.Contains("; away) (ft, shared coordinates): no ground is drawn where the marker stands", off.Message, StringComparison.Ordinal);
+        Assert.Contains("move it onto the Toposolid, or delete it", off.Message, StringComparison.Ordinal);
+        Assert.EndsWith("never its own (a marker copied or moved keeps the height it was placed at)", off.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("; f)", off.Message, StringComparison.Ordinal);
+        // a Revit UniqueId is said as the element id Revit's Select by ID takes (its last 8 hex digits)
+        const string uid = "462e4f8b-65b0-401f-9d57-049536f7f2dc-0005b7cc";
+        var byId = await Assert.ThrowsAsync<ReadRefusedException>(() => Site(FakeRevit.WithGrounds(
+            House(Marker(uid, GordiumMark.FinishedGrade, 3, x: 500), Marker("away2", GordiumMark.FinishedGrade, 3, x: 600)), [Slope()]),
+            GradeFacts("finished_spots")));
+        Assert.Contains("; element id 374732)", byId.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(uid, byId.Message, StringComparison.Ordinal);
+        Assert.StartsWith("2 grade markers stand where the ground's height isn't known: the 2 at (", byId.Message, StringComparison.Ordinal);
+        var linked = FakeRevit.WithGrounds(House(Marker("f", GordiumMark.FinishedGrade, 3)), [Slope()]) is var lm
+            ? lm with { Interior = lm.Interior! with { Links = [new InteriorLink("l", "Civil site", true, new RevitBox(new Xyz(0, 0, -10), new Xyz(60, 60, 10)), 0, 0, false)] } } : null!;
+        var under = (await Assert.ThrowsAsync<ReadRefusedException>(() => Site(linked, GradeFacts("finished_spots")))).Message;
+        Assert.Contains("the linked model \"Civil site\" reaches over where the marker stands", under, StringComparison.Ordinal);
+        Assert.DoesNotContain("move it onto", under, StringComparison.Ordinal);     // onto the Toposolid can't help
+        Assert.Contains("move the marker clear of the link, or unload the link (Manage Links), then check", under, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<ReadRefusedException>(() => Site(FakeRevit.WithGrounds(House(Marker("f", GordiumMark.FinishedGrade, 3)),
+            [Slope("a"), Slope("b") with { Triangles = [.. Slope().Triangles!.Select(t => new GroundTriangle(t.A with { Z = t.A.Z - 2 }, t.B with { Z = t.B.Z - 2 }, t.C with { Z = t.C.Z - 2 }))] }]),
+            GradeFacts("finished_spots")));
+        await Assert.ThrowsAsync<ReadRefusedException>(() => Site(House(Marker("f", GordiumMark.FinishedGrade, 3)), GradeFacts("finished_spots")));
+        // a marker of the kind not asked for is never read, so never refuses
+        Assert.Equal("none", (await Site(House(Marker("f", GordiumMark.FinishedGrade, 3)), GradeFacts(null)))["grade"]!["source"]!.GetValue<string>());
+    }
 
     [Fact]
     public async Task The_grade_comes_from_the_markers_the_facts_name_never_both()
     {
-        var m = House(Marker("s", GordiumMark.SpotGrade, 1), Marker("f", GordiumMark.FinishedGrade, 2));
-        JsonObject Facts(string? from)
-        {
-            var f = Box.Facts;
-            f.Remove("ground_is_flat");
-            f.Remove("grade_elevation");
-            return Set(f, "grade_from", from);
-        }
+        var m = FakeRevit.WithGrounds(House(Marker("s", GordiumMark.SpotGrade, 1, x: 10), Marker("f", GordiumMark.FinishedGrade, 2, x: 20)), [Slope()]);
+        static JsonObject Facts(string? from) => GradeFacts(from);
         var spot = (await Site(m, Facts("spot")))["grade"]!;
         Assert.Equal("spot", spot["source"]!.GetValue<string>());
-        Assert.Equal(1.0, spot["points"]![0]![2]!.GetValue<double>());
+        Assert.Equal(1.0, spot["points"]![0]![2]!.GetValue<double>(), 9);
         var finished = (await Site(m, Facts("finished_spots")))["grade"]!;
         Assert.Equal("finished_spots", finished["source"]!.GetValue<string>());
-        Assert.Equal(2.0, Assert.Single(finished["points"]!.AsArray())![2]!.GetValue<double>());
+        Assert.Equal(2.0, Assert.Single(finished["points"]!.AsArray())![2]!.GetValue<double>(), 9);
         Assert.Equal("none", (await Site(m))["grade"]!["source"]!.GetValue<string>());
         await Assert.ThrowsAsync<ReadRefusedException>(() => Site(m, Facts("terrain")));
         await Assert.ThrowsAsync<ReadRefusedException>(() => Site(House(Marker("s", GordiumMark.SpotGrade, 1) with { Location = null }), Facts("spot")));
