@@ -442,7 +442,7 @@ public sealed class GroundTests
     [Fact]
     public void A_landings_reason_says_its_length()
     {
-        var src = File.ReadAllText(FakeHouse.Source("GroundReader.cs"));
+        var src = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "GroundReader.cs"));
         Assert.Contains("var there = I($\"over its landing (within {length * 12:0} in of its face)\");", src, StringComparison.Ordinal);
         Assert.Contains("public const double LandingR3 = 36.0 / 12;", src, StringComparison.Ordinal);
     }
