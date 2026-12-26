@@ -566,17 +566,21 @@ internal sealed class RoomsStep : ISetupStep
     private C.Button ShowButton(IReadOnlyList<string> ids, C.Panel under, Func<int, string> said, string tip)
     {
         var sel = Button(ShowInModel, primary: false, tip);
-        sel.Click += (_, _) => _do.SelectHere(ids, n =>
-        {
-            if (_selected is { } old)
-                (old.Parent as C.Panel)?.Children.Remove(old);
-            var words = Muted(said(n), top: 4, wrap: true);
-            words.Tag = SelectedTag;
-            words.ToolTip = Tip(SetupSteps.SelectedWords(n, opened: false));
-            under.Children.Add(words);
-            _selected = words;
-        });
+        sel.Click += (_, _) => _do.SelectHere(ids, n => Said(under, said(n), SetupSteps.SelectedWords(n, opened: false)));
         return sel;
+    }
+
+    /// <summary>The line said under a page after Show in model, in place of the one before.</summary>
+    private void Said(C.Panel under, string said, string? tip = null)
+    {
+        if (_selected is { } old)
+            (old.Parent as C.Panel)?.Children.Remove(old);
+        var words = Muted(said, top: 4, wrap: true);
+        words.Tag = SelectedTag;
+        if (tip is not null)
+            words.ToolTip = Tip(tip);
+        under.Children.Add(words);
+        _selected = words;
     }
 
     /// <summary>A done line with nothing to change here, on its page: its saved values as small tags (only what the marks
@@ -726,8 +730,12 @@ internal sealed class RoomsStep : ISetupStep
         var ids = _screen.RoomsNotRead.Where(r => r.Selectable).Select(r => r.Id).ToList();
         var notPlaced = _screen.RoomsNotRead.Count - ids.Count;
         if (ids.Count > 0)
-            _foot.Children.Add(ShowButton(ids, inside, n => RoomsNotRead.SelectedLine(n, notPlaced),
-                                          $"Selects the {(ids.Count == 1 ? "room" : $"{ids.Count} rooms")} in Revit, to fix there"));
+        {
+            // selected with their tags and zoomed to on their plan (GOD-236: a room with no outline highlights nothing)
+            var sel = Button(ShowInModel, primary: false, $"Selects the {(ids.Count == 1 ? "room" : $"{ids.Count} rooms")} in Revit and zooms to {(ids.Count == 1 ? "it" : "them")}, to fix there");
+            sel.Click += (_, _) => _do.ShowRoomsHere(ids, shown => Said(inside, RoomsNotRead.ShownLine(shown, notPlaced), RoomsNotRead.ShownTip(shown.PropertiesOpened)));
+            _foot.Children.Add(sel);
+        }
         else
             inside.Children.Add(Muted(RoomsNotRead.NoneSelectable(notPlaced), top: 8, wrap: true));
         return inside;
@@ -1168,8 +1176,8 @@ internal sealed class RoomsStep : ISetupStep
                     Content = new C.ScrollViewer { Content = names, MaxHeight = NoListMaxHeight, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto },
                     Margin = new W.Thickness(0, 0, 0, 8), IsExpanded = _open.Contains(listKey),
                 };
-                fold.Expanded += (_, _) => _open.Add(listKey);
-                fold.Collapsed += (_, _) => _open.Remove(listKey);
+                fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(listKey));
+                fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(listKey));
                 panel.Children.Add(fold);
             }
             // something would fail: Go back is the primary and first, Save plain (live check of build 19), as Save and
@@ -1374,7 +1382,9 @@ internal sealed class RoomsStep : ISetupStep
         menu.SelectedItem = b.Shown ?? PickLists.NotSet;
         W.Automation.AutomationProperties.SetName(menu, $"{b.Name}: {TickBoxes.Short(list.Mark)}");
         W.Automation.AutomationProperties.SetItemStatus(menu, b.Pending ? "suggested, not accepted" : b.Shown is null ? "not set" : b.Mine ? "chosen, not saved" : "saved");
-        menu.SelectionChanged += (_, _) =>
+        // only a pick in the open list (GOD-208: Setup's one dropdown rule, AnswerSwitch.PickOnly): a key or the wheel on the
+        // closed list never changes a room's function
+        AnswerSwitch.PickOnly(menu, () =>
         {
             var word = menu.SelectedItem as string;
             if (word is null || word == (b.Shown ?? PickLists.NotSet))
@@ -1382,7 +1392,7 @@ internal sealed class RoomsStep : ISetupStep
             // Not set, or back to what the mark holds: the pick taken back (a blank is never written)
             ListPages.Touch(_open, b.Id);
             _do.Pick(list.Mark, b.Id, b.Name, word == PickLists.NotSet || word == b.Held ? null : word);
-        };
+        });
         // "suggested" after the menu, as a one-pick row's tag (one place for a row's state on every page)
         var tag = Muted(b.Pending ? TickBoxes.SuggestedWord : "", wrap: false);
         tag.Tag = b.Pending ? SuggestedTag : null;

@@ -496,10 +496,13 @@ TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot o
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
 WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given or one can't be read; where every stair is "
                       "drawn, Gordium: These are all the stairs says so)",
-             "ramp": "a ramp (Gordium: This house has no ramps)",
-             "alternating_tread_device": "an alternating tread device (Gordium: This house has no alternating tread "
-                                         "devices)",
-             "ships_ladder": "a ship's ladder (Gordium: This house has no ship ladders)"}
+             # each tick named as Revit shows it, in quotes: a name, never "house" said of the building (GOD-164)
+             # listed only where the tick doesn't rule it out: not Yes, or Yes but not used (held back by the add-in or
+             # refused; the pane says why beside the tick). Review round 1: "unless ... is ticked" was untrue then.
+             "ramp": 'a ramp ("Gordium: This house has no ramps" isn\'t Yes, or wasn\'t used)',
+             "alternating_tread_device": 'an alternating tread device ("Gordium: This house has no alternating tread '
+                                         'devices" isn\'t Yes, or wasn\'t used)',
+             "ships_ladder": 'a ship\'s ladder ("Gordium: This house has no ship ladders" isn\'t Yes, or wasn\'t used)'}
 # one drawn whose place the routes don't read yet (its list given): no tick says there is none
 WAY_DRAWN = {"ramp": "a ramp drawn (where it stands isn't read yet)",
              "alternating_tread_device": "an alternating tread device drawn (where it stands isn't read yet)",
@@ -1063,7 +1066,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             said = work_area.DERIVED_DOORS.format(
                 names=(", ".join(names[:-1]) + " and " + names[-1] + " are") if len(names) > 1 else f"{names[0]} is",
                 its="their doors out" if len(names) > 1 else "its door out", each="each" if len(names) > 1 else "it",
-                ground=getattr(discharging, "ground", "") or "stated")
+                ground=getattr(discharging, "ground", "") or work_area.GROUND_STATED)
             for part in [sp] + (parts.get("space") or [])[first_space:] +                     (parts.get("corridor") or [])[first_corridor:]:
                 for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width"):
                     if m in part["measures"] or m in (part.get("readings") or {}):
@@ -1474,7 +1477,7 @@ def _say_derived_swings(doors, floor, discharging) -> None:
         elif d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in stair_rooms:
             names[i] = [next((st.rooms[d.exit_id].name for st in floor.stories.values()
                               if st.rooms.get(d.exit_id) is not None), d.exit_id)]
-    ground = getattr(discharging, "ground", "") or "stated"
+    ground = getattr(discharging, "ground", "") or work_area.GROUND_STATED
     for p in doors:
         got = names.get(p.get("id")) if isinstance(p, dict) else None
         if got and "moe_door_swings_with_egress" in (p.get("measures") or {}):
@@ -2062,6 +2065,59 @@ def _past_the_outline(story, d, room) -> bool:
     return not story.outer.contains(at(-side)) and story.outer.contains(at(side))
 
 
+def _door_grounds(description) -> dict:
+    """{door id: ([the finished ground the description gives just outside it, in inches], its bottoms, its landing's
+    lowest)}: each opening's
+    `ground_outside` (one value or a list: in Revit, GroundReader's, read at each end of the door, its middle and the
+    highest and lowest along its width, only from a Toposolid stated or shown to be the finished ground; none sent
+    where the reader refuses it). An opening whose ground is given but can't be read, or one listed twice with a ground
+    (review round 1: the last one won), is given as None: never at grade.
+
+    Each value is (the grounds, the door's own bottoms): its `sill_elevation` (doors[]) and the lowest its clear
+    opening's bottom could be (`clear_bottom_between`, sent beside a door's ground in Revit: the door as placed), each
+    where given (review round 3: a door set 4 ft up its wall, its room's floor at the ground, was derived at grade).
+    A door with neither, or either unread, is None too.
+
+    And the landing (GOD-246): `landing_low`, the lowest ground over the door's width out to 44 in from its face
+    (BCNYS 1010.1.5's landing length), each place raised by the 2 percent an exterior landing may fall that far out
+    (1010.1.4), in Revit GroundReader.LandingLow's: a strip at grade and then a drop or a pit within it is no landing at
+    grade. Not given, or unread: None (the ground just outside alone never says the door is at grade)."""
+    sills = {d["id"]: d.get("sill_elevation") for d in _listed(description, "doors")
+             if isinstance(d, dict) and isinstance(d.get("id"), str)}
+    out = {}
+    for o in _listed(description, "openings"):
+        if not isinstance(o, dict) or not isinstance(o.get("id"), str) or o.get("ground_outside") is None:
+            continue
+        given = o["ground_outside"]
+        values = [_inches(description, v) for v in (given if isinstance(given, list) else [given])]
+        between = o.get("clear_bottom_between")
+        bottoms = [_inches(description, b) for b in
+                   ([sills.get(o["id"])] if sills.get(o["id"]) is not None else [])
+                   + ([between[0] if isinstance(between, list) and len(between) == 2 else between]
+                      if between is not None else [])]
+        landing = _inches(description, o.get("landing_low"))
+        out[o["id"]] = (None if o["id"] in out or not values or any(v is None for v in values)
+                        or not bottoms or any(b is None for b in bottoms) or landing is None
+                        else (values, bottoms, landing))
+    return out
+
+
+def _at_door_ground(at_door: dict, door_id: str, floor: float, flat: bool) -> bool:
+    """Whether a door's room floor is at the finished ground given just outside it (GOD-243): not below its highest
+    (a door down into a well or a sunk court isn't at grade), and not more than AT_GRADE over its lowest (a step, a
+    stoop, a ground falling away anywhere along the door's width). A door with none given passes only on the stated
+    flat ground (`flat`: tested already, as before); one whose ground isn't read never does. The door's own bottoms
+    are held to the same band as its room's floor, and both not more than AT_GRADE over its landing's lowest either
+    (GOD-246: a strip at grade and then a drop or a pit within 44 in)."""
+    if door_id not in at_door:
+        return flat
+    if at_door[door_id] is None:
+        return False
+    g, bottoms, landing = at_door[door_id]
+    # not below the highest ground just outside, nor over its lowest, nor over the landing's (a strip, then a drop)
+    return all(max(g) - SAME <= z <= min(*g, landing) + AT_GRADE for z in (floor, *bottoms))
+
+
 def _lowest_grade(ground) -> float | None:
     """The stated flat ground's elevation, in inches (story_place.ground_of's), or None: none stated, or spot grades
     (round 2: the lowest spot anywhere isn't the ground at the door; nothing derived from them)."""
@@ -2190,22 +2246,26 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     listed_rooms = description.get("rooms")         # (round 3: rooms not a list crashed)
     floors_of = {r["id"]: r.get("floor_elevation") for r in (listed_rooms if isinstance(listed_rooms, list) else [])
                  if isinstance(r, dict) and isinstance(r.get("id"), str)}
-    if story is not None and grade is not None and floor_at is not None:   # (a skeptic: a podium's, a balcony's, an
-        for e in stairs[lowest]:                         # areaway's door, a level not drawn below, runs only upward:
-            if (lowest, e) in own:                       # none derived; no ground stated, none)
-                continue
+    at_door = _door_grounds(description)               # GOD-243: the finished ground the model gives just outside
+    by_door = []                                       # each door (openings[].ground_outside): a stair's door out
+    if story is not None and floor_at is not None and (grade is not None or at_door):   # derived from it too
+        for e in stairs[lowest]:                         # (a skeptic: a podium's, a balcony's, an areaway's door, a
+            if (lowest, e) in own:                       # level not drawn below, runs only upward: none derived; no
+                continue                                 # ground stated, none)
             own_floor = floors_of.get(e)                 # the stair room's own floor (round 2: a sunk one; round 3:
             if not isinstance(own_floor, (int, float)) or isinstance(own_floor, bool):   # none given, none derived:
                 continue                                 # the reader leaves it out where something is odd)
             at = _inches(description, own_floor)         # at the ground: not below it, nor over a step above
-            if at is None or not grade - SAME <= at <= grade + AT_GRADE:
+            if at is None or (grade is not None and not grade - SAME <= at <= grade + AT_GRADE):
                 continue
             if story.outer is None:                      # round 3: no outline read, the door's far side unknown
                 continue
             outs = [d for d in story.doors.values() if set(d.sides) == {e, OUTSIDE} and not d.exit_kind
                     and _past_the_outline(story, d, e)
-                    and (sent_outside is None or d.id in sent_outside)]   # (merge train 2: never onto a porch room)
+                    and (sent_outside is None or d.id in sent_outside)   # (merge train 2: never onto a porch room)
+                    and _at_door_ground(at_door, d.id, at, grade is not None)]
             if outs:
+                by_door.extend(d.id in at_door for d in outs)   # each door's: by its own ground or not (round 2)
                 own.add((lowest, e))
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}
                 derived.add((lowest, e))
@@ -2445,7 +2505,13 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                          if stories.get(lid) is not None and stories[lid].rooms.get(canon[lid][e]) is not None}
     got.derived_doors = frozenset(derived_doors)       # the doors out derived (their swing: outside)
     flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
-    got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
+    flat_words = (f"the ground stated, flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool)
+                  else None)
+    # one sentence for every stair derived (review round 1: a stair derived on the flat ground alone was said to rest
+    # on its door's ground too, where another's did)
+    door_words = (work_area.DOOR_GROUND if all(by_door) else work_area.DOOR_GROUND_WHERE) if any(by_door) else None
+    got.ground = (f"{flat_words}, and {door_words}" if flat_words and door_words else door_words
+                  or flat_words or work_area.GROUND_STATED)
     got.readings = {(lowest, canon[lowest][e]): w for e, w in readings.items()}
     got.whys = whys
     got.reach = reach

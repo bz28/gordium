@@ -43,6 +43,23 @@ DEPTH_READING = ("Gordium's reading: an area well's floor is at or below the bot
                  "R319.4.1 ask the well to let the opening be fully opened), so the well is at least as deep as the "
                  "ground outside stands above that bottom: {least} in, from the ground the model gives (its floor "
                  "isn't drawn)")
+# an opening whose clear opening isn't known (no maker's clear opening confirmed, no frame) is read as not below
+# grade where its room's floor stands more than 1/16 in above the highest ground given outside it, on this reading
+# (GOD-215; rule_format.parts.rows: a row it makes comply or not apply needs review until it is confirmed). The ground
+# given is the finished ground adjoining the opening's own wall (the format's `ground_outside`; in Revit, GroundReader:
+# finished by the architect's statement or the phases, read 1 in beyond the wall's face at each end of the opening, its
+# middle and its highest point, plain out to 6 ft, past BCNYS 1031.5.1's and RCNYS R319.4.1's 36 in projection)
+FLOOR_READING = ("Gordium's reading: this opening isn't below grade (BCNYS 1031.5, RCNYS R319.4). Where its clear "
+                 "opening's bottom is isn't known (no maker's clear opening confirmed, nothing drawn placing it), but "
+                 "it can't start below its room's floor, which is {gap} in above the highest finished ground outside "
+                 "it (at elevation {ground} in). To settle it, set its below-grade mark (in Revit, Gordium: Below "
+                 "grade): No confirms this; Yes brings the area well rules back")
+# the keys of an opening that place nothing of it in height (`hinged`: its sash's side, angle and sizes only): the floor
+# reading is made only where every other key is absent, so a frame, sashes, a maker's clear opening, a door's bounds,
+# or a key a later format adds, is never passed over (GOD-215 review rounds 1 and 2: an awning's frame, a sash, under
+# the ground beside a floor over it)
+FLOOR_ONLY_BESIDE = frozenset({"id", "name", "room", "escape", "operation", "hinged", "stated_well", "ground_outside",
+                               "replacement", "fall_prevention"})
 # whether an opening is a door, read from its operation: these name a door or a window; fixed glass, pivot and
 # tilt-turn units and `other` are made as doors and as windows, so they don't say
 IS_DOOR = {"side_hinged_door": True, "sliding_door": True, "casement": False, "double_hung": False,
@@ -227,7 +244,17 @@ def measure_opening(o: dict, reader, floor_of) -> tuple[dict, dict, dict, dict]:
         except Stop as s:
             stop_all(("area_well_area", "area_well_width", "area_well_projection", "area_well_depth"), s.reason)
     if "stated_well" in o:
-        given, why, reading = stated_well(o, reader, more, bottoms if clear not in (None, NONE) else [])
+        # the room's floor: the lowest its clear opening's bottom can be, read only where nothing of the opening is
+        # given to place it in height (FLOOR_ONLY_BESIDE: no frame, sashes, maker's clear opening, bounds or well): one
+        # given that can't be worked out may stand below the floor, which only a worked-out bottom is checked against
+        # (sill_below_floor; GOD-215 review rounds 1 and 2: an awning's frame, a sash, drawn under the ground)
+        floor = None
+        if not any(v is not None for k, v in o.items() if k not in FLOOR_ONLY_BESIDE) and isinstance(o.get("room"), str):
+            try:
+                floor = floor_of(o["room"])
+            except Stop:
+                floor = None
+        given, why, reading = stated_well(o, reader, more, bottoms if clear not in (None, NONE) else [], floor)
         measures.update(given)
         stopped.update(why)
         confirm.update(reading)
@@ -330,7 +357,7 @@ WELL_FIELDS = {**{m: (well_field(k), mark) for k, (m, _, _, mark) in STATED_WELL
                **{m: (well_field("ladder"), STATED_WELL["ladder"][3]) for m in LADDER_MEASURES}}
 
 
-def stated_well(o: dict, reader, more: dict, bottoms=()) -> tuple[dict, dict, dict]:
+def stated_well(o: dict, reader, more: dict, bottoms=(), floor=None) -> tuple[dict, dict, dict]:
     """(measures, not_measured, confirm) from what the architect states of the opening and its area well
     (`stated_well`, a host's marks), and what the ground given outside it (`ground_outside`) shows. Each one given is
     handed to the rules as the architect's statement; one left out is not stated (its reason names the mark that
@@ -345,7 +372,9 @@ def stated_well(o: dict, reader, more: dict, bottoms=()) -> tuple[dict, dict, di
     bottom is known; below grade can't stand beside a ground given below every bottom; a stated depth can't be less
     than the least depth. What reaches into the well's required dimensions is two facts of its own, which both codes'
     size rules read (BCNYS 1031.5.1, RCNYS R319.4.1). A key the format doesn't know, or `stated_well` not a mapping,
-    refuses every stated measure (a mistyped key must never read as settled)."""
+    refuses every stated measure (a mistyped key must never read as settled). `floor`: the opening's room's floor
+    elevation, in inches, where known: with no bottom known, a floor more than 1/16 in above the highest ground given
+    reads below grade as no, on Gordium's reading (FLOOR_READING, in `confirm`)."""
     name = name_of(o)
     s = o.get("stated_well")
     if not isinstance(s, dict) or (extra := sorted(str(k) for k in s if k not in STATED_WELL)):
@@ -358,7 +387,7 @@ def stated_well(o: dict, reader, more: dict, bottoms=()) -> tuple[dict, dict, di
         return Stop(which, name=name, what=Words(words), mark=Words(mark), **more_blanks)
 
     # what the ground given shows, used only with no drawn well (whose own floor and depth are the drawing's)
-    shown, top, low, high = ("none", None, None, None) if o.get("area_well") is not None else ground_shows(o, reader, bottoms)
+    shown, top, low, high = ("none", None, None, None) if o.get("area_well") is not None else ground_shows(o, reader, bottoms, floor)
     least = tidy(top - high) if shown == "below" else None
     measures, stopped, confirm = {}, {}, {}
     for key, (measure, words, kind, _) in STATED_WELL.items():
@@ -368,7 +397,9 @@ def stated_well(o: dict, reader, more: dict, bottoms=()) -> tuple[dict, dict, di
         try:
             if key == "below_grade":
                 measures[measure] = _below_grade(got, shown, top, o, reader, bottoms, lambda w, **b: stop(w, key, **b),
-                                                 low=low, high=high)
+                                                 low=low, high=high, floor=floor)
+                if got is None and shown == "above_floor":
+                    confirm[measure] = FLOOR_READING.format(gap=f"{tidy(low - top):g}", ground=f"{tidy(top):g}")
                 continue
             if got is None:
                 drawn = more.get(measure)
@@ -433,7 +464,7 @@ def stated_well(o: dict, reader, more: dict, bottoms=()) -> tuple[dict, dict, di
     return measures, stopped, confirm
 
 
-def ground_shows(o: dict, reader, bottoms) -> tuple[str, float | str | None, float | None, float | None]:
+def ground_shows(o: dict, reader, bottoms, floor=None) -> tuple[str, float | str | None, float | None, float | None]:
     """What the ground given outside the opening (`ground_outside`) shows of its clear opening's bottom, as (what,
     ground, low, high): `bottoms`, every bottom it could have (low and high their least and greatest), else, with none,
     the bounds the description gives (`clear_bottom_between`: a door's, its threshold not drawn). ("none", None) no
@@ -442,7 +473,9 @@ def ground_shows(o: dict, reader, bottoms) -> tuple[str, float | str | None, flo
     highest); ("above", top) every bottom stands more than 1/16 in above it (bounds: the lowest does); ("near", top)
     within 1/16 in; ("between", top) between the bounds. `top`, the highest ground given, in inches: grade is the
     finished ground "adjoining the building" (RCNYS R202 GRADE), so the ground over any part of the opening's bottom
-    puts it below grade there."""
+    puts it below grade there. With neither bottoms nor bounds, `floor` (its room's floor elevation, in inches, the
+    lowest its bottom can be): ("above_floor", top, floor, None) where it stands more than 1/16 in above the ground,
+    Gordium's reading (FLOOR_READING); else ("no_bottom", top)."""
     if o.get("ground_outside") is None:
         return "none", None, None, None
     try:
@@ -455,6 +488,8 @@ def ground_shows(o: dict, reader, bottoms) -> tuple[str, float | str | None, flo
         except Stop as s:
             return "bounds_bad", s.reason, None, None
         if bounds is None:
+            if isinstance(floor, (int, float)) and not isinstance(floor, bool) and floor > top + AGREE:
+                return "above_floor", top, floor, None
             return "no_bottom", top, None, None
         low, high = bounds
         if high < top - AGREE:
@@ -485,13 +520,13 @@ def bottom_bounds(o: dict, reader) -> tuple[float, float] | None:
     return low, high
 
 
-def _below_grade(got, shown, top, o, reader, bottoms, stop, low=None, high=None) -> bool:
+def _below_grade(got, shown, top, o, reader, bottoms, stop, low=None, high=None, floor=None) -> bool:
     """Whether the opening is below grade: the architect's statement, else what the ground given shows; a statement
     the ground contradicts by more than 1/16 in gives no value (Stop), naming both."""
     if got is None:
         if shown == "below":
             return True
-        if shown == "above":
+        if shown in ("above", "above_floor"):        # above_floor: on Gordium's reading (stated_well's confirm)
             return False
         if shown == "near":
             raise stop("well_ground_near", ground=Words(f"{tidy(top):g}"))
@@ -507,19 +542,19 @@ def _below_grade(got, shown, top, o, reader, bottoms, stop, low=None, high=None)
         raise stop("well_not_stated")
     if not isinstance(got, bool):
         raise stop("well_stated_not_read", got=given_as(got))
-    if got is False and (said := _drawn_below(o, reader, bottoms)):
+    if got is False and (said := _drawn_below(o, reader, bottoms, floor)):
         raise stop("well_below_disagree", shown=Words(said))
     if got is True and shown == "above":
         raise stop("well_above_disagree", ground=Words(f"{tidy(top):g}"), gap=Words(f"{tidy(low - top):g}"))
     return got
 
 
-def _drawn_below(o: dict, reader, bottoms) -> str | None:
+def _drawn_below(o: dict, reader, bottoms, floor=None) -> str | None:
     """What the drawing shows of an opening below the ground, or None: a drawn area well, or a ground given outside it
     more than 1/16 in above a bottom its clear opening could have (ground_shows), or one that can't be compared."""
     if o.get("area_well") is not None:
         return "a drawn area well"
-    shown, top, _, _ = ground_shows(o, reader, bottoms)
+    shown, top, _, _ = ground_shows(o, reader, bottoms, floor)
     if shown == "unread":
         return "a ground outside it Gordium can't read"
     if shown == "no_bottom":
