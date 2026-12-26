@@ -22,7 +22,11 @@ OPERATION = {"casement": "Casement", "side_hinged_door": "Side-hinged door", "do
              "fixed": "Fixed", "awning": "Awning", "hopper": "Hopper", "pivot": "Pivot", "tilt_turn": "Tilt-turn",
              "other": "Other"}
 
+# Gordium's readings that decide the row (rule_format.readings, GOD-184): each line, " | " between (a reading says " · " itself)
+READINGS_HEADER = "Gordium's readings (to confirm)"
+READINGS_JOIN = " | "
 CODE_HEADERS = ["Line", "Item", "Requirement", "Required", "Proposed", "Result", "Code section", "Why / what to change",
+                READINGS_HEADER,
                 "Shown on G-001 as", "Rule id", "Item id", "Part kind", "Part id", "In part", "Measures (as checked)", "Citation",
                 "Code's words", "Law", "Rulebook", "Rulebook sha256", "Rules fingerprint", "Code fingerprint",
                 "Interior sha256"]
@@ -101,6 +105,7 @@ def code_rows(got: dict) -> list[dict]:
                 "Line": len(out) + 1, "Item": where, "Requirement": requirement,
                 "Required": required, "Proposed": proposed, "Result": x["result"], "status": x["status"],
                 "Code section": (item.get("code") or {}).get("section") or "", "Why / what to change": why,
+                READINGS_HEADER: READINGS_JOIN.join(r["text"] for r in (item.get("detail") or {}).get("readings") or []),
                 "Shown on G-001 as": shown.get(item.get("id"), ""),
                 "Rule id": item.get("rule") or "", "Item id": item.get("id") or "", "Part kind": part.get("part") or "",
                 "Part id": part.get("id") or "", "In part": within.get("id") or "" if isinstance(within, dict) else "",

@@ -148,7 +148,9 @@ def detail_parts(det):
       notes          texts shown in view (at the limit, the colours, the plain result)
       quotes         the law's words and the chart's footnotes, in view
       worked         texts behind the toggle (the whole working, what was measured, the precision)
-      worked_quotes  the chart's own cells, behind the toggle"""
+      worked_quotes  the chart's own cells, behind the toggle
+      readings       Gordium's readings that decide the result, each line once, in view (GOD-184: always shown as a
+                     reading to confirm, never in the status)"""
     det = det or {}
     calc = det.get("calc") or ""
     head, _, rest = calc.partition(": ")
@@ -158,7 +160,9 @@ def detail_parts(det):
     return {"notes": [t for t in (det.get("at_limit"), det.get("colours"), plain, det.get("outline")) if t],
             "quotes": [q for q in quotes if not q.get("chart")],
             "worked": [t for t in (calc if plain != calc else None, det.get("scope"), det.get("precision")) if t],
-            "worked_quotes": [q for q in quotes if q.get("chart")]}
+            "worked_quotes": [q for q in quotes if q.get("chart")],
+            "readings": list(dict.fromkeys(r["text"] for r in det.get("readings") or []
+                                           if isinstance(r, dict) and r.get("text")))}
 
 
 def coloured_info(entry):
