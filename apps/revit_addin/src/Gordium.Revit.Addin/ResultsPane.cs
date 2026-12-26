@@ -579,6 +579,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// once, as Check again's click makes it (the header "Checking…", the Setup foot greyed: GOD-45), so no second save
     /// or check is queued while Revit hasn't taken this one. False, and nothing asked, while a check already waits or
     /// runs. Every caller ends it with <see cref="CheckAskEnded"/>, on every path.</summary>
+    /// <summary>Whether a check waits or runs now (the pane's own busy state).</summary>
+    internal static bool CheckRunning() => View().CheckRuns;
+
     internal static bool CheckAsked()
     {
         if (View().CheckRuns)

@@ -76,6 +76,9 @@ internal static class SetupRun
             Open.Clear();
         }
         _model = RevitMarks.Model(doc);
+        // what stops the rooms being read that Setup can see without reading the inside (GOD-264): the groups' card asks
+        // the rooms' unit marks as the check reads them (GroupsShown.Rooms)
+        _roomsStop = (RevitInterior.Worksets(doc), RevitInterior.Links(doc));
         _sides = RevitMarks.Sides(doc);                      // read again each time: a window added since has its rooms
         var kept = Marks.Text(SetupFacts.Value(_model, Marks.StreetEdge));
         _streetWords = EdgeWords.OfMark(kept, RevitRead.LotLines(doc), RevitRead.InternalToShared(doc), doc.Application.VertexTolerance);
@@ -114,6 +117,8 @@ internal static class SetupRun
 
     // ---- the contradiction card (GOD-264) ----------------------------------------------------------------------------
 
+    private static (IReadOnlyList<WorksetRecord> Worksets, List<InteriorLink> Links)? _roomsStop;   // read with the marks
+
     private static string? _shownFor;                     // the request the card below answers (GroupsShown.Fingerprint)
     private static GroupsContradiction? _contradiction;   // its answer: null, none
     private static string? _askingShown;                  // the request being asked now
@@ -129,7 +134,7 @@ internal static class SetupRun
     {
         if (_model is null)
             return null;
-        var (facts, interior) = GroupsShown.Request(_model, Place);
+        var (facts, interior) = GroupsShown.Request(GroupsShown.SetupModel(_model, _roomsStop?.Worksets, _roomsStop?.Links), Place);
         var key = GroupsShown.Fingerprint(facts, interior);
         if (key == _shownFor)
             return _contradiction;
@@ -162,12 +167,13 @@ internal static class SetupRun
                 if (_askingShown == key)
                     _askingShown = null;
                 if (!known)
-                {
                     _shownFailed = key;               // not known: nothing waits on it; asked again once a fact changes
-                    return;
+                else
+                {
+                    (_shownFor, _contradiction) = (key, found);
+                    Redraw();
                 }
-                (_shownFor, _contradiction) = (key, found);
-                Redraw();
+                ResumeAfterShown();                   // a Save and check waiting on this answer: checks, or shows the card
             });
         });
     }
@@ -1026,8 +1032,29 @@ internal static class SetupRun
         // Save and check: checks once every write went in (a write refused or a choice not taken: the form stays,
         // saying why, and nothing is checked on facts the architect didn't get)
         if (checkAfter && problems.Count == 0 && refused.Count == 0 && status is "Committed" or "Nothing")
+            CheckSaved(ui, doc, told, said, whole, warning);
+        else
+            Refreshed(ui, doc, said, warning);
+    }
+
+    /// <summary>A Save and check waiting for the groups' answer (GOD-264), for one document: what Save said, and its
+    /// warning, said again when the check runs (or the card shows).</summary>
+    private static (string Doc, string Told, string Said, bool Whole, string? Warning)? _afterShown;
+
+    /// <summary>Save and check's check, once the facts are written: never before the worker has said whether the facts
+    /// saved contradict the groups (live session 19: on a fresh model it checked at once, and the card came only after);
+    /// a contradiction shows the card instead (SetupGate.NeverSent), none (or no answer) checks.</summary>
+    private static void CheckSaved(UIApplication ui, Document doc, string told, string said, bool whole, string? warning)
+    {
         {
             var screen = Read(doc);
+            if (GroupsShown.Waiting(ShownRequest(), _shownFor, _shownFailed))
+            {
+                // the answer asked off Revit's thread (Contradiction, in Read): this check runs when it comes (AskShown)
+                _afterShown = (Key(doc), told, said, whole, warning);
+                ResultsPane.Say(SaveWords.With(said, GroupsShown.WaitingWords), whole);
+                return;
+            }
             _shown = null;
             // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
             if (SetupGate.NeverSent(screen.Needed))
@@ -1061,9 +1088,41 @@ internal static class SetupRun
                 ResultsPane.Notice(null, null);
                 ResultsPane.Say(SaveWords.With(refusedCheck, warning), whole);
             }
-            return;
         }
-        Refreshed(ui, doc, said, warning);
+    }
+
+    /// <summary>The groups' request for the facts the project holds now (its fingerprint), or null with no model read.</summary>
+    private static string? ShownRequest()
+    {
+        if (_model is null)
+            return null;
+        var (facts, interior) = GroupsShown.Request(GroupsShown.SetupModel(_model, _roomsStop?.Worksets, _roomsStop?.Links), Place);
+        return GroupsShown.Fingerprint(facts, interior);
+    }
+
+    /// <summary>The Save and check waiting on the groups' answer, run now it came (or failed): on Revit's thread, as the
+    /// pane's own check, busy from here until it begins.</summary>
+    private static void ResumeAfterShown()
+    {
+        if (_afterShown is not { } wait)
+            return;
+        _afterShown = null;
+        // a check begun meanwhile (the header's, the ribbon's) runs on the facts saved: this one is dropped, unsaid (review
+        // of the live-session fixes: CheckAsked's "Nothing was written" was false, Save had written them)
+        if (ResultsPane.CheckRunning() || !ResultsPane.CheckAsked())
+            return;
+        ResultsPane.Post("Check the project", ui =>
+        {
+            try
+            {
+                if (_doc is { IsValidObject: true } doc && Key(doc) == wait.Doc)
+                    CheckSaved(ui, doc, wait.Told, wait.Said, wait.Whole, wait.Warning);
+            }
+            finally
+            {
+                ResultsPane.CheckAskEnded();
+            }
+        }, refused: ResultsPane.CheckAskEnded);
     }
 
     /// <summary>After a write or a pick: the form read again; the check runs by itself when nothing needed is left.

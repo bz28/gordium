@@ -60,10 +60,15 @@ public sealed record GroupsContradiction(string Headline, IReadOnlyList<GroupsCo
     public const string CheckTip = "Saves your confirmation on Project Information now (Ctrl+Z undoes it), with your Revit user name " +
                                    "and today's date. Gordium then checks by the groups as stated, until any of these facts changes.";
 
-    /// <summary>"Fix it"'s hover: the facts to correct, as the checker names them.</summary>
+    /// <summary>"Fix it"'s hover: the field it opens (the occupancy groups' list, just above the card), then the facts to
+    /// correct, as the checker names them (live session 19: it said "here" and did nothing visible).</summary>
     public static string FixTip(GroupsContradiction c) =>
-        "Correct one of them here: " + string.Join("; ", (c ?? throw new ArgumentNullException(nameof(c))).Conflicts
-            .Select(x => x.Ask).Where(a => a is { Length: > 0 }).Distinct()) + ".";
+        FixOpens + (string.Join("; ", (c ?? throw new ArgumentNullException(nameof(c))).Conflicts
+            .Select(x => x.Ask).Where(a => a is { Length: > 0 }).Distinct()) is { Length: > 0 } asks
+            ? " What disagrees, as the checker asks it: " + asks + "." : "");
+
+    /// <summary>What "Fix it" does: opens the groups' list.</summary>
+    public const string FixOpens = "Opens the occupancy groups' list above (Gordium: Occupancy groups), to correct them.";
 
     /// <summary>Said where a confirmation was written and no longer matches (a fact it was given against changed, or the
     /// mark was typed over).</summary>
@@ -153,8 +158,12 @@ public sealed record GroupsContradiction(string Headline, IReadOnlyList<GroupsCo
     public static bool Open(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Contradiction is { Confirmed: false } && !(draft is not null && Reads.Any(m => draft.Chosen(m) is not null));
+        return screen.Contradiction is { Confirmed: false } && !Unsaved(draft);
     }
+
+    /// <summary>Whether a fact the card reads is chosen in the form and not saved: the card, confirmed or not, answers the
+    /// facts saved, so it says <see cref="AfterSave"/> (live session 19: a confirmed card said nothing).</summary>
+    public static bool Unsaved(SetupDraft? draft) => draft is not null && Reads.Any(m => draft.Chosen(m) is not null);
 
     private static string Joined(IReadOnlyList<string> words) =>
         words.Count <= 1 ? string.Join("", words) : string.Join(", ", words.Take(words.Count - 1)) + " and " + words[^1];
@@ -168,6 +177,14 @@ public sealed record GroupsContradiction(string Headline, IReadOnlyList<GroupsCo
 /// </summary>
 public static class GroupsShown
 {
+    /// <summary>The model Setup asks the card on: its marks (RevitMarks.Model), with the worksets and the links read beside
+    /// them, never the inside (Setup stays quick), so its rooms stop where the check's do (<see cref="Rooms"/>).</summary>
+    public static RevitModel SetupModel(RevitModel marks, IReadOnlyList<WorksetRecord>? worksets, IReadOnlyList<InteriorLink>? links)
+    {
+        ArgumentNullException.ThrowIfNull(marks);
+        return marks with { UserWorksets = worksets ?? [], Interior = new InteriorRecords { Links = [.. links ?? []] } };
+    }
+
     /// <summary>The <c>facts</c> and <c>interior</c> to send.</summary>
     public static (JsonObject Facts, JsonObject Interior) Request(RevitModel model, PlaceInfo? place)
     {
@@ -182,12 +199,15 @@ public static class GroupsShown
 
     /// <summary>Each room as a check sends its marks (RouteReader.RoomMarks: use, function, unit), with its level as
     /// the check sends it (its UniqueId: RouteReader's room level, from RoomRecord.LevelId, the same Room.Level), so the
-    /// key model_shows gives here is the check's own; none where a room can't be read, as a check then sends none.</summary>
+    /// key model_shows gives here is the check's own; none where a room can't be read, as a check then sends none.
+    /// Setup reads no inside (its model has the marks, the worksets and the links: SetupFlow), so only what Setup can
+    /// see stops them here: a closed workset or a link that could hold a room (live session 19: gated on the inside
+    /// read, Setup sent no rooms at all, so unit marks never raised the card and a stamp never matched the check).</summary>
     internal static JsonArray Rooms(RevitModel model)
     {
         var rooms = new JsonArray();
         var marks = MarkReading.Rooms(model);
-        if (marks is null || InteriorReader.RoomsNotRead(model).Count > 0)
+        if (marks is null || InteriorReader.WorksetAndLinkRoomBlockers(model).Count > 0)
             return rooms;
         var marked = MarkReading.InDesign(model).ToDictionary(e => e.UniqueId, StringComparer.Ordinal);
         var notes = new List<InteriorNote>();
@@ -201,6 +221,16 @@ public static class GroupsShown
         }
         return rooms;
     }
+
+    /// <summary>Whether Save and check waits before checking (live session 19: on a fresh model it checked before the
+    /// card could show): the facts saved (<paramref name="request"/>, their fingerprint) not yet answered
+    /// (<paramref name="answeredFor"/>) and not failed (<paramref name="failedFor"/>: the worker couldn't say, so nothing
+    /// waits on it; the check still holds on a contradiction, the checker reads it again).</summary>
+    public static bool Waiting(string? request, string? answeredFor, string? failedFor) =>
+        request is not null && request != answeredFor && request != failedFor;
+
+    /// <summary>Said while Save and check waits for the answer.</summary>
+    public const string WaitingWords = "Checking whether the facts saved disagree with the occupancy groups first.";
 
     /// <summary>The request's fingerprint: asked again only when something it reads changed.</summary>
     public static string Fingerprint(JsonObject facts, JsonObject interior) =>

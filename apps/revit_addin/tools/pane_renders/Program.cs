@@ -330,6 +330,20 @@ internal static class Program
                                   && asked.Needed.Contains(SetupScreen.ContradictionKey) && SetupGate.NeverSent(asked.Needed),
                                   $"03c4: the card in the checker's words, its risk line, Fix it and Check as stated; Check project waits ({string.Join(" | ", said)})");
                         });
+                        Step(make(theme, []), "03c4b_setup_groups_fix_it_opens_the_groups", 740, dark, p =>
+                        {
+                            p.Setup(title, asked, new SetupDraft());
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupControls.ContradictionTag));
+                            var fix = FindAll<Button>(card).Single(b => (b.Content as string ?? string.Join("", FindAll<TextBlock>(b).Select(TextOf))) == GroupsContradiction.FixWords);
+                            fix.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, fix));
+                            Settle(p.View);
+                            var groups = FindAll<System.Windows.Controls.Primitives.ToggleButton>(form).Single(t => Equals(t.Tag, SetupView.GroupsTag));
+                            var open = FindAll<System.Windows.Controls.Primitives.Popup>(form).Any(x => x.IsOpen && x.PlacementTarget == groups);
+                            Check(open && groups.IsChecked == true && (fix.ToolTip as string ?? "").StartsWith(GroupsContradiction.FixOpens, StringComparison.Ordinal),
+                                  "03c4b: Fix it opens the occupancy groups' list (live session 19: it did nothing visible), its hover saying so");
+                        });
                         var confirmed = SetupScreen.WithContradiction(before, null, Card("Ben Zhao"));
                         Step(make(theme, []), "03c5_setup_groups_confirmed_as_stated", 740, dark, p =>
                         {
@@ -342,6 +356,18 @@ internal static class Program
                                   && card is not null && !FindAll<Button>(card).Any(b => b.IsVisible)
                                   && !confirmed.Needed.Contains(SetupScreen.ContradictionKey),
                                   $"03c5: confirmed, the card says who and when, no buttons, nothing waits ({string.Join(" | ", said)})");
+                        });
+                        Step(make(theme, []), "03c5b_setup_groups_confirmed_then_changed", 740, dark, p =>
+                        {
+                            var changed = new SetupDraft();
+                            changed.Choose(Marks.DwellingUnits, "13");
+                            p.Setup(title, confirmed, changed);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupControls.ContradictionTag));
+                            var said = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("Checked as Group R-3, as Ben Zhao confirmed on 2026-12-26.") && said.Contains(GroupsContradiction.AfterSave),
+                                  $"03c5b: confirmed, a fact it reads changed and not saved: Save to see (live session 19) ({string.Join(" | ", said)})");
                         });
                     }
                     // GOD-59 and GOD-81: More facts follows the project's work. Existing building work: its topic first

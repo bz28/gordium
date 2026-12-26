@@ -225,7 +225,8 @@ public sealed class GroupsConfirmationTests
             r => r["id"]!.GetValue<string>(),
             r => string.Join("|", new[] { "level", "unit", "use", "function" }.Select(k => r[k]?.ToJsonString() ?? "-")));
         var check = Seen(InteriorReader.Read(model).Interior["rooms"]!.AsArray());
-        var setup = Seen(GroupsShown.Rooms(model));
+        // Setup's model as Setup holds it: the marks, the worksets and the links, never the inside (live session 19)
+        var setup = Seen(GroupsShown.Rooms(GroupsShown.SetupModel(model with { Interior = null }, model.UserWorksets, model.Interior!.Links)));
         Assert.True(check.Count >= 2 && check.Values.All(v => v.Contains("-uid", StringComparison.Ordinal)), string.Join("; ", check));
         Assert.Equal(check, setup);
     }

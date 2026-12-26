@@ -444,6 +444,11 @@ public static class InteriorReader
                (count == 1 ? "1 Room is" : $"{count} Rooms are") + $" in {where}";
     }
 
+    /// <summary>What stops the rooms being read that Setup sees with no inside read (GOD-264: its unit marks asked as the
+    /// check reads them): every closed workset and every link that could hold a room. Setup's model carries the worksets
+    /// and the links (SetupFlow), never the inside; the check's rooms stop on these too (<see cref="OtherRoomBlockers"/>).</summary>
+    public static List<string> WorksetAndLinkRoomBlockers(RevitModel model) => [.. WorksetAndLinkBlockers(model, rooms: true)];
+
     /// <summary>What stops every room being read besides a Room not on the plan (the marking list lists those itself):
     /// enclosed areas that couldn't be read, each closed workset, each link that could hold a room. Empty when the
     /// model's inside wasn't read (the marking list alone).</summary>

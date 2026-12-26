@@ -126,6 +126,8 @@ internal sealed class SetupControls
         if (c.Confirmed)
         {
             card.Children.Add(Words(c.ConfirmedLine!, Caption, wrap: true, top: 4));
+            if (GroupsContradiction.Unsaved(_draft))            // a fact it reads chosen anew: Save asks again
+                card.Children.Add(Muted(GroupsContradiction.AfterSave, top: 4));
             return card;
         }
         if (c.StampLapsed)
@@ -147,7 +149,7 @@ internal sealed class SetupControls
         var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
         var fix = Button(GroupsContradiction.FixWords, primary: false, GroupsContradiction.FixTip(c));
         fix.Margin = new W.Thickness(0, 0, 8, 0);
-        fix.Click += (_, _) => FocusIn(groups);
+        fix.Click += (_, _) => OpenGroups(groups);
         row.Children.Add(fix);
         var confirm = Button(GroupsContradiction.CheckWords, primary: false, GroupsContradiction.CheckTip);
         confirm.Click += (_, _) => { Used = confirm; _do.ConfirmGroups(); };
@@ -162,17 +164,26 @@ internal sealed class SetupControls
     private static string Sentence(string why) =>
         why.Length == 0 ? why : char.ToUpperInvariant(why[0]) + why[1..] + (why.EndsWith('.') ? "" : ".");
 
-    /// <summary>The keyboard into the first control under <paramref name="root"/> that takes it (the groups' ticks).</summary>
-    private static void FocusIn(W.DependencyObject root)
+    /// <summary>"Fix it": the groups' box under <paramref name="root"/> scrolled into view and its list opened, the keyboard
+    /// on its first tick (live session 19: the focus was sent into the closed list's ticks, so nothing visible happened).</summary>
+    internal static void OpenGroups(W.DependencyObject root)
     {
-        if (root is W.UIElement { Focusable: true } e && e is C.Control)
-        {
-            e.Focus();
-            (e as W.FrameworkElement)?.BringIntoView();
+        if (GroupsBox(root) is not { } box)
             return;
-        }
+        box.BringIntoView();
+        box.Focus();
+        if (box.IsChecked != true)
+            box.Press();                                    // as its click: fitted, then the list open (GroupTicks)
+    }
+
+    private static ClickToggle? GroupsBox(W.DependencyObject root)
+    {
+        if (root is ClickToggle { Tag: GroupsTag } box)
+            return box;
         foreach (var child in W.LogicalTreeHelper.GetChildren(root).OfType<W.DependencyObject>())
-            FocusIn(child);
+            if (GroupsBox(child) is { } found)
+                return found;
+        return null;
     }
 
     /// <summary>A fact's help as its title's hover says it: the one help sentence, then the law's whole words.</summary>
