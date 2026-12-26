@@ -24,6 +24,8 @@ grade_plane:
   - '"Average of finished ground level on each side": one value per side, simply averaged, or weighted by the length
     of each wall?'
   - What counts as a "side" for an L-shaped or irregular footprint?
+  - Are the walls of a courtyard enclosed by the building (open to the sky, walled on every side) "sides of the
+    building at exterior walls", so their ground counts in the grade plane?
   research:
   - question: '"Average of finished ground level on each side": one value per side, simply averaged, or weighted by
       the length of each wall?'
@@ -70,6 +72,31 @@ grade_plane:
     - id: bounding_rectangle_side
       reading: each side of the rectangle around the footprint is a side
     report: docs/research/2026-10-20_architect_questions.md §4.2
+  - question: Are the walls of a courtyard enclosed by the building (open to the sky, walled on every side) "sides of
+      the building at exterior walls", so their ground counts in the grade plane?
+    searched:
+    - 325-3B:grade_plane
+    - 325-3B:height_of_building
+    - 325-3B:story
+    - 325-45.2B
+    sources:
+    - file: chapter_325_zoning_2026-10.pdf
+      page: 11
+      lines:
+      - 32
+      - 33
+      quote: A reference plane representing the average of finished ground level on each side of the building
+    - rank: 3
+      cite: ICC, 2012 IBC Handbook, on the grade plane (IBC §202, the wording Ithaca's follows), Figure 202-12
+      url: https://media.iccsafe.org/news/eNews/2014v11n20/2012_ibc_handbook_p32-34.pdf
+      quote: The method for calculating grade plane can vary based on the site conditions.
+    - rank: 4
+      cite: 'Des Moines WA: height worksheet averaging the midpoints of the four exterior walls (no courtyard case)'
+      url: https://www.desmoineswa.gov/UserFiles/Servers/Server_17385004/File/Departments/Planning and Building/Development Services/Permit Applications & Worksheets/Height Calculations for SFR_201406101030326591.pdf
+    why_open: A courtyard's walls are exterior walls (they face the outdoors), but "each side of the building" may mean
+      the building's outside sides only. The handbook's worked example and the other places' worksheets average the
+      outside walls and say nothing of courtyards; no City record or Board of Zoning Appeals decision was found on it.
+    report: docs/research/2026-12-26_courtyard_grade_plane.md §1
   drafted_by: claude
   status: draft
 

@@ -2656,3 +2656,70 @@ def test_a_round_part_beside_another_with_walls_holds():
     walls = [LineString([a, b]) for a, b in zip(box_.exterior.coords, box_.exterior.coords[1:])]
     assert "on the building's east side" in _short_stretches(MultiPolygon([box_, tower]), walls)
     assert _short_stretches(MultiPolygon([box_, post]), walls) is None          # a post 6 in across: no wall at all
+
+
+def _court_house():
+    """A 25 by 40 ft house, 34 ft tall, around a 9 by 20 ft courtyard (x 18 to 27, y 35 to 55): one solid, its floor
+    and roof faces with the courtyard as their hole, its courtyard walls faces of their own."""
+    house = prism([(10, 25), (35, 25), (35, 65), (10, 65)], 0, 34)
+    court = [(18, 35), (27, 35), (27, 55), (18, 55)]
+    for f in house["faces"][:2]:
+        f["holes"] = [[[x, y, f["points"][0][2]] for x, y in court]]
+    house["faces"] += [{"points": [[*court[k], 0], [*court[(k + 1) % 4], 0], [*court[(k + 1) % 4], 34], [*court[k], 34]]}
+                       for k in range(4)]
+    return [house]
+
+
+OUTSIDE = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 45, 0]]
+COURT = [[22.5, 36, 0], [22.5, 54, 0], [19, 45, 0], [26, 45, 0]]     # one by each courtyard wall
+
+
+def test_a_courtyards_ground_is_never_left_out_where_it_could_lower_the_grade_plane():
+    """GOD-269: the grade plane read the outside walls only, so a courtyard's ground was never asked for, and a
+    courtyard 10 ft lower measured the same 34.0 (a false pass, were the courtyard's walls sides of the building:
+    grade_plane#3). Held while any courtyard wall has no spot grade, or a courtyard spot is below the outside walls'
+    grade plane; measured from the outside walls (the strict side) once every courtyard wall has one, none lower."""
+    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE})
+    for key in ("building_height", "stories"):
+        assert m[key]["value"] is None and "has 4 of its 4 walls without a spot grade" in m[key]["reason"], (key, m[key])
+    assert "about 9 by 20 ft, in the building's middle" in m["building_height"]["reason"]
+    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE + COURT[:3]})
+    assert "has 1 of its 4 walls without" in m["building_height"]["reason"]
+    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE + COURT[:3] + [[26, 45, -10]]})
+    for key in ("building_height", "stories"):
+        assert m[key]["value"] is None and "is 10.00 ft below the grade plane the outside walls give" in m[key]["reason"]
+    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE + COURT[:3] + [[26, 45, 2]]})
+    assert m["building_height"]["value"] == 34.0, m["building_height"]          # higher: left out, the strict side
+    m = measure(site(RECT, *_court_house()), {**SPOTS, "grade_points": OUTSIDE + COURT})
+    assert m["building_height"]["value"] == 34.0
+
+
+def test_a_spot_by_a_part_standing_in_the_courtyard_is_that_parts():
+    """Round 1: a part of the building measured standing inside the courtyard (a 3 by 6 ft island): the spots by its
+    walls are its own ground, never the courtyard's, so its walls aren't bare ("set the grade again" was said)."""
+    from model_measurement.places.ithaca_city.measure import _grade_from_points
+    island = prism([(21, 42), (24, 42), (24, 48), (21, 48)], 0, 10, id="island")
+    by_it = [[22.5, 41, 0], [25, 45, 0], [22.5, 49, 0], [20, 45, 0]]
+    assert _grade_from_points(_court_house() + [island], OUTSIDE + COURT + by_it) == (0.0, None)
+    grade, why = _grade_from_points(_court_house() + [island], OUTSIDE + COURT[:3] + [[26.5, 45, -3]] + by_it)
+    assert grade is None and "is 3.00 ft below the grade plane" in why, why
+
+
+def test_flat_ground_and_an_open_sided_courtyard_measure_as_before():
+    """GOD-269: flat ground is flat everywhere, the courtyard too: never held for it. A courtyard open on one side
+    (a U) is no hole: its walls are the outline's own, read from the spots by them as before."""
+    m = measure(site(RECT, *_court_house()), {**FACTS, "main_building": "house"})
+    assert m["building_height"]["value"] == 34.0 and m["stories"]["value"] is not None, m["building_height"]
+    u = prism([(10, 25), (35, 25), (35, 65), (27, 65), (27, 45), (18, 45), (18, 65), (10, 65)], 0, 34, id="house")
+    spots = [[22, 24, 0], [9, 45, 0], [36, 45, 0], [31, 66, 0], [14, 66, 0], [26, 55, 0], [19, 55, 0], [22.5, 46, 0]]
+    m = measure(site(RECT, u), {**SPOTS, "grade_points": spots})
+    assert m["building_height"]["value"] == 34.0, m["building_height"]
+
+
+def test_a_hairline_gap_between_solids_is_no_courtyard():
+    """GOD-269: a hole 1 ft across or less (a gap left between solids drawn apart) is no courtyard: nothing asked."""
+    from model_measurement.places.ithaca_city.measure import _courtyards
+    outer = [(10, 25), (35, 25), (35, 65), (10, 65)]
+    assert _courtyards(Polygon(outer, [[(20, 30), (20.33, 30), (20.33, 58), (20, 58)]])) == []
+    assert _courtyards(Polygon(outer, [[(20, 30), (21, 30), (21, 58), (20, 58)]])) == []
+    assert len(_courtyards(Polygon(outer, [[(20, 30), (21.2, 30), (21.2, 58), (20, 58)]]))) == 1

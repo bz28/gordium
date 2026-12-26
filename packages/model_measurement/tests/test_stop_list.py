@@ -18,6 +18,7 @@ from model_measurement.stops import STOPS, TOOL_WORDS, stop
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))           # the lots and models the other tests build
 from test_measure import FACTS, RECT, box, floor, lot, prism, sloped_roof_box  # noqa: E402
+from test_measure import COURT as _COURT, OUTSIDE as _OUTSIDE, _court_house  # noqa: E402
 from test_read_3dm import FACTS as FILE_FACTS  # noqa: E402
 from test_read_3dm import box as file_box  # noqa: E402
 from test_read_3dm import model, on, rect, write  # noqa: E402
@@ -324,6 +325,11 @@ CASES = {
                                                        0, 30)],
                                       grade_points=[[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 30, 0], [36, 60, 0]],
                                       ground_is_flat=None, grade_elevation=None),
+    # GOD-269: a house round a 9 by 20 ft courtyard, spots at the outside walls only; then one in the courtyard 10 ft lower
+    "grade_courtyard_unread": _plain(buildings=_court_house(), grade_points=_OUTSIDE, ground_is_flat=None,
+                                     grade_elevation=None),
+    "grade_courtyard_lower": _plain(buildings=_court_house(), grade_points=_OUTSIDE + _COURT[:3] + [[26, 45, -10]],
+                                    ground_is_flat=None, grade_elevation=None),
     "sloped_ground": _plain(ground_is_flat=False),
     "no_building": _plain(buildings=[]),
     "geometry_error": _geos_error,
