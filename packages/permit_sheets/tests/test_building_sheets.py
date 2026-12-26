@@ -202,16 +202,24 @@ def test_every_load_printed_is_the_checks_own_figure_rounded_up():
 
 def test_europas_loads_are_the_rooms_own():
     rows = {r["name"]: r for s in building.occupant_loads(got(EUROPA)) for r in s["rows"]}
-    assert rows["Bar (18)"]["load"] == 91 and rows["Bar (18)"]["factor"] == "5 net"
-    assert rows["Bar (18)"]["status"] == present.REVIEW                 # its own load only: the routes aren't measured
-    assert rows["Dining (19)"]["load"] == 49 and rows["Dining (19)"]["footnote"]
+    # its own load only (the routes aren't measured), and its most at 1004.5.1's increase, averaged over the story,
+    # waits on the story's floor, not measured (review round 3 of #677): at least its own count, never a figure
+    assert rows["Bar (18)"]["load"] is None and rows["Bar (18)"]["at_least"] == 91
+    assert rows["Bar (18)"]["factor"] == "5 net" and rows["Bar (18)"]["status"] == present.REVIEW
+    assert rows["Dining (19)"]["load"] is None and rows["Dining (19)"]["at_least"] == 23
+    # a net room is never grossed up: its note says what its most waits on (review round 4 of #677)
+    assert rows["Bar (18)"]["note"] == building.FLOOR_LOWER.format(low=91, whose="its own area"), rows["Bar (18)"]
     assert rows["Commercial Kitchen (7)"]["load"] is None and rows["Commercial Kitchen (7)"]["at_least"] == 3
 
 
 def test_a_storys_total_is_never_less_than_its_rooms_nor_the_checks():
     g = got(FOUR)
     for s in building.occupant_loads(g):
-        rooms = sum(r["load"] for r in s["rows"])
+        # a room whose most is the story's floor averaged (review round 2 of #677) adds its own area at 7, never the
+        # story's floor once per room: the apartments print 254 each, the story 258, never 508
+        rooms = sum(r.get("sum_load", r["load"]) for r in s["rows"])
+        assert any(r.get("sum_load") is not None and r["sum_load"] < r["load"] for r in s["rows"]), s["rows"]
+        assert s["total"] < sum(r["load"] for r in s["rows"])
         part = s["story"]
         check = max(r["value"] for r in part["readings"]["story_occupant_load"])
         assert s["total"] == max(rooms, math.ceil(check)) and s["status"] == present.REVIEW
@@ -619,12 +627,14 @@ def test_an_apartments_load_says_it_is_the_increased_load_and_what_table_1004_5_
     "OL 99" for an apartment read as a wrong figure)."""
     rows = {r["name"]: r for s in building.occupant_loads(got(FOUR)) for r in s["rows"]}
     r = rows["Apartment North L1"]
-    assert r["seven"] and building.load_words(r) == "99 at 1 per 7 sq ft: NEEDS REVIEW"
-    assert r["footnote"].startswith("4 by Table 1004.5 from the room's own area (690 sq ft / 200 gross); 99 at one "
-                                    "occupant per 7 sq ft")
-    assert "Gordium: Occupant load increased: No" in r["footnote"]
+    # (review round 2 of #677: at most the story's floor at 7 less the other apartment, 1004.5.1's limit averaged
+    # over the story being open: 1800 / 7 - 3.45 = 253.7, so 254)
+    assert r["seven"] and building.load_words(r) == "254 at 1 per 7 sq ft: NEEDS REVIEW", building.load_words(r)
+    assert r["footnote"].startswith("4 by Table 1004.5 from the room's own area (690 sq ft / 200 gross); up to 254 "
+                                    "at one occupant per 7 sq ft of the story's floor less the other rooms"), r["footnote"]
+    assert "Gordium: Occupant load increased: No" in r["footnote"] and "still open" in r["footnote"]
     ls = " ".join(texts(p) for n, _, p in pages(FOUR) if n == "LS-101")
-    assert "OL 99 at 1 per 7 sq ft ?" in ls and "OL 99 " not in ls.replace("OL 99 at", "")
+    assert "OL 254 at 1 per 7 sq ft ?" in ls and "OL 254 " not in ls.replace("OL 254 at", "")
     total = building.occupant_loads(got(FOUR))[0]
     assert "one occupant per 7 sq ft, 1004.5.1's increased load" in total["total_words"]
 
@@ -773,8 +783,17 @@ def test_a_class_b_storys_load_is_said_as_gordiums_reading_to_confirm_as_the_che
     (occupant_load._give_story's `rests_on`); the sheet says so beside its total, as the check does, and a story of one
     gross use alone (the four-unit's) stays the law's count, plain. No golden house has such a story yet, so the
     four-unit's stories are given the check's words."""
+    from rule_format import parts as part_rules
     g = got(FOUR)
-    assert all(building.STORY_READ not in s["total_words"] for s in building.occupant_loads(g))
+    # (GOD-201: a story whose most at 1004.5.1's increase is its whole floor at 7 says that reading too; the count
+    # itself, of one gross use, is the law's: no other reading)
+    seven = {s["id"] for s in g["measured"]["parts"]["story"]
+             if (s.get("rests_on") or {}).get("story_occupant_load") ==
+             part_rules.question_words([occupant_load.FLOOR_AT_SEVEN])}
+    plain = [s for s in g["measured"]["parts"]["story"] if not (s.get("rests_on") or {}).get("story_occupant_load")]
+    assert len(seven) + len(plain) == len(g["measured"]["parts"]["story"])
+    assert all((building.STORY_READ in s["total_words"]) == (s["story"]["id"] in seven)
+               for s in building.occupant_loads(g))
     for s in g["measured"]["parts"]["story"]:
         s.setdefault("rests_on", {})["story_occupant_load"] = _class_b_words()
     loads = building.occupant_loads(g)
@@ -839,6 +858,9 @@ def _kitchen_and_closet(closet_function="exhibit_gallery_museum", increased=Fals
               function=closet_function)
     desc = description([corridor, k, cl], [exit_door, door("kc", (15, 6.25), (1, 0), ("k", "c")),
                                            door("clk", (12, 16.75), (1, 0), ("cl", "k"))])
+    if increased is None:     # (GOD-201: the floor outside the rooms, taken at 7 where the increase isn't ruled out)
+        desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [40.5, -0.5], [40.5, 20.5], [-0.5, 20.5]],
+                                   "inner": [[0, 0], [40, 0], [40, 20], [0, 20]]}]
     parts = measure(desc)["parts"]
     factors = occupant_load.factors_of(REPO / "regulations/jurisdictions/new_york/new_york_state_building" /
                                        OCCUPANT_LOAD_FACTORS)
@@ -866,7 +888,7 @@ def test_a_passed_rooms_two_readings_from_1004_5_1_say_so_never_who_passes():
     k = rows["k"]
     assert k["low"] < k["load"]
     assert k["footnote"].startswith(f"{k['low']} to {k['load']} with the rooms whose egress passes through it")
-    assert "1004.5.1" in k["footnote"] and k["footnote"].endswith("its own: 5 to 15")
+    assert "1004.5.1" in k["footnote"] and k["footnote"].endswith("its own: 5 to 15" + building.PASSED_AVERAGED)
     assert "way out may" not in k["footnote"]
 
 
@@ -1140,6 +1162,55 @@ def test_a_room_on_no_story_leaves_the_storys_at_least_unsaid(width):
     assert story["total_words"] == "NEEDS REVIEW", story["total_words"]
     for r in story["rows"]:
         assert r.get("at_least") is None and "at least" not in (r.get("note") or ""), r
+
+
+
+def test_an_averaged_rooms_footnote_never_asks_the_increase_where_the_building_states_it_takes_it():
+    """Review round 3 of #677 (P3): the building states it takes 1004.5.1's increase; the averaged reading's footnote
+    says so, never "mark Gordium: Occupant load increased: No"."""
+    from rule_format import parts as part_rules
+    p = {"rests_on": {"space_occupant_load": part_rules.question_words([occupant_load.FLOOR_AVERAGED_TAKEN])}}
+    two = building._two(3.45, 253.7, 690, 200, "gross", **building._averaged(p))
+    assert "states it takes" in two["footnote"] and "mark Gordium" not in two["footnote"], two["footnote"]
+    p["rests_on"]["space_occupant_load"] = part_rules.question_words([occupant_load.FLOOR_AVERAGED])
+    two = building._two(3.45, 253.7, 690, 200, "gross", **building._averaged(p))
+    assert "mark Gordium: Occupant load increased: No" in two["footnote"], two["footnote"]
+
+
+
+def test_a_net_rooms_notes_never_say_grossed_up():
+    """Review round 5 of #677 (one skeptic each): a net room is never grossed up. Overlapping another, with its most
+    at 1004.5.1's increase waiting on the story's floor, its sheet note says that, at the least it doesn't share
+    (50, never its whole outline's 70); and its own words, its most its own area at 7, say only that."""
+    import sys
+    from rule_format.rulebook import REPO
+    sys.path.insert(0, str(REPO / "packages/design_checker/tests"))
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    import test_occupant_load as t
+    from model_measurement.routes import ROUTES_NOT_MEASURED
+
+    def run(desc):
+        parts = t.measure(desc)["parts"]
+        for p in parts["space"]:
+            p.setdefault("more", {})[ROUTES_NOT_MEASURED] = "the routes aren't measured"
+        occupant_load.apply(parts, desc, t.FACTORS, t.INCREASE_OPEN)
+        return parts
+    fn = "library_reading_room"
+    row = building.room_load(t._space(run(t._overlap_layout(20.0, fn, fn)), "A"), fn, t.FACTORS["functions"][fn])
+    assert row["at_least"] == 50 and "grossed" not in row["note"], row
+    assert row["note"] == building.FLOOR_LOWER.format(low=50, whose="its area less the floor its outline shares "
+                                                      "with another room's"), row["note"]
+    desc = t.description([t.room("A", t.rect(0, 0, 49.75, 60), use="other", lockable=False, function=fn),
+                          t.room("B", t.rect(50.25, 0, 100, 60), use="other", lockable=False,
+                                 function="assembly_standing")],
+                         [t.door("ab", (50, 30), (0, 1), ("A", "B")),
+                          t.door("y", (100.25, 30), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5], [-0.5, 70.5]],
+                               "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    said = t._space(run(desc), "A")["not_measured"]["space_occupant_load"]
+    assert "up to 426.5 at one occupant per 7 sq ft (1004.5.1)" in said and "grossed" not in said, said
 
 
 @pytest.mark.parametrize("complete, groups", [(False, None), (True, None), (False, ["R-1"])])

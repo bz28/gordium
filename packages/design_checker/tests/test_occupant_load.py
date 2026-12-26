@@ -78,8 +78,10 @@ def test_each_apartment_and_story_by_hand_with_the_increase_ruled_out(apartment)
 def test_the_upper_reading_is_one_per_7_sq_ft_while_1004_5_1_isnt_ruled_out(apartment):
     parts = _loads(apartment)
     apt = next(p for p in parts["space"] if p["name"].startswith("Apartment"))
-    # its own area (Gordium's reading), its gross-up, and the increase under either (GOD-140, round 3 of #602)
-    assert _values(apt, "space_occupant_load") == pytest.approx([690 / 200, 690 * 1800 / 1380 / 200, 690 / 7, 690 / 7])
+    # its own area (Gordium's reading), its gross-up, and the increase under either (GOD-140, round 3 of #602): at
+    # most the story's floor at 7 less the other apartment at its own area (averaging, open: review round 2 of #677)
+    most = 1800 / 7 - 690 / 200
+    assert _values(apt, "space_occupant_load") == pytest.approx([690 / 200, 690 * 1800 / 1380 / 200, most, most])
     # the story's two readings are the law's count and 1004.5.1's increase (named so), never the rooms alone
     assert _values(parts["story"][0], "story_occupant_load") == pytest.approx([1800 / 200, 1800 / 7])
     named = [r["named"] for r in parts["story"][0]["readings"]["story_occupant_load"]]
@@ -629,6 +631,9 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
         "NO_FLOOR_AT_SEVEN": (ol.NO_FLOOR_AT_SEVEN, model),        # GOD-197: the story's outline is the model's to draw
         "NO_FLOOR_AT_SEVEN_TAKEN": (ol.NO_FLOOR_AT_SEVEN_TAKEN, model),
+        # GOD-201: a door whose most at 7 takes the floor outside its rooms, not known (the outline is the model's)
+        "DOOR_FLOOR_UNKNOWN": (ol.DOOR_FLOOR_UNKNOWN.format(why="its outline isn't drawn"), model),
+        "DOOR_FLOOR_UNKNOWN_TAKEN": (ol.DOOR_FLOOR_UNKNOWN_TAKEN.format(why="its outline isn't drawn"), model),
         # GOD-172: a room outside the story's inner outline (the outline or the room is the model's to put right)
         "ROOMS_OUTSIDE_WORDS": (ol._outside_words(["k"]), model),
         "ROOMS_OUTSIDE_NET_WORDS": (ol._outside_words(["k"], net_only=True), model),
@@ -677,6 +682,13 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                      "ROOMS_BEYOND",                          # a `more` key: the rooms' slivers past the outline (GOD-174)
                  "ROOMS_OVERLAP", "LEAST",                # `more` keys: the floor rooms' outlines share (GOD-194)
                  "OVERLAP_SHARE",                         # a clause of ROOMS_OVERLAP_WORDS
+                 "FLOOR_AT_SEVEN",                        # a reading's tag (GOD-201): rests_on words, never a reason
+                 "FLOOR_AVERAGED",                        # the same, a door's averaging bound (#677 round 1)
+                 "FLOOR_AVERAGED_TAKEN",                  # the same, the increase stated taken (#677 round 2)
+                 "AREAS_OVER_NET",                        # AREAS_OVER on a net-only story (#677 round 2)
+                 "FLOOR_AVERAGED_QUESTION",               # the averaged words' question (the sheets read it)
+                 "DOOR_FLOOR_PHRASE",                     # a clause of DOOR_FLOOR_UNKNOWN's (round 3)
+                 "FLOOR_NOT_MEASURED",                    # a clause of DOOR_FLOOR_UNKNOWN's (#677 round 1)
                  "ROOMS_ON_NO_STORY", "NO_STORY_OVERLAP", "NO_STORY_WHAT",   # a `more` key; a clause of the overlap's words (round 5)
                  "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN",   # the increase readings' names (GOD-140)
                  "STORY_COUNT", "REST_AT_GROSS", "TWO_GROSS", "DENSER",   # a story's count readings' names (rounds 5, 6 of #602)
@@ -684,6 +696,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "PASSED_READINGS", "PASSED_OWN_READINGS",   # GOD-130: a passed-through room's readings' words
                  "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY",   # and names
                  "PASSED_SAME_READINGS",                         # GOD-190: the same rooms at either end: words
+                 "MOST_AT_7",                                    # and both's most, said as _door_bounds works it out
                  "PASSED_SAME_QUESTION", "PASSED_LEAST", "PASSED_MOST",   # and names
                  "PASSED_OWN",                                 # a `more` key: the room's own load beside the sum
                  "PASSED_UNKNOWN"}                             # an aside to a room's own words (who passes unknown)
@@ -2034,7 +2047,8 @@ def test_a_load_said_in_words_is_rounded_the_cautious_way():
     assert said.startswith("its own occupant load is 49.1 (735.6 sq ft / 15 net"), said
     p = {"not_measured": {}}
     occupant_load._own_only(p, 735.61, {"factor": 15, "area": "net"}, 49.04, 104.06, "x", "why")
-    assert "49.04 from its own area, up to 104.1 grossed up" in p["not_measured"]["space_occupant_load"]
+    # (a net room: never grossed up, review round 5 of #677)
+    assert "49.04 from its own area, up to 104.1 at one occupant per 7 sq ft" in p["not_measured"]["space_occupant_load"]
     assert "(735.7 sq ft" in p["not_measured"]["space_occupant_load"]
     part = {"not_measured": {}, "measures": {}}
     occupant_load._give(part, "space_occupant_load", 23.06, 49.01, "x")
@@ -2291,7 +2305,8 @@ def test_a_load_whose_readings_differ_by_the_increase_alone_is_named_by_it_never
             assert ("isn't stated" in words) == (building is None), words
             if gross:   # every answer pair one value: the own area, the gross-up, and the increase under either
                 own, up = 690 / 200, (1800 - 690) / 200   # the classroom is net: the rest is its share
-                assert sorted(r["value"] for r in got) == pytest.approx(sorted([own, up, 690 / 7, 690 / 7]))
+                most = 1800 / 7 - 690 / 20          # averaging, open (review round 2 of #677): less the classroom
+                assert sorted(r["value"] for r in got) == pytest.approx(sorted([own, up, most, most]))
     # with the increase ruled out, a gross room's own area against its gross-up is Gordium's reading, to confirm
     parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("residential", "residential"))
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
@@ -2326,7 +2341,10 @@ def test_a_story_with_net_rooms_beside_a_gross_use_is_gordiums_reading_to_confir
         parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("residential", "residential"))
         occupant_load.apply(parts, desc, FACTORS, building)
         story = parts["story"][0]
-        assert "story_occupant_load" not in (story.get("rests_on") or {}), story
+        # (GOD-201: with the increase not ruled out, its most is the whole floor at 7, Gordium's upper bound, said to
+        # confirm: that reading alone, never the count's)
+        said_on = (story.get("rests_on") or {}).get("story_occupant_load")
+        assert said_on == (None if building else part_rules.question_words([occupant_load.FLOOR_AT_SEVEN])), story
         assert all(occupant_load.STORY_COUNT not in r["named"]
                    for r in (story.get("readings") or {}).get("story_occupant_load") or [])
         said = (story.get("not_measured") or {}).get("story_occupant_load") or ""
@@ -2614,14 +2632,20 @@ def test_a_passed_rooms_higher_reading_names_1004_5_1_where_the_increase_isnt_ru
                              name="Classroom 101", pass_through=True)],
                        [door("x", (-0.25, 5), (0, 1), ("k", "outside"), exit_id="A")])
     desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    # its outline drawn round the room (GOD-201: a passed room's most at 7 takes the floor outside every room too,
+    # here none; with no outline that floor isn't known, so its most isn't worked out)
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [20.5, -0.5], [20.5, 10.5], [-0.5, 10.5]],
+                               "inner": [[0, 0], [20, 0], [20, 10], [0, 10]]}]
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
     k = _space(parts, "k")
     assert _values(k, "space_occupant_load") == pytest.approx([10, 200 / 7])
     said = k["not_measured"]["space_occupant_load"]
-    assert said.startswith("given as two readings (10, its own at its least; 28.6, at its most: at one occupant per "
-                           "7 sq ft where 1004.5.1's increase isn't ruled out, and, where its gross factor counts it, "
-                           "the story's area outside every room)"), said    # both causes, never one "or" the other
+    assert said.startswith("given as two readings (10, its own at its least; 28.6, at its most: where 1004.5.1's "
+                           "increase isn't ruled out, at one occupant per 7 sq ft (or its own factor where denser) "
+                           "with the story's area outside every room at 7, or, where higher, the story's whole floor at 7 less the other rooms at their "
+                           "Table 1004.5 loads; where it is ruled out, at its own factor with, where its gross factor "
+                           "counts it, the story's area outside every room)"), said   # every cause, never "up to"
 
 
 @pytest.mark.parametrize("words", [occupant_load.NO_LOAD.format(use="toilet"), occupant_load.VESTIBULE_LOAD],
@@ -3001,7 +3025,13 @@ def test_with_no_outline_the_increase_not_ruled_out_gives_no_upper_reading_of_th
     said = occupant_load.NO_FLOOR_AT_SEVEN_TAKEN if increased else occupant_load.NO_FLOOR_AT_SEVEN   # (review round 1:
     assert why.startswith(said) and _said_least(story) == pytest.approx(120), why                  # the building's words)
     assert ("states it takes" in why) is bool(increased), why
-    assert max(_values(_space(parts, "A"), "space_occupant_load")) == pytest.approx(3000 / 7)
+    # a room's own most takes the story's floor too (averaging, open: review round 2 of #677), so it isn't worked out
+    # either, its least said; the building's words as the story's
+    a = _space(parts, "A")
+    assert not _values(a, "space_occupant_load"), _values(a, "space_occupant_load")
+    room_why = a["not_measured"]["space_occupant_load"]
+    room_said = occupant_load.DOOR_FLOOR_UNKNOWN_TAKEN if increased else occupant_load.DOOR_FLOOR_UNKNOWN
+    assert room_why.startswith(room_said.split(" ({why})")[0]) and "at its least 60" in room_why, room_why
 
 
 def test_with_its_outline_drawn_the_storys_increase_reads_the_whole_floor():
@@ -3036,6 +3066,174 @@ def test_a_story_with_no_outline_asks_whether_the_design_takes_the_increase():
     taken = _asked(occupant_load.NO_FLOOR_AT_SEVEN_TAKEN)
     assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] not in taken, taken
 
+# --- GOD-201: 1004.5.1's 7 sq ft counted over the whole floor, a door's as its story's ------------------------------
+
+def _library_floor(outline: bool, fn="library_reading_room"):
+    """Two rooms (5,970 sq ft) on a 100 by 70 ft floor (7,000 sq ft inside its walls): A leaves through B to door y,
+    the story's only exit; the outline drawn or not."""
+    desc = description([room("A", rect(0, 0, 49.75, 60), use="other", lockable=False, function=fn),
+                        room("B", rect(50.25, 0, 100, 60), use="other", lockable=False, function=fn)],
+                       [door("ab", (50, 30), (0, 1), ("A", "B")),
+                        door("y", (100.25, 30), (0, 1), ("B", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    if outline:
+        desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 70.5],
+                                                           [-0.5, 70.5]],
+                                   "inner": [[0, 0], [100, 0], [100, 70], [0, 70]]}]
+    return desc
+
+
+INCREASE_OPEN = {"mezzanines": False, "occupied_outdoor_areas": False}   # the increase not ruled out (GOD-201)
+
+
+def _door(parts, did):
+    return next(d for d in parts["means_of_egress_door"] if d["id"] == did)
+
+
+def test_a_door_of_net_rooms_takes_the_whole_floor_at_seven_as_its_story_does():
+    """GOD-201: door y serves the whole story. Before, its most at 1004.5.1's increase was its rooms' 5,970 sq ft at 7
+    (852.9), under the story's own 1,000 (its 7,000 sq ft at 7), so a door rule could pass on fewer people than its
+    story holds. Now it adds the floor outside the rooms at 7 too, as a door with a gross room already did, and says
+    so beside the row: Gordium's reading, to confirm (the 7 sq ft limit may be averaged over the story: open)."""
+    parts = _overlap_loads(_library_floor(True), INCREASE_OPEN)
+    y = _door(parts, "y")
+    assert max(_values(y, "moe_door_occupant_load")) == pytest.approx(1000), _values(y, "moe_door_occupant_load")
+    assert max(_values(parts["story"][0], "story_occupant_load")) == pytest.approx(1000)
+    from rule_format import parts as part_rules
+    words = part_rules.question_words([occupant_load.FLOOR_AT_SEVEN])
+    assert words in parts["story"][0]["rests_on"]["story_occupant_load"], parts["story"][0].get("rests_on")
+    assert "1004.5.1 counts occupiable space (rooms, not corridors or stairs)" in words and "upper bound" in words
+    # a door's words say the most either reading gives (review round 2 of #677), never the story's "whole floor"
+    door_words = part_rules.question_words([occupant_load.FLOOR_AVERAGED])
+    assert y["rests_on"]["moe_door_occupant_load"] == door_words, y.get("rests_on")
+    # B, which A passes through: its sum takes the same floor, with the door's words (round 2: never the story's)
+    b = _space(parts, "B")
+    assert max(_values(b, "space_occupant_load")) == pytest.approx(1000), _values(b, "space_occupant_load")
+    assert b["rests_on"]["space_occupant_load"] == door_words, b.get("rests_on")
+
+
+def test_with_the_increase_ruled_out_a_door_of_net_rooms_keeps_its_rooms_count():
+    """GOD-201: where the building states it doesn't take the increase, a door's load is its rooms' at their factor
+    (5,970 / 50 = 119.4), as before, with no reading to confirm."""
+    parts = _overlap_loads(_library_floor(True), NO_MEZZANINE_OR_OUTDOORS)
+    y = _door(parts, "y")
+    assert max(_values(y, "moe_door_occupant_load")) == pytest.approx(119.4), _values(y, "moe_door_occupant_load")
+    assert not (y.get("rests_on") or {}).get("moe_door_occupant_load"), y.get("rests_on")
+
+
+def test_with_no_outline_a_door_of_net_rooms_whose_increase_isnt_ruled_out_isnt_worked_out():
+    """GOD-201: no outline, so the floor outside the rooms isn't known: the door's most at 7 can't be worked out
+    (it was the rooms' 852.9), needs review saying why."""
+    parts = _overlap_loads(_library_floor(False), INCREASE_OPEN)
+    y = _door(parts, "y")
+    assert not _values(y, "moe_door_occupant_load"), _values(y, "moe_door_occupant_load")
+    why = y["not_measured"]["moe_door_occupant_load"]
+    assert why.startswith(occupant_load.DOOR_FLOOR_UNKNOWN.split(" ({why})")[0]), why
+    # (review round 1 of #677: no gross-function room on this story, so never "the gross-function rooms' share")
+    assert "gross-function" not in why and occupant_load.FLOOR_NOT_MEASURED in why, why
+
+
+def test_a_door_serving_some_of_a_storys_rooms_takes_the_averaging_bound():
+    """Review round 1 of #677 (P1, two skeptics): door ab serves room A only. Were 1004.5.1's 7 sq ft limit averaged
+    over the story (open), A could hold the story's whole floor at 7 (1,000) less B at its own Table 1004.5 load
+    (2,985 / 50 = 59.7): 940.3, never A's floor and the floor outside the rooms at 7 alone ((2,985 + 1,030) / 7 =
+    573.6), which a door rule could pass on. Its words say this reading and the fact that clears it, never "an upper
+    bound" of the whole floor; with the increase ruled out it is A's own count, 59.7, with no reading."""
+    from rule_format import parts as part_rules
+    parts = _overlap_loads(_library_floor(True), INCREASE_OPEN)
+    ab = _door(parts, "ab")
+    assert max(_values(ab, "moe_door_occupant_load")) == pytest.approx(1000 - 2985 / 50), \
+        _values(ab, "moe_door_occupant_load")
+    words = ab["rests_on"]["moe_door_occupant_load"]
+    assert words == part_rules.question_words([occupant_load.FLOOR_AVERAGED]), words
+    assert "upper bound" not in words and "Occupant load increased" in words and "ordinary count" in words
+    # (round 2: the permit sheets know the reading by its question)
+    assert part_rules.READING_QUESTIONS[occupant_load.FLOOR_AVERAGED]["question"] == \
+        part_rules.READING_QUESTIONS[occupant_load.FLOOR_AVERAGED_TAKEN]["question"] == \
+        occupant_load.FLOOR_AVERAGED_QUESTION
+    ruled_out = _door(_overlap_loads(_library_floor(True), NO_MEZZANINE_OR_OUTDOORS), "ab")
+    assert max(_values(ruled_out, "moe_door_occupant_load")) == pytest.approx(59.7)
+    assert not (ruled_out.get("rests_on") or {}).get("moe_door_occupant_load"), ruled_out.get("rests_on")
+
+
+
+def test_a_door_whose_floor_at_seven_isnt_known_asks_whether_the_design_takes_the_increase():
+    """GOD-201: a room others pass through (or a door) whose most at 7 waits on the floor outside the rooms is settled
+    by the building's fact too (not taken: its rooms' count): its card, beside the model's fix."""
+    from design_checker import ui_data
+    heads = _asked(occupant_load.PASSED_OPEN.format(why=occupant_load.DOOR_FLOOR_UNKNOWN.format(
+        why="the story's gross floor area isn't measured")))
+    assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] in heads, heads
+    assert any(h.startswith("Fix the model") for h in heads), heads
+    taken = _asked(occupant_load.DOOR_FLOOR_UNKNOWN_TAKEN.format(why="its outline isn't drawn"))
+    assert ui_data.FIELD_HEADLINES["building.occupant_load_increased"] not in taken, taken   # stated: never again
+
+
+
+def test_a_rooms_own_load_takes_the_averaging_bound_too():
+    """Review round 2 of #677 (P1, two skeptics): room A, which nobody passes through, read its own area at 7 (426.4)
+    at most, though its only door carried 940.3 of its people: under averaging (open) it could hold the story's floor
+    at 7 less B at its Table 1004.5 load, 940.3, so a room rule (1006.2.1's one exit, 49 or fewer) could pass on less.
+    It now takes 940.3, with the averaged words; the increase ruled out, its own count (59.7); no outline: not worked
+    out, saying why, its least said."""
+    from rule_format import parts as part_rules
+    a = _space(_overlap_loads(_library_floor(True), INCREASE_OPEN), "A")
+    assert max(_values(a, "space_occupant_load")) == pytest.approx(1000 - 2985 / 50), _values(a, "space_occupant_load")
+    assert a["rests_on"]["space_occupant_load"] == part_rules.question_words([occupant_load.FLOOR_AVERAGED])
+    ruled_out = _space(_overlap_loads(_library_floor(True), NO_MEZZANINE_OR_OUTDOORS), "A")
+    assert _values(ruled_out, "space_occupant_load") == pytest.approx([59.7])
+    assert not (ruled_out.get("rests_on") or {}).get("space_occupant_load")
+    open_ = _space(_overlap_loads(_library_floor(False), INCREASE_OPEN), "A")
+    assert not _values(open_, "space_occupant_load"), _values(open_, "space_occupant_load")
+    why = open_["not_measured"]["space_occupant_load"]
+    assert why.startswith(occupant_load.DOOR_FLOOR_UNKNOWN.split(" ({why})")[0]) and "59.7" in why, why
+    assert "gross-function" not in why, why
+
+
+def test_where_the_building_takes_the_increase_the_averaged_words_never_ask_it_again():
+    """Review round 2 of #677 (P3): the building states it takes the increase: the averaged words say the reading,
+    never "if the design doesn't take 1004.5.1's increase, say so"."""
+    from rule_format import parts as part_rules
+    parts = _overlap_loads(_library_floor(True), {**INCREASE_OPEN, "occupant_load_increased": True})
+    ab = _door(parts, "ab")
+    words = ab["rests_on"]["moe_door_occupant_load"]
+    assert words == part_rules.question_words([occupant_load.FLOOR_AVERAGED_TAKEN]), words
+    assert "Occupant load increased" not in words and "most either reading gives" in words
+
+
+def test_a_net_only_storys_reasons_never_name_the_gross_function_rooms_share():
+    """Review round 2 of #677 (P3): rooms adding up to more than the floor on a story of net rooms only."""
+    said = occupant_load._net_only_why(occupant_load.AREAS_OVER)
+    assert "gross-function" not in said and said.startswith("the story's rooms add up to more"), said
+
+
+
+def test_review_round_3_of_677_a_rooms_bound_where_its_routes_or_floor_arent_known():
+    """Review round 3 of #677 (one skeptic each): (1) a room whose story's routes aren't measured keeps its own record
+    at the averaging bound (940.3), never its own area at 7 alone (426.4); (2) with no outline its least is kept for
+    the sheets' "at least" (59.7); (4) a room others pass through, its most waiting on that floor, asks nothing by hand
+    (the building's fact or the outline settles it); (5) a story of net rooms whose rooms add to more than its floor:
+    the door's reason never names the gross-function rooms' share."""
+    from model_measurement.routes import ROUTES_NOT_MEASURED
+    parts = measure(_library_floor(True))["parts"]
+    for p in parts["space"]:
+        p.setdefault("more", {})[ROUTES_NOT_MEASURED] = "the routes aren't measured"
+    occupant_load.apply(parts, _library_floor(True), FACTORS, INCREASE_OPEN)
+    rec = (_space(parts, "A").get("more") or {})[occupant_load.OWN_LOAD]
+    assert rec["upper"] == pytest.approx(1000 - 2985 / 50), rec
+    said = _space(parts, "A")["not_measured"]["space_occupant_load"]   # round 4: said as the story's floor, never
+    assert "story's floor less the other rooms" in said and "grossed up" not in said, said   # its own grossed up
+    open_ = _overlap_loads(_library_floor(False), INCREASE_OPEN)
+    assert (_space(open_, "A").get("more") or {}).get(occupant_load.LEAST) == pytest.approx(59.7)
+    b_why = _space(open_, "B")["not_measured"]["space_occupant_load"]
+    assert occupant_load.DOOR_FLOOR_PHRASE in b_why and "by hand" not in b_why, b_why
+    over = measure(_library_floor(True))["parts"]
+    over["story"][0]["measures"]["story_gross_floor_area"] = 5000.0      # under the rooms' 5,970: AREAS_OVER
+    occupant_load.apply(over, _library_floor(True), FACTORS, INCREASE_OPEN)
+    y_why = _door(over, "y")["not_measured"]["moe_door_occupant_load"]
+    assert occupant_load.DOOR_FLOOR_PHRASE in y_why and "gross-function" not in y_why, y_why
+
 
 def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_passes_differs():
     """GOD-190: the kitchen (classroom, 20 net) with the closet served through it (exhibit gallery, 30 net), 1004.5.1's
@@ -3048,15 +3246,45 @@ def test_a_passed_rooms_two_readings_are_named_by_who_passes_only_where_who_pass
     from rule_format import parts as part_rules
     desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
     desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    # its story's floor drawn (40 by 20 ft): its most at the increase is that floor at 7 less the rooms it doesn't
+    # serve (the corridor: none), 800 / 7 = 114.3 (GOD-201); with no outline it isn't worked out
+    desc["story_outlines"] = [{"level": "L1", "outer": rect(-0.5, -0.5, 40.5, 20.5), "inner": rect(0, 0, 40, 20)}]
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
     k = _space(parts, "k")
     assert [r["named"] for r in k["readings"]["space_occupant_load"]] == [
         {PASSED_SAME_QUESTION: PASSED_LEAST}, {PASSED_SAME_QUESTION: PASSED_MOST}]
-    assert _values(k, "space_occupant_load") == pytest.approx([5.4, 16.0], abs=0.05)
+    assert _values(k, "space_occupant_load") == pytest.approx([5.4, 800 / 7], abs=0.05)
     said = k["not_measured"]["space_occupant_load"]
     assert said.startswith("given as two readings (5.4, its own with the rooms whose way out passes through it (cl), "
-                           "at their least; 16.0, the same rooms at their most: at one occupant per 7 sq ft"), said
+                           "at their least; 114.3, the same rooms at their most: where 1004.5.1's increase isn't ruled "
+                           "out, at one occupant per 7 sq ft"), said
+    assert "the story's whole floor at 7 less the rooms they don't include at their Table 1004.5 loads" in said, said
+    assert "GOD-" not in said, said                                     # (never an issue number in the words)
+    most_words = part_rules.READING_QUESTIONS[PASSED_SAME_QUESTION]["answers"][PASSED_MOST]
+    assert "the story's whole floor at 7 less the rooms they don't include at their Table 1004.5 loads" in most_words
+    from permit_sheets import building as sheets                      # the sheet's footnote says it too
+    row = sheets.room_load(k, "classroom", FACTORS["functions"]["classroom"])
+    assert row["load"] == 115 and row["footnote"].endswith(sheets.PASSED_AVERAGED), row
+    # a standing-space room beside it (100 sq ft at 5 net: 20) the kitchen doesn't serve: its higher reading is its
+    # rooms and the floor outside every room at 7, (800 - 100) / 7 = 100, over 800 / 7 - 20 = 94.3; the footnote
+    # says the higher is at least the averaged figure, true either way (skeptic B of the merge's review)
+    desc["rooms"].append(room("o", rect(25, 6.5, 35, 16.5), use="kitchen", lockable=False,
+                              function="assembly_standing"))
+    desc["doors"].append(door("oc", (30, 6.25), (1, 0), ("o", "c")))
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
+    k = _space(parts, "k")
+    assert max(_values(k, "space_occupant_load")) == pytest.approx(700 / 7) and 700 / 7 >= 800 / 7 - 20
+    row = sheets.room_load(k, "classroom", FACTORS["functions"]["classroom"])
+    assert row["load"] == 100 and "the higher is at least the story's whole floor" in row["footnote"], row
+    # its words here too (they were the first layout's): 100 is its rooms and the floor outside them at 7, over the
+    # averaged 94.3, so they never say the most is "up to" the averaged figure, and they name that floor at 7 (cold
+    # review of #677's merge fixes)
+    said = k["not_measured"]["space_occupant_load"]
+    assert "100.0, the same rooms at their most: where 1004.5.1's increase isn't ruled out" in said, said
+    assert ("the story's area outside every room at 7 as theirs, or, where higher, the story's whole floor at 7" in said
+            and "up to" not in said and "(or a room's own factor where denser)" in said), said   # (o: 5 net, its own)
     assert "every room whose way out may" not in said
     asked = part_rules.question_words([PASSED_SAME_QUESTION])
     assert "the same rooms passing through it" in asked and "may pass" not in asked

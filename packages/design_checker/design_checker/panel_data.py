@@ -116,6 +116,18 @@ def _no_floor_at_seven() -> str:   # (occupant_load's reason, read late: it impo
     return said
 
 
+def _door_floor_unknown() -> str:  # a door's (or a passed room's) most at 7 waiting on the same floor (GOD-201)
+    from design_checker.occupant_load import DOOR_FLOOR_UNKNOWN as said
+    return said.split(" ({why})")[0]
+
+
+# a door whose most at 1004.5.1's increase waits on the story's floor outside its rooms (GOD-201): the same fact
+# settles it (not taken: its rooms' count), beside the model's fix
+DOOR_INCREASE_WHY = ("not worked out: its most at 1004.5.1's increase takes the story's floor outside its rooms, "
+                     "which isn't known; if the design doesn't take the increase, say so (Gordium: Occupant load "
+                     "increased); otherwise fix the model so the story's floor can be read")
+
+
 # 1023.2's count (code_scope.stories_connected_most): the ask's words, whichever fact it waits on
 STORIES_CONNECTED_WORDS = ("stories an exit stairway may connect: not worked out (1023.2 counts basements, a cellar "
                            "among them, and every story, a habitable attic too): the model's levels, each holding rooms "
@@ -1418,11 +1430,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             if MARK_WORD.search(rest):
                 add({"kind": MARK, "key": f"mark:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                      "elements": own_id, "measure": m})
-        elif why and _no_floor_at_seven() in why:
+        elif why and (_no_floor_at_seven() in why or _door_floor_unknown() in why):
             # a story with no outline whose 1004.5.1 increase isn't ruled out (GOD-197, review round 2 of #674): stating
             # the design doesn't take the increase settles it (the story's count), so that fact's own card, beside the
             # model's fix (its outline drawn) for a design that does
-            add({"kind": MARK, "key": "fact:occupant_load_increased", "words": f"{_words(rule, m)}: {INCREASE_WHY}",
+            said = INCREASE_WHY if _no_floor_at_seven() in why else DOOR_INCREASE_WHY
+            add({"kind": MARK, "key": "fact:occupant_load_increased", "words": f"{_words(rule, m)}: {said}",
                  "elements": [], "measure": "occupant_load_increased", "field": "building.occupant_load_increased"})
             own_key = f"model:{kind}:{m}:{why}"
             add({"kind": FIX_MODEL, "key": own_key, "words": f"{_words(rule, m)} not measured: {why}",
