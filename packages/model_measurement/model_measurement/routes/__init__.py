@@ -2047,8 +2047,28 @@ SHAFT = 0.5                  # an exit room overlapping one on the next story by
 
 
 AT_GRADE = 0.5              # in: a floor at most this above the ground is at it (round 4: the project's own reading,
-                             # docs/interior: 1/2 in at a landing, BCNYS 1010.1.4; a step more needs what the model
-                             # doesn't show)
+                             # docs/interior): BCNYS 1010.1.4 exception 4, "Variations in elevation due to differences in
+                             # finish materials, but not more than 1/2 inch". Gordium's at-grade reading (a door to the
+                             # outside, not a step or a drop), never the landing's slope: 1010.1.4's own row (a flag)
+                             # leaves that to review (GOD-249, the #724 skeptics). A step more needs what the model
+                             # doesn't show.
+LANDING_IN = {False: 44, True: 36}   # in: the landing read (BCNYS 1010.1.5: 44 in; its exception, 36 in, for Groups R-3
+                             # and U and within individual units of Group R-2: GOD-249), by _short_landing
+SHORT_LANDING_GROUPS = frozenset({"R-3", "U"})   # the groups where 36 in is enough; R-2's units are left at 44 in
+                             # (the stair a door out is derived for serves more than one unit: never "within" one)
+
+
+def _short_landing(facts) -> bool:
+    """Whether a door's landing is read to 36 in (`landing_low_36`): only where the building's stated occupancy groups
+    (`facts["occupancy_groups"]`, design_checker.egress._route_facts) are a non-empty list and every one is R-3 or U.
+    A mixed building (R-3 with an R-2, a B or an A part), groups not stated, an empty list, or a group not a known
+    name: 44 in, the safe side, as more ground read can only refuse more doors. The building's groups are all the
+    groups any landing in it may serve, so every one R-3 or U holds for each door. BCNYS 1010.1.5 exception: "Landing
+    length in the direction of travel in Groups R-3 and U and within individual units of Group R-2 need not exceed 36
+    inches"."""
+    groups = facts.get("occupancy_groups") if isinstance(facts, dict) else None
+    return (isinstance(groups, list) and bool(groups)
+            and all(isinstance(g, str) and g in SHORT_LANDING_GROUPS for g in groups))
 
 
 def _past_the_outline(story, d, room) -> bool:
@@ -2081,7 +2101,12 @@ def _door_grounds(description) -> dict:
     And the landing (GOD-246): `landing_low`, the lowest ground over the door's width out to 44 in from its face
     (BCNYS 1010.1.5's landing length), each place raised by the 2 percent an exterior landing may fall that far out
     (1010.1.4), in Revit GroundReader.LandingLow's: a strip at grade and then a drop or a pit within it is no landing at
-    grade. Not given, or unread: None (the ground just outside alone never says the door is at grade)."""
+    grade. Not given, or unread: None (the ground just outside alone never says the door is at grade).
+
+    And out to 36 in (GOD-249): `landing_low_36`, the same reading over 1010.1.5's exception's length, used only where
+    _short_landing holds. Each landing is kept as given (a number) or None (not given, or unread); a door with neither
+    is None. One given 36 in lower than its 44 in can't be (the 36 in landing lies within the 44 in one): the door is
+    None, never at grade."""
     sills = {d["id"]: d.get("sill_elevation") for d in _listed(description, "doors")
              if isinstance(d, dict) and isinstance(d.get("id"), str)}
     out = {}
@@ -2096,26 +2121,49 @@ def _door_grounds(description) -> dict:
                    + ([between[0] if isinstance(between, list) and len(between) == 2 else between]
                       if between is not None else [])]
         landing = _inches(description, o.get("landing_low"))
+        short = _inches(description, o.get("landing_low_36"))
         out[o["id"]] = (None if o["id"] in out or not values or any(v is None for v in values)
-                        or not bottoms or any(b is None for b in bottoms) or landing is None
-                        else (values, bottoms, landing))
+                        or not bottoms or any(b is None for b in bottoms) or (landing is None and short is None)
+                        or (landing is not None and short is not None and short < landing - 1e-6)
+                        else (values, bottoms, {False: landing, True: short}))
     return out
 
 
-def _at_door_ground(at_door: dict, door_id: str, floor: float, flat: bool) -> bool:
+def _at_door_ground(at_door: dict, door_id: str, floor: float, flat: bool, short: bool = False,
+                    landing: bool = True) -> bool:
     """Whether a door's room floor is at the finished ground given just outside it (GOD-243): not below its highest
     (a door down into a well or a sunk court isn't at grade), and not more than AT_GRADE over its lowest (a step, a
     stoop, a ground falling away anywhere along the door's width). A door with none given passes only on the stated
     flat ground (`flat`: tested already, as before); one whose ground isn't read never does. The door's own bottoms
     are held to the same band as its room's floor, and both not more than AT_GRADE over its landing's lowest either
-    (GOD-246: a strip at grade and then a drop or a pit within 44 in)."""
+    (GOD-246: a strip at grade and then a drop or a pit within 44 in; 36 in where `short`, _short_landing: GOD-249).
+    `landing` False: the landing left out, only to tell a door refused by its landing alone (_landing_refused)."""
     if door_id not in at_door:
         return flat
     if at_door[door_id] is None:
         return False
-    g, bottoms, landing = at_door[door_id]
+    g, bottoms, landings = at_door[door_id]
+    # 36 in not sent (Rhino, an older add-in, or unread there): the 44 in bound, never above it (the 36 in landing lies
+    # within the 44 in one), so the safe side
+    low = (landings[True] if short and landings[True] is not None else landings[False]) if landing else math.inf
+    if low is None:                                  # the length the law asks for isn't read: never at grade
+        return False
     # not below the highest ground just outside, nor over its lowest, nor over the landing's (a strip, then a drop)
-    return all(max(g) - SAME <= z <= min(*g, landing) + AT_GRADE for z in (floor, *bottoms))
+    return all(max(g) - SAME <= z <= min(*g, low) + AT_GRADE for z in (floor, *bottoms))
+
+
+def _landing_refused(at_door: dict, door: str, name: str, floor: float, short: bool) -> str | None:
+    """Why a stair's door out isn't taken to be at grade where its landing alone refuses it (GOD-249): its floor and
+    bottoms at the ground just outside, the ground over its landing (read) more than AT_GRADE under them once an
+    exterior landing's fall is allowed; else None (refused for another reason, or not at all)."""
+    if at_door.get(door) is None:
+        return None
+    landings = at_door[door][2]
+    used = short and landings[True] is not None        # the length read, as _at_door_ground takes it
+    if (landings[used] is None or _at_door_ground(at_door, door, floor, False, short)   # unread: no fall to say
+            or not _at_door_ground(at_door, door, floor, False, short, landing=False)):
+        return None
+    return work_area.LANDING_FALLS.format(door=name, length=LANDING_IN[used])
 
 
 def _lowest_grade(ground) -> float | None:
@@ -2247,6 +2295,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     floors_of = {r["id"]: r.get("floor_elevation") for r in (listed_rooms if isinstance(listed_rooms, list) else [])
                  if isinstance(r, dict) and isinstance(r.get("id"), str)}
     at_door = _door_grounds(description)               # GOD-243: the finished ground the model gives just outside
+    short = _short_landing(facts)                      # GOD-249: 36 in where the building is R-3 or U alone
+    landing_whys = {}                                  # a stair whose door out its landing alone refused: why
     by_door = []                                       # each door (openings[].ground_outside): a stair's door out
     if story is not None and floor_at is not None and (grade is not None or at_door):   # derived from it too
         for e in stairs[lowest]:                         # (a skeptic: a podium's, a balcony's, an areaway's door, a
@@ -2263,7 +2313,13 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
             outs = [d for d in story.doors.values() if set(d.sides) == {e, OUTSIDE} and not d.exit_kind
                     and _past_the_outline(story, d, e)
                     and (sent_outside is None or d.id in sent_outside)   # (merge train 2: never onto a porch room)
-                    and _at_door_ground(at_door, d.id, at, grade is not None)]
+                    and _at_door_ground(at_door, d.id, at, grade is not None, short)]
+            if not outs:                                 # GOD-249: a door its landing alone refused, said
+                fell = [w for d in story.doors.values() if set(d.sides) == {e, OUTSIDE} and not d.exit_kind
+                        and _past_the_outline(story, d, e) and (sent_outside is None or d.id in sent_outside)
+                        for w in [_landing_refused(at_door, d.id, d.name or d.id, at, short)] if w]
+                if fell:
+                    landing_whys[e] = "; ".join(sorted(fell))
             if outs:
                 by_door.extend(d.id in at_door for d in outs)   # each door's: by its own ground or not (round 2)
                 own.add((lowest, e))
@@ -2509,7 +2565,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                   else None)
     # one sentence for every stair derived (review round 1: a stair derived on the flat ground alone was said to rest
     # on its door's ground too, where another's did)
-    door_words = (work_area.DOOR_GROUND if all(by_door) else work_area.DOOR_GROUND_WHERE) if any(by_door) else None
+    door_words = work_area.door_ground(not all(by_door), LANDING_IN[short]) if any(by_door) else None
     got.ground = (f"{flat_words}, and {door_words}" if flat_words and door_words else door_words
                   or flat_words or work_area.GROUND_STATED)
     got.readings = {(lowest, canon[lowest][e]): w for e, w in readings.items()}
@@ -2518,6 +2574,9 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     got.lowest = lowest
     got.through = {(lowest, e): discharge_level.HERE.format(stair=stories[lowest].rooms[e].name)
                    for e in set(readings) | back}
+    for e, w in landing_whys.items():                  # said where the stair stays untraced (GOD-249)
+        if (lowest, e) not in got.through:
+            got.through[(lowest, e)] = w
     return got
 
 

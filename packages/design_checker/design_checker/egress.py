@@ -813,10 +813,16 @@ def _route_facts(interior, values) -> dict:
     1028.2, model_measurement routes/discharge_level.py): its sprinkler systems as they count
     (code_scope.building_measures: an NFPA 13R one only where 903.3.1.2's limits are known to hold) and the stated
     construction (the level separated from below, the vestibule's fire partition), from the check's values and the
-    description's building block, as _law_values merges them; a fact not stated is left out (not known)."""
+    description's building block, as _law_values merges them; a fact not stated is left out (not known). And the
+    stated occupancy groups as given (GOD-249: a door's landing is read to 36 in only where every one is R-3 or U,
+    routes._short_landing), left out where not stated as a list."""
     block = interior.get("building") if isinstance(interior, dict) else None
     given = {k: v for k, v in (values or {}).items() if k in code_scope.FACTS}
-    return code_scope.building_measures({**given, **(block if isinstance(block, dict) else {})}, interior)
+    merged = {**given, **(block if isinstance(block, dict) else {})}
+    out = code_scope.building_measures(merged, interior)
+    if isinstance(merged.get("occupancy_groups"), list):
+        out["occupancy_groups"] = list(merged["occupancy_groups"])
+    return out
 
 
 def _routes_once(memo: dict | None, interior, ground, stated_stories, facts) -> dict:

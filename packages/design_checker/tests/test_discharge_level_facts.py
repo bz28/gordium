@@ -23,6 +23,13 @@ def test_the_routes_get_the_sprinklers_as_they_count_and_the_stated_construction
     assert r13.get("sprinklered_903_3_1_2") is not True                         # its limits not stated: not counted
     assert egress._route_facts(None, {"discharge_vestibule_fire_partition": True}) == {
         "discharge_vestibule_fire_partition": True}                             # a fact sent in the check's values
+    # GOD-249: the stated groups as given, every one, for the landing's length (routes._short_landing)
+    assert got["occupancy_groups"] == ["R-2"]
+    mixed = egress._route_facts({"building": {"occupancy_groups": ["R-3", "B"]}}, {})
+    assert mixed["occupancy_groups"] == ["R-3", "B"] and mixed["occupancy_group"] == "mixed"
+    assert egress._route_facts({"building": {"occupancy_groups": ["R-3"]}}, {"occupancy_groups": ["R-3", "U"]})[
+        "occupancy_groups"] == ["R-3"]                                          # the description's block, as merged
+    assert "occupancy_groups" not in egress._route_facts({"building": {"occupancy_groups": "R-3"}}, {})   # not a list
 
 
 def test_a_row_passing_on_a_stair_through_the_level_says_the_reading_1031_2_too():

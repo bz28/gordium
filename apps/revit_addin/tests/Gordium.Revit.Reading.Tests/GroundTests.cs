@@ -400,6 +400,53 @@ public sealed class GroundTests
 
     private static double? LandingLow(InteriorReadResult read) => Opening(read, "d1")["landing_low"]?.GetValue<double>();
 
+    private static double? LandingLow36(InteriorReadResult read) => Opening(read, "d1")["landing_low_36"]?.GetValue<double>();
+
+    /// <summary>GOD-249: the landing read out to 36 in too (BCNYS 1010.1.5's exception for Groups R-3 and U), on its own:
+    /// a drop 3.3 ft out (between 36 and 44 in) is in the 44 in landing's lowest, not the 36 in one's; flat ground gives
+    /// both the same; and a lawn at RCNYS R401.3's 5 percent is under either by more than 1/2 in (1.28 in at 44 in, 1.05
+    /// in at 36 in), so neither landing is at grade. Both are in the evidence.</summary>
+    [Fact]
+    public void A_doors_landing_is_read_out_to_36_in_beside_44_in()
+    {
+        var flat = DoorOn((_, _) => 0);
+        Assert.Equal(LandingLow(flat)!.Value, LandingLow36(flat)!.Value, 9);
+        Assert.Null(Opening(flat, "w1")["landing_low_36"]);
+        var drop = DoorOn((_, y) => y <= 28.8 ? 0 : -0.5, ys: [28.8, 28.85]);
+        Assert.Equal(GroundReader.Adjoin * GroundReader.LandingSlope, LandingLow36(drop)!.Value, 9);
+        Assert.Equal(-0.5 + 3.35 * GroundReader.LandingSlope, LandingLow(drop)!.Value, 9);
+        Assert.Equal(LandingLow36(drop)!.Value,
+                     drop.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low_36"]!.GetValue<double>(), 9);
+        var lawn = DoorOn((_, y) => -(y - 25.5) * 0.05, ys: [25.5]);
+        Assert.Equal(-(0.05 - 1.0 / 48) * 44 / 12, LandingLow(lawn)!.Value, 9);
+        Assert.Equal(-(0.05 - 1.0 / 48) * 36 / 12, LandingLow36(lawn)!.Value, 9);
+        Assert.True(LandingLow36(lawn)!.Value * 12 < -0.5);
+    }
+
+    /// <summary>GOD-249: a hole only between 36 and 44 in out leaves the 44 in landing unread and the 36 in one read;
+    /// one within 36 in leaves both unread (never a landing read over ground not there).</summary>
+    [Fact]
+    public void A_hole_in_the_ground_leaves_only_the_landings_it_is_in_unread()
+    {
+        var far = DoorOn((x, y) => x is >= 7.4 and <= 7.9 && y is >= 28.7 and <= 28.9 ? double.NaN : 0,
+                         xs: [7.4, 7.9], ys: [28.7, 28.9]);
+        var near = DoorOn((x, y) => x is >= 7.4 and <= 7.9 && y is >= 27 and <= 27.2 ? double.NaN : 0,
+                          xs: [7.4, 7.9], ys: [27, 27.2]);
+        Assert.Null(LandingLow(far));
+        Assert.NotNull(LandingLow36(far));
+        Assert.Null(LandingLow(near));
+        Assert.Null(LandingLow36(near));
+    }
+
+    /// <summary>GOD-249: the reasons say the length read.</summary>
+    [Fact]
+    public void A_landings_reason_says_its_length()
+    {
+        var src = File.ReadAllText(FakeHouse.Source("GroundReader.cs"));
+        Assert.Contains("var there = I($\"over its landing (within {length * 12:0} in of its face)\");", src, StringComparison.Ordinal);
+        Assert.Contains("public const double LandingR3 = 36.0 / 12;", src, StringComparison.Ordinal);
+    }
+
     /// <summary>Flat ground at 0: the landing's lowest is 0, raised by the 2 percent fall allowed 1 in out (its nearest
     /// place); a window gets none (a landing is a door's).</summary>
     [Fact]

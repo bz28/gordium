@@ -1,0 +1,126 @@
+"""GOD-249: a stair's door out derived at grade with its landing read to 36 in, not 44 in, only where every stated
+occupancy group of the building is R-3 or U (BCNYS 1010.1.5's exception: "Landing length in the direction of travel
+in Groups R-3 and U and within individual units of Group R-2 need not exceed 36 inches"). Anything else, a mixed
+building, a group missing, a list empty or not a list, a name not known, reads the 44 in landing (the safe side: a
+longer landing only refuses more doors). And a door its landing alone refuses says why, with the length read."""
+
+import itertools
+
+import pytest
+
+from model_measurement.routes import _discharging, _short_landing, work_area
+from model_measurement.routes.floor import read
+
+from test_routes_door_ground import EAST, WEST, _four_unit
+
+
+def _door(l44, l36, facts):
+    """The four-unit eval's two stair doors out, the ground at their floors, landings as given (None: not sent)."""
+    d = _four_unit([0, 0, 0])
+    for o in d["openings"]:
+        o.pop("landing_low")
+        if l44 is not None:
+            o["landing_low"] = l44
+        if l36 is not None:
+            o["landing_low_36"] = l36
+    return _discharging(read(d).stories, d, None, None, facts)
+
+
+# a drop between 36 and 44 in out: the 36 in landing at grade, the 44 in one 6 in down
+SHORT_ONLY = (-0.5, 0.0)
+
+
+@pytest.mark.parametrize("groups, short", [
+    (["R-3"], True),
+    (["U"], True),
+    (["R-3", "U"], True),
+    (["R-3", "R-3"], True),
+    (["R-3", "R-2"], False),        # mixed: an R-2 part (its landings outside a unit are 44 in)
+    (["R-3", "B"], False),          # mixed: a business part
+    (["R-3", "A-3"], False),
+    (["R-2"], False),               # R-2 alone: "within individual units" only, never the building's stair door
+    (["B"], False),
+    ([], False),                    # stated empty: no group known
+    (None, False),                  # not stated
+    ("R-3", False),                 # not a list
+    (["r-3"], False),               # a name not known as written
+    (["R-3", None], False),
+    (["R-3", 3], False),
+])
+def test_36_in_only_where_every_group_is_r3_or_u(groups, short):
+    facts = {} if groups is None else {"occupancy_groups": groups}
+    assert _short_landing(facts) is short
+    got = _door(*SHORT_ONLY, facts)
+    assert (WEST in got and EAST in got) is short
+
+
+def test_without_facts_44_in():
+    assert _short_landing(None) is False and _short_landing({"occupancy_group": "R-3"}) is False   # never the tag
+    assert WEST not in _door(*SHORT_ONLY, None)
+
+
+def test_a_mixed_building_tagged_by_its_one_group_measure_is_still_mixed():
+    # code_scope.building_measures gives occupancy_group "mixed" for R-3 with U; the groups decide, not the tag
+    assert _short_landing({"occupancy_group": "mixed", "occupancy_groups": ["R-3", "U"]}) is True
+    assert _short_landing({"occupancy_group": "R-3", "occupancy_groups": ["R-3", "B"]}) is False
+
+
+@pytest.mark.parametrize("l44, l36, short, derived, why", [
+    (0.0, None, True, True, "36 in not sent (an older add-in, Rhino): the 44 in landing, at grade"),
+    (-0.5, None, True, False, "36 in not sent: the 44 in landing's drop refuses it"),
+    (None, 0.0, False, False, "a mixed building with only the 36 in landing read: never at grade"),
+    (None, 0.0, True, True, "R-3 with the 44 in landing unread past 36 in (a hole there): the 36 in one decides"),
+    (None, None, True, False, "neither read"),
+    (0.0, -0.5, True, False, "a 36 in landing lower than the 44 in one can't be: refused"),
+    (0.0, -0.5, False, False, "the same, in a mixed building"),
+    (-0.06, -0.06, True, False, "both 0.72 in down"),
+    (-1.28 / 12, -1.05 / 12, True, False, "a lawn at RCNYS R401.3's 5 percent: under either by more than 1/2 in"),
+])
+def test_which_landing_decides(l44, l36, short, derived, why):
+    facts = {"occupancy_groups": ["R-3"] if short else ["R-3", "R-2"]}
+    got = _door(l44, l36, facts)
+    assert (WEST in got and EAST in got) is derived, why
+
+
+def test_never_derived_where_44_in_refuses_and_the_building_is_not_all_r3_or_u():
+    """Brute force: every pair of landings (read or not, within a range of drops) and every set of groups: the door
+    is derived only where the landing the law asks for (36 in for all R-3/U, else 44 in) is read and within 1/2 in,
+    and never where the 44 in one is read and refuses outside all-R-3/U."""
+    values = [None, 0.0, -0.04, -0.045, -0.2, -1.0]
+    sets = [["R-3"], ["U"], ["R-3", "U"], ["R-3", "R-2"], ["R-2"], ["B", "U"], [], None]
+    for l44, l36, groups in itertools.product(values, values, sets):
+        facts = {} if groups is None else {"occupancy_groups": groups}
+        short = groups is not None and bool(groups) and set(groups) <= {"R-3", "U"}
+        got = _door(l44, l36, facts)
+        derived = WEST in got and EAST in got
+        consistent = l44 is None or l36 is None or l36 >= l44 - 1e-6
+        asks = l36 if short and l36 is not None else l44
+        want = consistent and asks is not None and asks * 12 >= -0.5 - 1e-9
+        assert derived is want, (l44, l36, groups)
+        if not short and l44 is not None and l44 * 12 < -0.5 - 1e-9:
+            assert not derived
+
+
+def test_a_door_its_landing_refuses_says_why_and_the_length():
+    d = _four_unit([0, 0, 0])
+    for o in d["openings"]:
+        o["landing_low"] = -1.28 / 12
+        o["landing_low_36"] = -1.05 / 12
+    got = _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["R-3"]})
+    said = list(got.through.values())
+    assert any("36 in landing" in w and "R401.3's 5 percent" in w and "Draw the landing" in w for w in said), said
+    mixed = _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["R-3", "B"]})
+    assert any("44 in landing" in w for w in mixed.through.values())
+    at_grade = _four_unit([0, 0, 0])
+    ok = _discharging(read(at_grade).stories, at_grade, None, None, {"occupancy_groups": ["R-3"]})
+    assert not any("landing" in w for w in ok.through.values())
+
+
+def test_the_ground_words_say_the_length_read():
+    assert work_area.door_ground(False) == work_area.DOOR_GROUND and "44 in landing" in work_area.DOOR_GROUND
+    assert "36 in landing" in work_area.door_ground(True, 36)
+    d = _four_unit([0, 0, 0])
+    for o in d["openings"]:
+        o["landing_low_36"] = 0
+    assert "36 in landing" in _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["U"]}).ground
+    assert "44 in landing" in _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["U", "B"]}).ground
