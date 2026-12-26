@@ -76,8 +76,20 @@ def books(laws: list[dict], place_folder, documents: dict | None) -> dict:
     if place_folder is not None:
         out["zoning"] = _folder_books(Path(place_folder), "zoning", documents or {})
     for law in laws:
-        out[law["key"]] = _folder_books(Path(law["folder"]), law["key"], law.get("documents") or {})
+        out[law["key"]] = _folder_books(Path(law["folder"]), law["key"], law.get("documents") or _titles(law["folder"]))
     return out
+
+
+def _titles(folder) -> dict:
+    """{file: {"title": its title}} from a law folder's sources.yaml, for a law whose certificate gave no documents (its
+    rules didn't run: being re-validated, refused): its book still has its own name, never its file's (GOD-213:
+    "gov.ny.building.2025.pdf: not checked"). The title alone: nothing else of a law not checked is taken from it.
+    {} where it can't be read."""
+    try:
+        return {d["file"]: {"title": d["title"]} for d in load(Path(folder) / "1_source_documents/sources.yaml")["documents"]
+                if isinstance(d, dict) and isinstance(d.get("file"), str) and isinstance(d.get("title"), str)}
+    except Exception:
+        return {}
 
 
 def _book_for(books: dict, item: dict, file: str | None) -> dict | None:

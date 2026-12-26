@@ -191,6 +191,11 @@ public sealed record RuleWork(IReadOnlySet<string> Fails, int FailPlaces, IReadO
     /// in review), said apart ("1 law didn't run"), never counted as a rule to check by hand.</summary>
     public IReadOnlySet<string> LawsDown { get; init; } = new HashSet<string>();
 
+    /// <summary>Why each of <see cref="LawsDown"/> didn't run, in a few words, by its line's rule key, as the coverage
+    /// line says it (<see cref="CodeBookRun.DownOf"/>: its <c>waiting</c> or <c>down</c> words, "its rules are being
+    /// re-validated, run the check again in a few minutes"): a filter's line for its book says it (GOD-213).</summary>
+    public IReadOnlyDictionary<string, string> LawsDownWhy { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The not-checked lines that are whole code books Gordium doesn't check here (the worker's
     /// <c>code_not_checked</c>: "Local zoning: not checked" where Gordium has no zoning rulebook, a book left out in
     /// Setup), by their names in the answer's order: the verdict's line names them (client-model eval of 2026-12-08: it
@@ -609,6 +614,9 @@ public static class ResultViews
                             notChecked, settled)
         {
             LawsDown = down, Told = told, NotCheckedBooks = books, Passes = Worst(Verdict.Complies),
+            LawsDownWhy = rows.Where(r => down.Contains(r.Row.RuleKey) && CheckFirst.LawDown(r.Item))
+                              .GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal)
+                              .ToDictionary(g => g.Key, g => CodeBookRun.DownWords(g.First().Item), StringComparer.Ordinal),
             ByHandPlaces = rows.Where(r => byHand.Contains(r.Row.RuleKey)
                                            && r.Row.Verdict is not (Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable))
                                .GroupBy(r => r.Row.RuleKey, StringComparer.Ordinal)
