@@ -215,7 +215,8 @@ Every reason the code gives today comes from the table:
   apart in plan (no wall longer than 1 ft, a round or finely faceted outline): set the grade as flat ground
   instead". A curved wall drawn in pieces each 1 ft or shorter beside longer walls (no wall, so no ground asked for
   along it, GOD-268): "a stretch of the building's walls about <length> ft long, <where>, is drawn in sides each 1 ft
-  or shorter (a curved wall drawn in pieces): the ground along it isn't read, so the grade plane isn't measured".
+  or shorter (a curved wall drawn in pieces): the ground along it isn't read, so the grade plane isn't measured;
+  where the ground is level, set the grade as flat ground instead".
   Measured from existing ground instead of finished: "measured from existing
   grade; the code's grade plane is finished ground level (§325-3): tick "No regrading near the house", or set the
   finished ground" (height and stories; each tick, question or mark named whole, in quotes, as the host shows it).

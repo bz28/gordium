@@ -2575,12 +2575,28 @@ SHORT = "is drawn in sides each 1 ft or shorter (a curved wall drawn in pieces)"
 def test_a_curved_wall_in_short_pieces_holds_the_grade_plane(start):
     """GOD-268: the bay's 64 sides of 0.39 ft are no walls (each 1 ft or shorter), so the grade plane asked for no
     ground along it: with spot grades at the straight walls only, height measured 34.0 (a false pass, were the ground
-    by the bay 10 ft lower). Held now, naming it, wherever the outline's ring begins (a run over the ring's start is
-    found whole); height and stories both."""
+    by the bay 10 ft lower). Held now, naming it, however the solid's faces are listed; height and stories both."""
     m = measure(site(RECT, _bay(64, start=start)), {**SPOTS, "grade_points": AT_WALLS})
     for key in ("building_height", "stories"):
         assert m[key]["value"] is None and SHORT in m[key]["reason"], (key, m[key])
     assert "about 25 ft long, on the building's east side" in m["building_height"]["reason"]
+
+
+def test_a_run_over_the_rings_start_is_found_whole_and_each_pieces_middle_is_read():
+    """Round 1: the outline's union restarts every ring at one corner, so the guard is called directly here. A ring
+    begun inside the bay finds the bay as one 25 ft stretch, never two pieces; and a 1 ft piece whose ends lie 2 ft
+    from the walls while its middle lies 2.06 ft from them is held (each piece's middle is read, not its ends alone)."""
+    from model_measurement.places.ithaca_city.measure import _short_stretches
+    arc = [(35 + 8 * math.sin(math.pi * i / 64), 45 - 8 * math.cos(math.pi * i / 64)) for i in range(65)]
+    ring = [(10, 25), (35, 25)] + arc + [(35, 65), (10, 65)]
+    walls = [LineString([a, b]) for a, b in ([(10, 25), (35, 25)], [(35, 53), (35, 65)], [(35, 65), (10, 65)],
+                                             [(10, 65), (10, 25)])]
+    for start in (0, 20, 40):
+        said = _short_stretches(Polygon(ring[start:] + ring[:start]), walls)
+        assert "about 25 ft long, on the building's east side, is drawn" in said, (start, said)
+    gap = Polygon([(0, 2), (1, 2), (1, 10), (0, 10)])
+    beside = [LineString([(0, 0), (0, -10)]), LineString([(1, 0), (1, -10)]), LineString([(-1, 10.5), (2, 10.5)])]
+    assert "about 1 ft long" in _short_stretches(gap, beside)
 
 
 def test_a_curve_in_sides_over_1_ft_is_walls_as_before():

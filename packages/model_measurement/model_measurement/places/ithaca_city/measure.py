@@ -1912,9 +1912,11 @@ def _short_stretches(outline, walls: list) -> str | None:
     facets) is all such sides, so the ground along it was never asked for, and lower ground there never lowered the
     grade plane: a latent false pass. Each run of consecutive sides each 1 ft or shorter, on any ring of any part of
     the outline (its courtyards too; a ring with no longer side is one run), is held where some point of it lies more
-    than SPOT_REACH from every wall: ground there that no wall's spot grades stand for. A courtyard's run is also
-    measured from that courtyard's own sides over 1 ft (a jog in a courtyard's wall is beside that wall), and a ring
-    with no longer side is held only where it spans more than 1 ft (never a hairline gap left between two solids).
+    than SPOT_REACH from every wall: ground there that no wall's spot grades stand for. A courtyard's run is held on
+    the same terms as its straight sides: a curve far from them is held, a jog beside one of them isn't (the courtyard's
+    walls themselves are read for no ground today, curved or straight: whether a courtyard is a "side of the building"
+    is GOD-253's open question). A ring with no longer side is held only where it spans more than 1 ft (never a
+    hairline gap left between two solids).
     Held at review, naming the longest. A run is found whole wherever the ring happens to start. Short pieces of one straight wall in line were
     joined already (`outline` is simplified). Nothing is measured: the stretch's ground waits for GOD-253."""
     read = MultiLineString([list(w.coords) for w in walls]) if walls else None
