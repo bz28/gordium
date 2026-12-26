@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from model_measurement.routes import _discharging, _say_landings, _short_landing, work_area
+from model_measurement.routes import _discharging, _say_landings, _short_landing, measure, work_area
 from model_measurement.routes.floor import read
 
 sys.path.insert(0, str(Path(__file__).parent))   # the four-unit helpers (skeptic A: --import-mode=importlib alone)
@@ -160,3 +160,50 @@ def test_a_landing_reason_never_replaces_a_stairs_1028_2_words():
     through = {("L1", "s"): "S discharges through this level (1028.2)"}
     _say_landings(through, {"s": "its landing", "t": "its landing"}, "L1")
     assert through == {("L1", "s"): "S discharges through this level (1028.2)", ("L1", "t"): "its landing"}
+
+
+def _stoop(groups, **building):
+    """The four-unit house, each stair door on a 36 in stoop at grade with the ground 6 in down past it."""
+    d = _four_unit([0, 0, 0])
+    for o in d["openings"]:
+        o["landing_low"], o["landing_low_36"] = -0.5, 0.0
+    return d, {"occupancy_groups": groups, **building}
+
+
+def test_r3_stated_but_the_model_shows_3_or_more_units_reads_44_in():
+    """The coordinator (skeptic A's observation): a building with more than two dwelling units is Group R-2 (BCNYS
+    310.3, 310.4), whatever is stated; the model's count, where it shows 3 or more, reads 44 in, and says why."""
+    from model_measurement.routes import _units_shown, _stair_points
+    d, facts = _stoop(["R-3"])
+    floor = read(d)
+    assert _units_shown(floor.stories, {r["id"]: r for r in d["rooms"]}, _stair_points(d, None, None), d) == 0
+    assert WEST in _discharging(floor.stories, d, None, None, facts)   # not counted (its stairs not all ticked): kept
+    for r in d["rooms"]:                                          # the architect's unit marks: 2 a story, 4 in all
+        if r["name"].startswith("Apartment"):
+            r["unit"] = r["name"]
+    floor = read(d)
+    items = {r["id"]: r for r in d["rooms"]}
+    shown = _units_shown(floor.stories, items, _stair_points(d, None, None), d)
+    assert shown >= 3, shown                                      # the four-unit eval shows its units
+    assert WEST in _discharging(floor.stories, d, None, None, facts, units_shown=2)   # at most 2: R-3 stands
+    got = _discharging(floor.stories, d, None, None, facts, units_shown=shown)
+    assert WEST not in got and EAST not in got
+    said = " ".join(got.through.values())
+    assert work_area.LONG_UNITS.format(n=shown) in said and "44 in landing" in said, said
+    out = measure(d, facts=facts)                                 # end to end: measure counts them itself
+    words = repr(out)
+    assert "36 in landing" not in words and work_area.LONG_UNITS.format(n=shown) in words
+
+
+def test_accessory_occupancies_stated_read_44_in():
+    """The coordinator: an accessory occupancy is classified by its own group (BCNYS 508.2.1), which the list may not
+    name; stated yes, 44 in, said why; stated no or not stated, the list decides."""
+    d, facts = _stoop(["R-3"], accessory_occupancies=True)
+    floor = read(d)
+    got = _discharging(floor.stories, d, None, None, facts)
+    assert WEST not in got
+    assert any(work_area.LONG_ACCESSORY in w for w in got.through.values())
+    for no in ({"accessory_occupancies": False}, {}):
+        d, facts = _stoop(["R-3"], **no)
+        assert WEST in _discharging(read(d).stories, d, None, None, facts)
+    assert _short_landing({"occupancy_groups": ["U"], "accessory_occupancies": True}) is False

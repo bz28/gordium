@@ -439,6 +439,16 @@ public sealed class GroundTests
         Assert.NotNull(LandingLow36(far));
         Assert.Null(LandingLow(near));
         Assert.Null(LandingLow36(near));
+        // review round 2: a gap 33 to 34.2 in out, on a row only the 36 in grid has (34.06 in): the 36 in landing is
+        // unread, so the 44 in one is too (never its number with the gap thrown away)
+        var own36 = Hole(25.5 + 33.0 / 12, 25.5 + 34.2 / 12);
+        Assert.Null(LandingLow36(own36));
+        Assert.Null(LandingLow(own36));
+        Assert.StartsWith("no finished ground is drawn over its landing",
+                          own36.Evidence[FakeHouse.Uid("d1")]!["ground"]!["landing_low"]!.GetValue<string>());
+        // and 34.15 to 34.3 in out, on a row only the 44 in grid has (34.23 in): the 36 in landing sees it too
+        var own44 = Hole(25.5 + 34.15 / 12, 25.5 + 34.3 / 12);
+        Assert.Null(LandingLow36(own44));
     }
 
     /// <summary>GOD-249: the reasons say the length read.</summary>

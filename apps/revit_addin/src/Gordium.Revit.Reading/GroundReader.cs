@@ -353,6 +353,14 @@ public static class GroundReader
             }
             landing = Read(Landing, "landing_low");
             landing36 = Read(LandingR3, "landing_low_36");
+            // the 36 in landing lies within the 44 in one: what leaves it unread (a hole, two grounds, a rise, seen on
+            // its own rows) leaves the 44 in one unread too (review round 2: else the checker, given no 36 in reading,
+            // took the 44 in one's number, the hole thrown away)
+            if (landing36 is null && landing is not null)
+            {
+                landing = null;
+                evidence["ground"]!["landing_low"] = evidence["ground"]!["landing_low_36"]!.DeepClone();
+            }
         }
         var sent = new List<double>(faces);
         if (along.High > faces.Max() + 1e-9)
