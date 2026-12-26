@@ -1428,6 +1428,11 @@ def _ground_against(solids: list[dict], grade, off_check: bool = True, points=No
     return None
 
 
+# A candidate's grade-plane stops that come from the outline's shape, which no more spot grades can settle: said as
+# they are, never replaced by grade_with_others' "place spot grades around every solid" (GOD-268 round 4).
+SHAPE_HOLDS = ("grade_walls_short_sides",)
+
+
 def _candidate_grades(assemblies, buildings: list[dict], facts: dict, grade, why_grade) -> list[dict]:
     """Each candidate with its own grade plane added (grade, why), one per assembly (§325-3: "the average of
     finished ground level on each side of the building"). With one ground level given, or flat ground, it is the
@@ -1444,7 +1449,9 @@ def _candidate_grades(assemblies, buildings: list[dict], facts: dict, grade, why
         else:
             rest = [b for b in buildings if not any(b is m for m in members)]
             g, why = _grade_from_points(members, facts["grade_points"], rest)
-            why = stop("grade_with_others") if why else None
+            if why and not any(code in SHAPE_HOLDS for code, _, _ in parts_of(why)):
+                why = stop("grade_with_others")     # (the outline's own shape: said as it is, never "place spots")
+            why = why or None
         spots = facts.get("grade_points")
         out.append(dict(c, grade=g, why=why or (_meets_ground(members, spots, buildings) if spots else None) or
                         (_ground_against(members, g, off_check=not spots, points=spots, pool=buildings,
@@ -1915,7 +1922,7 @@ def _short_stretches(outline, walls: list) -> str | None:
     than SPOT_REACH from every wall: ground there that no wall's spot grades stand for. A courtyard's run is held on
     the same terms as its straight sides: a curve far from them is held, a jog beside one of them isn't (the courtyard's
     walls themselves are read for no ground today, curved or straight: whether a courtyard is a "side of the building"
-    is GOD-253's open question). A ring with no longer side is held only where it spans more than 1 ft (never a
+    is an open question, GOD-269). A ring with no longer side is held only where it spans more than 1 ft (never a
     hairline gap left between two solids).
     Held at review, naming the longest. A run is found whole wherever the ring happens to start. Short pieces of one straight wall in line were
     joined already (`outline` is simplified). Nothing is measured: the stretch's ground waits for GOD-253."""

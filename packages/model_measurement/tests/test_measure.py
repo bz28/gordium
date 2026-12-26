@@ -2582,6 +2582,18 @@ def test_a_curved_wall_in_short_pieces_holds_the_grade_plane(start):
     assert "about 25 ft long, on the building's east side" in m["building_height"]["reason"]
 
 
+def test_a_curved_wall_on_a_building_of_several_solids_is_said_as_it_is():
+    """Round 4 (the courtyard PR's skeptic): the curved bay drawn as its own solid against the house's east wall. The
+    house alone measures; the house with its bay (the candidate building) held, but its reason was "place spot
+    grades around every solid", which no spot can settle. The curved wall is said instead; still held."""
+    arc = [(35 + 8 * math.sin(math.pi * i / 64), 45 - 8 * math.cos(math.pi * i / 64)) for i in range(65)]
+    bay = prism(arc, 0, 34, id="bay")
+    m = measure(site(RECT, box(10, 25, 35, 65, 0, 34), bay), {**SPOTS, "grade_points": AT_WALLS})
+    for key in ("building_height", "stories"):
+        assert m[key]["value"] is None and SHORT in m[key]["reason"], (key, m[key])
+        assert "place spot grades around every solid" not in m[key]["reason"], (key, m[key])
+
+
 def test_a_run_over_the_rings_start_is_found_whole_and_each_pieces_middle_is_read():
     """Round 1: the outline's union restarts every ring at one corner, so the guard is called directly here. A ring
     begun inside the bay finds the bay as one 25 ft stretch, never two pieces; and a 1 ft piece whose ends lie 2 ft
