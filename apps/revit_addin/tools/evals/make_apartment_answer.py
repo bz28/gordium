@@ -123,14 +123,16 @@ def _spots(source: str):
         plan = unary_union([g.buffer(0.01) for g in flat if g.is_valid and g.area > 0]).buffer(-0.01)
         if plan.is_empty:
             raise CheckerFailed("the request has no level faces to outline the building by in plan")
-        ring = max(getattr(plan, "geoms", [plan]), key=lambda g: g.area).exterior
+        from shapely.geometry.polygon import orient
+        # counter-clockwise, so each wall's first normal points out of the building (round 4: a wing thinner than 1 ft)
+        ring = orient(max(getattr(plan, "geoms", [plan]), key=lambda g: g.area), 1.0).exterior
         spots = []
         for a, c in zip(ring.coords, ring.coords[1:]):
             wall = LineString([a, c])
             if wall.length <= 1:
                 continue
             mid = wall.interpolate(0.5, normalized=True)
-            dx, dy = (c[1] - a[1]) / wall.length, -(c[0] - a[0]) / wall.length       # either side's normal
+            dx, dy = (c[1] - a[1]) / wall.length, -(c[0] - a[0]) / wall.length       # outward (the ring's turn)
             # the side outside the building, nearer in where a notch narrower than 2 ft leaves no room 1 ft out
             out = next((q for d in (1.0, 0.5, 0.25, 0.1) for q in (Point(mid.x + d * dx, mid.y + d * dy),
                                                                     Point(mid.x - d * dx, mid.y - d * dy))

@@ -360,5 +360,29 @@ def test_the_renders_spot_grades_stand_beside_every_wall_and_the_grade_plane_rea
 def test_the_renders_spot_grades_refuse_a_building_with_no_level_face():
     """Round 3: a footprint with no level face gave no spot and no error, the answer then "Grade: not set"."""
     request = {"site": {"buildings": [{"id": "b", "faces": [{"points": [[0, 0, 0], [10, 0, 5], [10, 10, 5]]}]}]}}
-    with pytest.raises(tool.CheckerFailed):
+    with pytest.raises(tool.CheckerFailed, match="no level faces"):
         tool._spots("spot")(request)
+
+
+def _plan_request(*boxes):
+    return {"site": {"buildings": [{"id": f"b{n}", "faces": _box_faces(*b)} for n, b in enumerate(boxes)]}, "facts": {}}
+
+
+def test_the_renders_spot_grades_refuse_an_outline_with_no_wall_to_stand_beside():
+    """Round 4: each refusal its own (a box 0.9 ft across has no wall longer than 1 ft; a notch 0.08 ft wide leaves no
+    ground beside its walls), never a crash."""
+    with pytest.raises(tool.CheckerFailed, match="no wall longer than 1 ft"):
+        tool._spots("spot")(_plan_request((0, 0, 0.9, 0.9)))
+    with pytest.raises(tool.CheckerFailed, match="no ground beside the wall"):
+        tool._spots("spot")(_plan_request((0, 0, 30, 10), (0, 10, 14.96, 30), (15.04, 10, 30, 30)))
+
+
+def test_the_renders_spot_grades_stand_on_the_outer_side_of_a_thin_wing():
+    """Round 4: across a wing thinner than 1 ft, a wall's inward point lies beyond the wing's far face, outside the
+    building, so only the ring's turn (oriented counter-clockwise) says which side is out: each spot stands on its own
+    wall's outer side. (Shapely's union already gives this ring counter-clockwise; orient keeps it so.)"""
+    from shapely.geometry import LineString, Point
+    spots = tool._spots("spot")(_plan_request((0, 0, 20, 10), (0, 10, 0.8, 30)))["site"]["grade"]["points"]
+    # the wing's two long walls, x = 0 and x = 0.8, from y = 10 to 30: one spot each, each on its own side
+    beside = sorted(q[0] for q in spots if 12 < q[1] < 30 and q[0] < 3)
+    assert len(beside) == 2 and beside[0] < 0 and beside[1] > 0.8, spots
