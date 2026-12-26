@@ -63,7 +63,12 @@ UNIT_WORDS = {"ft": "ft", "in": "in", "sf": "sq ft"}
 # a ratio of two lengths the measuring gives beside the ratio (`more`): the measure, its numerator and denominator
 # keys, and how the row says them. Only where the ratio is exactly their quotient (checked) is a length worked out.
 RATIO_LENGTHS = {"exit_remoteness_ratio": ("nearest_edges", "diagonal", "exits {measured} apart",
-                                           "of the {of} diagonal")}
+                                           "of the {of} diagonal"),
+                 "space_exit_remoteness_ratio": ("apart", "diagonal", "doorways {measured} apart",   # a room's own
+                                                 # (GOD-136): the room's outline grown all round by the
+                                                 # thickest door wall on its story, never its own walls' faces
+                                                 "of the room's {of} diagonal, grown by the thickest wall read on "
+                                                 "its story (Gordium's reading)")}
 FLAG_WORDS = "a flag rule: a person decides, even once it is measured"
 REVIEW_WHEN_WORDS = "the law asks a person to decide here (its review condition holds)"
 NO_ROUTE = ("no_route", "no_route_host_blocked", "no_route_via_host", "no_exit_access")
@@ -1425,10 +1430,24 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     elif not flag and readings and parts.is_reading_words(row.get("reason")) and not always:
         # (a review holding at every setting under every reading: no answer to the question changes the row, so the
         # review is said, not the question: review round 3)
-        tags = sorted({t for m in missing if isinstance(readings.get(m), list) for r in readings[m]
+        # the questions the row's own measures' readings name (GOD-140: every measure its formula reads, not only
+        # those still waiting, which left a reading's card keyed "question:" with no question, so different
+        # questions shared one card)
+        try:
+            read = set(parts.formula_names(rule)) | set(missing)
+        except Exception:                        # noqa: BLE001 (a formula that can't be read: the waiting ones)
+            read = set(missing)
+        tags = sorted({t for m in read if isinstance(readings.get(m), list) for r in readings[m]
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
-        add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
-             "questions": tags})
+        if any(m not in readings for m in missing):
+            # the row waits on a measure (its own card, above): a reading that is no question for the architects
+            # (READING_QUESTIONS `asks: False`, its two ends said in the row's words) gives no card beside it (a
+            # story's 508.2.3 row waiting on its accessory area, its net area's bounds: #596's review round 1, kept
+            # beside GOD-140's every-measure tags in chain D)
+            tags = [t for t in tags if parts.READING_QUESTIONS.get(t, {}).get("asks", True)]
+        if tags:      # no question among its readings: nothing to decide
+            add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
+                 "questions": tags})
     elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always and \
             not (always and parts.is_reading_words(row["reason"])):
         # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)

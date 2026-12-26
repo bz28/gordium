@@ -97,12 +97,15 @@ def test_how_far_words(status, margins, maximum, want):
 
 def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(maine):
     """day_care(branch=26): the branch's dead end is 26 + 11 - 11 = 30 ft... measured by the route code; NFPA 101
-    16.2.5.2 allows 20 ft unsprinklered: 10 ft over. Its common path complies with room the worker's figures give."""
+    16.2.5.2 allows 20 ft unsprinklered: 10 ft over. Its common path complies, proved at every value up to the story's
+    travel distance (GOD-152: the sampled common path reaches the rules only as at most that), so no "to spare" is
+    given: the figure the rule read is a ceiling, not a measure."""
     items = _items(maine, day_care(branch=26))
     dead, = _of(items, "general.nfpa_16_2_5_2_dead_end")
     assert dead["status"] == present.FAILS and dead["how_far"] == "10 ft over"
     common, = _of(items, "general.nfpa_16_2_5_3_2_common_path_not_sprinklered")
-    assert common["status"] == present.COMPLIES and common["how_far"].endswith(" ft to spare")
+    assert common["status"] == present.COMPLIES and "at any value up to the most it can be" in common["reason"]
+    assert "travel distance" in common["reason"]
 
 
 P, F, R = present.COMPLIES, present.FAILS, present.REVIEW
@@ -282,10 +285,11 @@ def test_a_pass_whose_margin_reads_short_says_nothing():
 
 
 def test_a_door_that_complies_carries_its_measured_figure(maine):
-    """day_care(branch=26): its common path complies with room; its item carries the figure measured against the
-    limit, the numbers its how-far was worked from (the margin is limit minus measured, the room its how-far says)."""
+    """day_care(branch=26): its travel from any point to an exit complies with room; its item carries the figure
+    measured against the limit, the numbers its how-far was worked from (the margin is limit minus measured, the room
+    its how-far says). (Its common path was the example until GOD-152: the rules now read it as a ceiling, no figure.)"""
     items = _items(maine, day_care(branch=26))
-    common, = _of(items, "general.nfpa_16_2_5_3_2_common_path_not_sprinklered")
+    common, = _of(items, "general.nfpa_16_2_6_2_point_in_room_to_exit")
     f = common["figure"]
     assert common["status"] == present.COMPLIES and f["sign"] == "≤" and f["unit"] == "ft"
     assert f["words"].endswith(" ft allowed") and " ft measured · ≤ " in f["words"]
@@ -1137,6 +1141,70 @@ def test_about_follows_the_worst_reading_as_the_figure_does():
     assert panel_data.figure(values, limits, ast.LtE, "in", present.COMPLIES)["words"].startswith("worst about")
 
 
+def test_a_researched_readings_card_asks_to_confirm_it_and_an_unstated_facts_card_asks_the_fact(maine):
+    """GOD-140, review round 1: a row whose measure is a reading researched to Gordium's reading (a story's area face)
+    gets the card "Confirm the reading Gordium used", and a story's 1004.5.1 increase reading the building fact's own
+    card (Gordium: Occupant load increased), never "An open question about the law decides this"; a true open question
+    (a dead end's door) keeps that headline. The card is keyed by the row's questions (never "question:" alone)."""
+    from design_checker import ui_data
+    from rule_format import parts as part_rules
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 30"}
+    for tag, answers, kind, head in (
+            ("story_area_face", ("inside", "outer_faces"), ui_data.DECIDE, "Confirm the reading Gordium used"),
+            ("occupant_load_increase", ("as_table", "increased"), ui_data.MARK,
+             ui_data.FIELD_HEADLINES["building.occupant_load_increased"]),
+            ("door_ends_dead_end", ("with_door", "without_door"), ui_data.OPEN_QUESTION,
+             "An open question about the law decides this")):
+        a, b = ({tag: answers[0]}, {tag: answers[1]})
+        part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 20.0, "named": a},
+                                                                 {"value": 40.0, "named": b}]}}
+        row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": part_rules.reading_words([a, b], [a], [b])}
+        got = [c for c in panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
+               if c["key"].startswith("question:")]
+        assert [c["key"] for c in got] == [f"question:{tag}"], (tag, got)
+        ask = ui_data._from_cause(got[0], "rule")
+        assert (ask["kind"], ask["headline"]) == (kind, head), (tag, ask)
+
+
+def test_a_readings_card_is_keyed_by_its_question_when_the_row_waits_on_another_measure(maine):
+    """GOD-140, review round 1: the twelve-unit's bedrooms wait on their exit count beside their occupant load's
+    readings (parts.WAITS_ON); the readings' card was keyed "question:" with no question, so every such row, whatever
+    its question, shared one card headed "An open question about the law". Now keyed by its own question."""
+    from rule_format import parts as part_rules
+    # Table 1006.2.1's R-2 row as the rulebook words it (general.bc_table_1006_2_1_r2), its exits and common path
+    # waiting, its occupant load two readings (0.72 and 0.99 occupants: a twelve-unit bedroom)
+    rule = {"id": "r", "kind": "rule", "for_each": "space", "applies_when": 'occupancy_group in ["R-2"]',
+            "check": 'space_is_exit or space_exit_count >= 2 or (space_occupant_load <= 20 and (sprinklered_903_3_1_1 '
+                     'or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and '
+                     'space_common_path <= 125)'}
+    a, b = {"occupant_load_area": "room_area"}, {"occupant_load_area": "grossed_up_or_increased"}
+    part = {"id": "S1", "readings": {"space_occupant_load": [{"value": 0.72, "named": a}, {"value": 0.99, "named": b}]}}
+    row = {"outcome": "needs_review", "id": "S1", part_rules.WAITS_ON: ["space_exit_count", "space_common_path"],
+           "values": {"space_is_exit": False, "space_exit_count": None, "space_common_path": None,
+                      "space_occupant_load": None},
+           "reason": part_rules.reading_words([a, b], [], [a, b])}
+    got = [c["key"] for c in panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
+           if c["key"].startswith("question:")]
+    assert got == ["question:occupant_load_area"], got
+
+
+def test_a_stated_increase_is_never_asked_again_its_load_a_persons_check(maine):
+    """Review round 2 of #602: where the building states the design takes 1004.5.1's increase, the story's two
+    readings (as Table 1004.5 counts it, at most one per 7 sq ft) ask a person to check the design's load, never the
+    Yes/No mark it already answered."""
+    from design_checker import occupant_load, ui_data
+    from rule_format import parts as part_rules
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 30"}
+    a, b = {occupant_load.INCREASE_TAKEN: "as_table"}, {occupant_load.INCREASE_TAKEN: "increased"}
+    part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 21.0, "named": a}, {"value": 257.1, "named": b}]}}
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": part_rules.reading_words([a, b], [a], [b])}
+    assert "isn't stated" not in row["reason"] and "isn't given" in row["reason"]
+    got = [c for c in panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ()) if c["key"].startswith("question:")]
+    ask = ui_data._from_cause(got[0], "rule")
+    assert (ask["kind"], ask["headline"]) == (ui_data.DECIDE, ui_data.INCREASE_TAKEN_HEADLINE), ask
+    assert "by hand" not in ask["headline"], ask   # the pane says review, never "by hand" (review round 5 of #602)
+
+
 # ---- the 2026-12-21 correctness audit: links, own sections, how far, fractions, broken words ----------------------
 
 def test_a_building_code_quote_opens_its_pdf_at_its_page():
@@ -1248,3 +1316,26 @@ def test_a_word_the_pdf_broke_across_lines_is_joined_only_where_the_law_writes_i
     got = egress._quote_words({"rules": [{"sources": [{"quote": "fire-retardant-treated wood, mini- mum"}]}]})
     assert {"fire-retardant", "retardant-treated", "wood"} <= got and "minimum" not in got and "mini" not in got
     assert egress.unbroken("1-inch- to 2-inch", words) == "1-inch- to 2-inch"
+
+
+def test_a_reading_no_one_is_asked_gives_no_card_beside_a_waiting_measure_and_its_card_where_none_waits(maine):
+    """Chain D (#596's review round 1 beside GOD-140's every-measure tags): a door's occupants given as their two ends
+    (READING_QUESTIONS `asks: False`, no question for the architects) on a row that also waits on the door's width: the
+    width's card is the one to act on, no question card beside it. With nothing waiting, the readings' card is the
+    row's only one and stays, keyed by its question."""
+    from rule_format import parts as part_rules
+    assert part_rules.READING_QUESTIONS["door_occupants_served"]["asks"] is False
+    rule = {"id": "r", "kind": "rule", "for_each": "door", "check": "moe_door_clear_width >= 0.2 * moe_door_occupant_load"}
+    a, b = {"door_occupants_served": "rooms_that_must_pass"}, {"door_occupants_served": "rooms_that_may_pass"}
+    part = {"id": "D1", "readings": {"moe_door_occupant_load": [{"value": 10.0, "named": a},
+                                                                {"value": 60.0, "named": b}]}}
+    waiting = {"outcome": "needs_review", "id": "D1", part_rules.WAITS_ON: ["moe_door_clear_width"],
+               "values": {"moe_door_clear_width": None, "moe_door_occupant_load": None},
+               "reason": part_rules.reading_words([a, b], [], [])}
+    keys = [c["key"] for c in panel_data.causes(rule, waiting, {}, part, {}, {}, {}, maine[1], ())]
+    assert not [k for k in keys if k.startswith("question:")], keys
+    alone = {**rule, "check": "moe_door_occupant_load <= 30"}
+    given = {"outcome": "needs_review", "id": "D1", "values": {"moe_door_occupant_load": None},
+             "reason": part_rules.reading_words([a, b], [a], [b])}
+    keys = [c["key"] for c in panel_data.causes(alone, given, {}, part, {}, {}, {}, maine[1], ())]
+    assert [k for k in keys if k.startswith("question:")] == ["question:door_occupants_served"], keys

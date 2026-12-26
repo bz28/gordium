@@ -40,11 +40,19 @@ FROM_STORY = {"space_story_travel_distance": ("egress_travel_distance", "longest
               "space_story_exit_count": ("story_exit_count", "exits")}
 
 
-# the story's figures a corridor's rule reads (804.8 exception 1, through the Building Code's 1006.3.4: whether the story
-# surely needs two exits), copied once design_checker has worked out the occupant loads (corridor_story_figures)
+# the story's figures a corridor's rule reads (804.8 exception 1, and the Building Code's 1020.5, through 1006.3.4:
+# whether the story surely needs two exits), copied once design_checker has worked out the occupant loads
+# (corridor_story_figures)
 TO_CORRIDOR = {"corridor_story_occupant_load": ("story_occupant_load", "design occupant load"),
                "corridor_story_rooms_exit_directly_outside": ("story_rooms_exit_directly_outside",
-                                                              "rooms' exits directly outside")}
+                                                              "rooms' exits directly outside"),
+               "corridor_story_dwelling_units": ("story_dwelling_units", "count of dwelling units"),
+               "corridor_story_first_above_or_below_grade": ("story_first_above_or_below_grade",
+                                                             "place (first story above or below grade plane)"),
+               "corridor_story_second_above_grade_plane": ("story_second_above_grade_plane",
+                                                           "place (second story above grade plane)"),
+               "corridor_story_fourth_or_higher": ("story_fourth_or_higher_above_grade_plane",
+                                                   "place (fourth story above grade plane or higher)")}
 STANDING = ("confirm", "architect_stated", "rests_on")
 
 

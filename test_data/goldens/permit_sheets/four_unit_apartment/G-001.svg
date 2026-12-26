@@ -74,7 +74,7 @@
 <text x="506.5" y="239.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">rounded up)</text>
 <text x="598.18" y="231.6" font-size="6" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Note</text>
 <polygon points="68,244.6 994,244.6 994,258.6 68,258.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="253.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Level 1 · story occupant load 258 (the higher of the check's two readings, 7 and 258: one occupant per 7 sq ft, 1004.5.1's increased load, which the building doesn't rule out): NEEDS REVIEW: the check's own story figure</text>
+<text x="71" y="253.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Level 1 · story occupant load 258 (the higher of the check's two readings, 9 and 258: one occupant per 7 sq ft, 1004.5.1's increased load, which the building doesn't rule out): NEEDS REVIEW: the check's own story figure</text>
 <text x="71" y="266.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Apartment North L1</text>
 <text x="208.52" y="266.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">690 sq ft</text>
 <text x="272.7" y="266.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Residential (stated)</text>
@@ -136,7 +136,7 @@
 <line x1="68" y1="310.6" x2="68" y2="322.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <line x1="994" y1="310.6" x2="994" y2="322.6" stroke="#1a1a1a" stroke-width="0.6"/>
 <polygon points="68,322.6 994,322.6 994,336.6 68,336.6" fill="#f5f5f5" stroke="#1a1a1a" stroke-width="0.4"/>
-<text x="71" y="331.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Level 2 · story occupant load 258 (the higher of the check's two readings, 7 and 258: one occupant per 7 sq ft, 1004.5.1's increased load, which the building doesn't rule out): NEEDS REVIEW: the check's own story figure</text>
+<text x="71" y="331.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">Level 2 · story occupant load 258 (the higher of the check's two readings, 9 and 258: one occupant per 7 sq ft, 1004.5.1's increased load, which the building doesn't rule out): NEEDS REVIEW: the check's own story figure</text>
 <text x="71" y="344.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Apartment North L2</text>
 <text x="208.52" y="344.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">690 sq ft</text>
 <text x="272.7" y="344.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Residential (stated)</text>
@@ -216,7 +216,7 @@
 <text x="71" y="468.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Level 1</text>
 <polygon points="161.64,460.6 244.88,460.6 244.88,520.6 161.64,520.6" fill="#fff1d6"/>
 <text x="164.64" y="468.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">258 (the higher of the</text>
-<text x="164.64" y="476.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">check's two readings, 7</text>
+<text x="164.64" y="476.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">check's two readings, 9</text>
 <text x="164.64" y="484.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">and 258: one occupant per</text>
 <text x="164.64" y="492.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">7 sq ft, 1004.5.1's</text>
 <text x="164.64" y="500.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">increased load, which the</text>
@@ -231,7 +231,7 @@
 <text x="414.35" y="476.1" font-size="4.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW: Exit access travel distance, A, E, F-1, M, R, S-1 (BCNYS Table</text>
 <text x="414.35" y="482.6" font-size="4.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">1017.2) and 2 more</text>
 <polygon points="588.22,460.6 765.1,460.6 765.1,520.6 588.22,520.6" fill="#fbe3e1"/>
-<text x="591.22" y="468.6" font-size="6" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">32'-6 1/2&quot;</text>
+<text x="591.22" y="468.6" font-size="6" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">32'-6 1/2&quot; sampled, not proved</text>
 <text x="591.22" y="476.1" font-size="4.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">DOES NOT COMPLY: A space's one exit, R-2 (BCNYS Table 1006.2.1)</text>
 <polygon points="765.1,460.6 994,460.6 994,520.6 765.1,520.6" fill="#fff1d6"/>
 <text x="768.1" y="468.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Stair West door L1 2'-10&quot; clear; Stair East door L1 2'-10&quot; clear; capacity: a</text>
@@ -248,7 +248,7 @@
 <text x="71" y="528.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Level 2</text>
 <polygon points="161.64,520.6 244.88,520.6 244.88,580.6 161.64,580.6" fill="#fff1d6"/>
 <text x="164.64" y="528.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">258 (the higher of the</text>
-<text x="164.64" y="536.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">check's two readings, 7</text>
+<text x="164.64" y="536.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">check's two readings, 9</text>
 <text x="164.64" y="544.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">and 258: one occupant per</text>
 <text x="164.64" y="552.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">7 sq ft, 1004.5.1's</text>
 <text x="164.64" y="560.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">increased load, which the</text>
@@ -263,7 +263,7 @@
 <text x="414.35" y="536.1" font-size="4.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">NEEDS REVIEW: Exit access travel distance, A, E, F-1, M, R, S-1 (BCNYS Table</text>
 <text x="414.35" y="542.6" font-size="4.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">1017.2) and 2 more</text>
 <polygon points="588.22,520.6 765.1,520.6 765.1,580.6 588.22,580.6" fill="#fbe3e1"/>
-<text x="591.22" y="528.6" font-size="6" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">32'-6 1/2&quot;</text>
+<text x="591.22" y="528.6" font-size="6" font-weight="bold" text-anchor="start" fill="#b3261e" xml:space="preserve">32'-6 1/2&quot; sampled, not proved</text>
 <text x="591.22" y="536.1" font-size="4.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">DOES NOT COMPLY: A space's one exit, R-2 (BCNYS Table 1006.2.1)</text>
 <polygon points="765.1,520.6 994,520.6 994,580.6 765.1,580.6" fill="#fff1d6"/>
 <text x="768.1" y="528.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Stair West door L2 2'-10&quot; clear; Stair East door L2 2'-10&quot; clear; capacity: a</text>
@@ -368,7 +368,7 @@
 <text x="349.58" y="749.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Level 1; and 1 more (2 rows)</text>
 <polygon points="542.77,741.6 613.4,741.6 613.4,753.6 542.77,753.6" fill="#fff1d6"/>
 <text x="545.77" y="749.6" font-size="6" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">NEEDS REVIEW</text>
-<text x="616.4" y="749.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not known yet: net floor area</text>
+<text x="616.4" y="749.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">not known yet: accessory area</text>
 <text x="938.14" y="749.6" font-size="6" text-anchor="start" fill="#1a1a1a" xml:space="preserve">15–16</text>
 <line x1="68" y1="753.6" x2="994" y2="753.6" stroke="#8c8c8c" stroke-width="0.3"/>
 <line x1="134.7" y1="741.6" x2="134.7" y2="753.6" stroke="#8c8c8c" stroke-width="0.3"/>
@@ -403,17 +403,17 @@
 <text x="1016" y="234.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULEBOOK</text>
 <text x="1016" y="243.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">regulations/jurisdictions/new_york/new_york_state_building/5_building_c</text>
 <text x="1016" y="251.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">ode_rules/drafted/general.yaml · status: draft · sha256</text>
-<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">07bbba84b1bd96f7dabec9b1cdd7c87e479bddf116349d0dc7e7c70a9cb</text>
-<text x="1016" y="267.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">7f832</text>
+<text x="1016" y="259.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">9422e9d0b63ae89fe128839a1db0445f28ed24627ce9884f5abd74f45e16</text>
+<text x="1016" y="267.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">e51e</text>
 <line x1="1008" y1="277.1" x2="1202.4" y2="277.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="285.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
 <text x="1016" y="294.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
-<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">572a2fc4f5b7d6f7fc564eb3d8845189bc3cb96e266a4c3a70d6d326da27</text>
-<text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">8b9d</text>
+<text x="1016" y="302.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">c5e229f4ea3b8b337e15bafbbcd57fa8e964824121dc2557efe439867909</text>
+<text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0fa9</text>
 <line x1="1008" y1="320.1" x2="1202.4" y2="320.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="328.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fcdbafefd7617f07ed8efaf806cba1f0bd5504542852272f932971e3dc91e7f</text>
-<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">e</text>
+<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">141c290e5dec680695dbc1e7b12b21c587b92912a75a05fc245288014ad</text>
+<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">0766f</text>
 <line x1="1008" y1="355.1" x2="1202.4" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="363.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="372.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>

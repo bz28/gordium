@@ -391,7 +391,8 @@ def test_too_many_tied_routes_is_said(monkeypatch):
 
 PATH_KEYS = {"story_not_measured", "not_on_floor", "no_route", "route_reenters", "too_many_ties", "exit_unknown",
              "inside_ring", "too_narrow", "cluster_shut", "walk_shut", "nothing_to_sample"}   # the last three: test_routes_remote.py
-LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_end_unbounded",   # test_routes_dead_ends.py
+LATER_KEYS = {"space_ratio_open", "space_ratio_no_diagonal", "space_ratio_readings", "space_ratio_unread",                         # test_routes_space_ratio.py
+              "corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_end_unbounded",   # test_routes_dead_ends.py
               "exit_door_other_exit", "exits_not_traced", "exits_merge_below",        # test_routes_exits_reached.py
               "exits_joined",                                                         # test_routes_exits_reached.py
               "exits_by_area",                                                        # test_routes_exits_reached.py
@@ -402,6 +403,10 @@ LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_e
               "corridor_width_stepped",
               "too_few_exits", "outline_needed", "outline_short", "outline_not_outer", "area_room_not_read", "area_no_use", "area_unknown_space",
               "area_rooms_overlap",                                                  # test_routes_straight_areas.py
+              "net_area_bounds", "area_main_occupancy_unknown", "area_accessory_maybe", "area_not_covered",
+              "area_use_function_contradict", "area_mechanical_maybe_storage",      # test_routes_net_area.py (GOD-129)
+              "area_day_care_not_main", "area_not_occupied_function", "area_unwalled_covered",
+              "area_not_occupied_use", "area_exit_function", "area_exit_use",   # (#596 review)
               "passed_no_way_out",                                                   # test_routes_room_passed.py (GOD-130)
               "stated_not_given", "corridor_fact_not_stated", "corridor_fact_not_read", "not_measured_yet", "readings",
               "room_not_measured", "maybe_kind",
@@ -413,6 +418,7 @@ LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_e
               "floor_unconfirmed",                                                   # test_routes_floor_unconfirmed.py
               "ceiling_rooms_unread",                                                # test_routes_ceiling_height.py
               "room_left_out", "way_through_left_out", "no_exit_read",               # test_routes_left_out.py
+              "common_path_at_most_travel", "common_path_unproved",                  # test_routes_common_path_proved.py
               "solid_story", "solid_ceiling", "solid_beside", "solid_behind", "solid_read_only", "solid_load",          # test_routes_solid.py (GOD-14)
               "area_not_read", "area_off_plan", "area_no_outline",                   # test_routes_floor_area.py (#415)
               "floor_not_walked", "floor_slope_ramp",                                # test_routes_under_floor.py

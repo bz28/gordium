@@ -48,18 +48,28 @@ def test_the_r2_story_rows_wait_only_on_whether_its_units_are_dwelling_units(rou
     """Group 3 review round 12 (2026-11-25): what expected.yaml says of the R-2 story rows and 508.2.3 holds. The
     story's occupant load is at most 500 at both readings (so its two exits satisfy either table), and stating the
     R-2 is of dwelling units settles Table 1006.3.4(1)'s row on both stories; 508.2.3 reads the story's measured gross
-    floor area (1,800 sq ft), its net still not measured."""
+    floor area (1,800 sq ft) and its net's bounds (GOD-129: 0 sf surely occupied, the stairs not ruled out of any
+    room; 1,380 sf, the two apartments). As sent it needs review: whether the building has covered areas with no
+    walls (a carport, parking under the floor above, outside the story's outline) isn't stated (#596's review, F2);
+    stated No, it passes on 0 sf of accessory occupancies."""
+    from model_measurement.routes.stops import STOPS
     for s in got["interior"]["parts"]["story"]:
         values = [r["value"] for r in s["readings"]["story_occupant_load"]]
         assert len(values) == 2 and max(values) <= 500 and s["measures"]["story_gross_floor_area"] == pytest.approx(1800)
+        assert s["not_measured"]["story_accessory_area"] == STOPS["area_unwalled_covered"].format(name=s["name"])
     rows = [r for r in got["rows"] if r["rule"] == "general.bc_508_2_3_accessory_area"]
-    assert rows and all(r["values"]["story_gross_floor_area"] == pytest.approx(1800)
-                        and r["values"].get("story_net_floor_area") is None for r in rows)
+    assert rows and all(r["values"]["story_gross_floor_area"] == pytest.approx(1800) and r["outcome"] == "needs_review"
+                        for r in rows)
+    for s in got["interior"]["parts"]["story"]:
+        assert [r["value"] for r in s["readings"]["story_net_floor_area"]] == [0.0, pytest.approx(1380.0)]
     desc = build.interior_of()
     desc["building"] = {**(desc.get("building") or {}), "r2_sleeping_units": False, **NO_MALL}
     stated = _check(desc, routes)
     assert stated["results"]["general.bc_table_1006_3_4_1__r2_dwelling_units"] == "pass"
     assert stated["results"]["general.bc_table_1006_3_4_2__h_i_r"] == "not_applicable"
+    desc["building"]["unwalled_covered_areas"] = False                  # Covered areas without walls: No
+    fresh = egress.measure_routes(desc, ground=FLAT)                     # (the gate reads it: measured again)
+    assert _check(desc, fresh)["results"]["general.bc_508_2_3_accessory_area"] == "pass"
 
 
 def test_the_corridor_width_waits_only_on_whether_other_levels_reach_the_corridor(routes, got, no_mall):
@@ -122,7 +132,8 @@ def test_the_occupant_loads_come_from_each_rooms_function(got):
     for p in got["interior"]["parts"]["space"]:
         values = [r["value"] for r in (p.get("readings") or {}).get("space_occupant_load") or []]
         if p["name"].startswith("Apartment"):
-            assert values == pytest.approx([690 / 200, 690 / 7])
+            # its own area, its gross-up, the increase under either (GOD-140): the story's 1,800 over its 1,380
+            assert values == pytest.approx([690 / 200, 690 * 1800 / 1380 / 200, 690 / 7, 690 / 7])
         else:
             assert values == [] and "space_occupant_load" not in p["measures"]
     rows = [r for r in got["rows"] if r["rule"] == "general.bc_1006_2_1_1_three_or_more_exits"]

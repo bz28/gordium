@@ -230,10 +230,19 @@ def test_dead_ends_for_every_group_but_i4(ctx, rules):
             assert _one(rule, "corridor", {"corridor_dead_end_length": within, "corridor_dead_end_least_width": 5},
                         given | NFPA13, ctx) == "needs_review", g
         past = 50.01 if g == "I-3" else 30.01 if g == "I-2" else limit + 0.01
+        # 1020.5 binds only where more than one exit is required (the citation audit, GOD-156): a story of 120 with 8
+        # dwelling units surely needs two, except in Groups R-3, R-4 (1006.3.4 item 4) and S-2 (item 3), where it may not
+        two = {"corridor_story_occupant_load": 120, "corridor_story_rooms_exit_directly_outside": False,
+               "corridor_story_dwelling_units": 8, "corridor_story_fourth_or_higher": False}
+        binds = g not in ("R-3", "R-4", "S-2")
+        given = given | {"r2_sleeping_units": False}     # Group R-2 of dwelling units: Table 1006.3.4(1)'s count holds
+        assert _one(rule, "corridor", {"corridor_dead_end_length": past, "corridor_dead_end_least_width": 5} | two,
+                    given | NFPA13, ctx) == ("fail" if binds else "needs_review"), g
         assert _one(rule, "corridor", {"corridor_dead_end_length": past, "corridor_dead_end_least_width": 5},
-                    given | NFPA13, ctx) == "fail", g
-        assert _one(rule, "corridor", {"corridor_dead_end_length": 20.01, "corridor_dead_end_least_width": 5},
-                    given | {S1: False, S2: True}, ctx) == ("needs_review" if g in ("I-2", "I-3") else "fail"), g
+                    given | NFPA13, ctx) == "needs_review", g      # the story's figures not worked out: never a fail
+        assert _one(rule, "corridor", {"corridor_dead_end_length": 20.01, "corridor_dead_end_least_width": 5} | two,
+                    given | {S1: False, S2: True}, ctx) == ("needs_review" if g in ("I-2", "I-3") or not binds
+                                                            else "fail"), g
         assert _one(rule, "corridor", {"corridor_dead_end_length": 60, "corridor_dead_end_least_width": 24.01},
                     given | NONE, ctx) == "pass", g                                    # exception 3
     assert _one(rule, "corridor", {"corridor_dead_end_length": 30}, {"occupancy_group": "I-4"} | NFPA13, ctx) == \
