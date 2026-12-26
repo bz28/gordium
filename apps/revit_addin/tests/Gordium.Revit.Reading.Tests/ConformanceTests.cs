@@ -29,13 +29,13 @@ public sealed class ConformanceTests(RealWorker worker) : IClassFixture<RealWork
     public void Every_drawn_scene_is_drawn_here()
     {
         // read from the scene files themselves, not from scene_data.py, so a scene it skipped would be caught: the
-        // 26 scenes less the 2 descriptions, 24 drawn (01 to 12, 15 to 26)
+        // 27 scenes less the 2 descriptions, 25 drawn (01 to 12, 15 to 27)
         var dir = Path.Combine(Env.Repo, "test_data", "host_conformance", "scenes");
         var every = Directory.GetFiles(dir, "*.yaml").Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal).ToList();
         var descriptions = every.Where(n => File.ReadLines(Path.Combine(dir, n + ".yaml")).Any(l => l.StartsWith("site:", StringComparison.Ordinal))).ToList();
         Assert.Equal(DescriptionsOnly, descriptions);
         Assert.Equal(every.Except(DescriptionsOnly), SceneDrawing.All.Select(s => s.Name).Order(StringComparer.Ordinal));
-        Assert.Equal(24, SceneDrawing.All.Count);
+        Assert.Equal(25, SceneDrawing.All.Count);
     }
 
     [Theory]

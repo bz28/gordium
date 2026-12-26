@@ -9,7 +9,8 @@ which readings are still in play is data:
 - an **answer** from the architects or the City (`answers`, with `reading: <id>`) outranks everything: only the
   reading it picks is measured, and it says who answered;
 - a **finding** (`findings`): kind `law` is the code's own words, applied as the law; kind `reading` is
-  Gordium's reading, applied and shown as "Gordium's reading · confirm with …". Its `still_open` tags name the
+  Gordium's reading, applied and shown as "Gordium's reading · confirm with …" (rule_format.readings: "yours to
+  confirm" where the architects confirm it). Its `still_open` tags name the
   parts of its question that are still open: those are measured under every reading.
 
 The code names a question by its entry and the ids of the readings it can measure, so a question renumbered in
@@ -18,6 +19,7 @@ removed) stops the measurement (needs review), never a guess.
 """
 
 import functools
+from rule_format import readings
 from rule_format.rulebook import REPO, open_question_tags, research_entries
 
 
@@ -85,7 +87,7 @@ def finding(facts: dict, entry: str, finding_id: str) -> dict | None:
         return None
     kind = found.get("kind")
     text = (f"the law: {found.get('answer')}" if kind == "law" else
-            f"Gordium's reading · confirm with {found.get('confirm_with')}: {found.get('answer')}")
+            f"{readings.prefix(found.get('confirm_with'))}: {found.get('answer')}")      # rule_format.readings: one wording
     return {"id": finding_id, "entry": entry, "kind": kind, "confirm_with": found.get("confirm_with"),
             "still_open": list(found.get("still_open") or []), "answer": found.get("answer"), "text": text}
 
