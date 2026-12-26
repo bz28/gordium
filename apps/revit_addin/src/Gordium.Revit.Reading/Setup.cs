@@ -399,7 +399,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         ArgumentNullException.ThrowIfNull(screen);
         var needed = screen.Needed.Where(k => k is not ContradictionKey and not ContradictionFixKey).ToList();
         var shown = screen with { Contradiction = contradiction };
-        if (GroupsContradiction.Open(shown, draft))
+        if (GroupsContradiction.Waits(shown, draft))
             needed.Add(contradiction!.Confirmable ? ContradictionKey : ContradictionFixKey);
         shown = shown with { Needed = needed };
         return shown with { Steps = SetupSteps.Of(shown, draft) };

@@ -1590,19 +1590,24 @@ def contradiction(values: dict | None, building, uses=None, place=None, interior
     when, where a stamp matches now; `stamp_lapsed`: a stamp stated that no longer matches."""
     values = values or {}
     held, through = _conflicts(values, building, uses, place, interior)
-    if held and stories_bound(values, building if isinstance(building, dict) else {})[0] is None:
-        # Setup can't count the drawn stories (the check can): a hold that a low building wouldn't give (a townhouse's
-        # units under the Residential Code, review round 1, #750) is left to the check, never asked here
-        low = {h["ask_headline"] for h in _conflicts({**values, STORIES_DRAWN: True, "stories": 1}, building, uses,
-                                                     place, interior)[0]}
-        held = [h for h in held if h["ask_headline"] in low]
+    heads = [h["ask_headline"] for h in held]
+    sure = set(heads)
+    if stories_bound(values, building if isinstance(building, dict) else {})[0] is None:
+        # Setup can't count the drawn stories (the check can): every hold either a tall or a low building gives is
+        # shown, so a tall townhouse's can still be confirmed (review round 2, #750), but only one both give is sure,
+        # and Check project waits only on a sure one (a low building's may be under the Residential Code, with no hold:
+        # review round 1)
+        low = _conflicts({**values, STORIES_DRAWN: True, "stories": 1}, building, uses, place, interior)[0]
+        sure &= {h["ask_headline"] for h in low}
+        held = held + [h for h in low if h["ask_headline"] not in heads]
     if not held:
         return None
     groups = stated_groups(values, building)
     stamp = confirmed(values, building, interior, [h["ask_headline"] for h in held])
     return {"headline": held[0]["ask_headline"],
-            "conflicts": [{"headline": h["ask_headline"], "why": h["why"], "ask": h["ask"], "cites": h["cites"]}
-                          for h in held],
+            "conflicts": [{"headline": h["ask_headline"], "why": h["why"], "ask": h["ask"], "cites": h["cites"],
+                           "sure": h["ask_headline"] in sure} for h in held],
+            "blocking": bool(sure),
             "groups": groups, "confirmable": groups is not None,
             "risk": _risk(groups, held, through, values) if groups else None,
             "key": confirm_key(values, building, interior) if groups else None,

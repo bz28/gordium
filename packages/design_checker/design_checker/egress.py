@@ -871,7 +871,10 @@ def _route_facts(interior, values, scope=None) -> dict:
         out["occupancy_groups"] = list(merged["occupancy_groups"])
     # GOD-249 (the coordinator: one source of truth, never the units worked out again here): the 36 in landing only
     # where code_scope.decide's own answer settles the building as at most two dwelling units, not Group R-2
-    out["r3_decided"] = r3_decided(scope)
+    # never on groups read only on the architect's confirmation against what disagrees (GOD-264): a landing read to
+    # 36 in on them would rest on it in measuring, where no row's formula names the groups to cite it (review round
+    # 2, #750): 44 in, as for any building not settled as at most two dwelling units
+    out["r3_decided"] = r3_decided(scope) and not (isinstance(scope, dict) and scope.get("confirmed"))
     if isinstance(scope, dict) and isinstance(scope.get("why"), str):
         out["decided_why"] = scope["why"]
     return out

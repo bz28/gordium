@@ -18,7 +18,7 @@ public sealed class GroupsConfirmationTests
                                 "building of more than two dwelling units is (BCNYS 310.3).";
 
     /// <summary>A model_shows answer's <c>shown</c> object, as the worker sends it.</summary>
-    private static JsonElement Shown(bool confirmable = true, string? by = null, bool lapsed = false, bool none = false)
+    private static JsonElement Shown(bool confirmable = true, string? by = null, bool lapsed = false, bool none = false, bool sure = true)
     {
         var c = new JsonObject
         {
@@ -27,6 +27,7 @@ public sealed class GroupsConfirmationTests
             {
                 ["headline"] = Headline, ["why"] = Why,
                 ["ask"] = "correct Gordium: Occupancy groups or Gordium: Dwelling units", ["cites"] = new JsonArray(),
+                ["sure"] = sure,
             }),
             ["groups"] = confirmable ? new JsonArray("R-3") : null, ["confirmable"] = confirmable,
             ["risk"] = confirmable ? Risk : null, ["key"] = confirmable ? "de69aa0bf447aa68" : null,
@@ -227,5 +228,19 @@ public sealed class GroupsConfirmationTests
         var setup = Seen(GroupsShown.Rooms(model));
         Assert.True(check.Count >= 2 && check.Values.All(v => v.Contains("-uid", StringComparison.Ordinal)), string.Join("; ", check));
         Assert.Equal(check, setup);
+    }
+    /// <summary>Review round 2 of #750: a hold only a tall building gives (Setup can't count the drawn stories) is shown
+    /// and can be confirmed, but Check project never waits on it, and the card says why.</summary>
+    [Fact]
+    public void A_hold_not_sure_whatever_the_stories_is_shown_but_never_waited_on()
+    {
+        var c = GroupsContradiction.Parse(Shown(sure: false))!;
+        Assert.False(Assert.Single(c.Conflicts).Sure);
+        var s = SetupScreen.WithContradiction(SetupScreen.Build(Model(), [], Options), null, c);
+        Assert.True(GroupsContradiction.Open(s, null));
+        Assert.False(GroupsContradiction.Waits(s, null));
+        Assert.DoesNotContain(SetupScreen.ContradictionKey, s.Needed);
+        Assert.Contains("stories above grade plane", GroupsContradiction.OnStories, StringComparison.Ordinal);
+        Assert.True(GroupsContradiction.Parse(Shown())!.Conflicts.Single().Sure);     // sure by default, and waited on
     }
 }

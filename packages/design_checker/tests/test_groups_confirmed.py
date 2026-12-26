@@ -290,17 +290,47 @@ def test_a_hold_a_fact_outside_the_key_unmasks_was_never_confirmed():
     assert set(h["ask_headline"] for h in code_scope._conflicts(values, after, None, None, None)[0]) - set(card["against"])
 
 
-def test_setup_never_asks_a_hold_only_a_tall_building_gives():
-    """Review round 1 (#750): attached townhouse units, Group R-3 and four unit marks, no stories stated and none drawn
-    in Setup (model_shows can't count them): a low building would be under the Residential Code, no hold, so Setup asks
-    nothing (Check project isn't kept waiting); the check, counting the drawn stories, decides for itself."""
+def test_a_hold_only_a_tall_building_gives_is_shown_and_confirmable_but_never_waited_on():
+    """Review rounds 1 and 2 (#750): attached townhouse units, Group R-3, no stories stated and none drawn in Setup
+    (model_shows can't count them). A low building would be under the Residential Code, with no hold, so Check project
+    never waits on it (blocking False, each conflict not sure). A tall one, as the check may count it, is held, so the
+    card still shows it and its stamp lifts it there."""
     values = {"use": "one_family_attached", "attached_units_in_building": 4}
     building = {"occupancy_groups": ["R-3"], "townhouse_units": True, "separate_means_of_egress": True}
-    assert code_scope._held(values, building, interior=_marked(4)).get("ask_headline") == code_scope.UNITS_GROUP_CONFLICT
-    assert code_scope.contradiction(values, building, interior=_marked(4)) is None
-    assert code_scope.decide({**values, **DRAWN, "stories": 2}, building, interior=_marked(4))["code"] == \
-        code_scope.RESIDENTIAL
+    card = code_scope.contradiction(values, building, interior=_marked(4))
+    assert card and not card["blocking"] and not any(c["sure"] for c in card["conflicts"]) and card["confirmable"]
+    low = {**values, **DRAWN, "stories": 2}
+    assert code_scope.decide(low, building, interior=_marked(4))["code"] == code_scope.RESIDENTIAL
+    tall = {**values, **DRAWN, "stories": 5}
+    held = code_scope.decide(tall, building, interior=_marked(4))
+    assert held["code"] is None and held["ask_headline"] in code_scope.GROUP_CONFLICTS
+    block = {**building, code_scope.GROUPS_CONFIRMED: {"format": card["format"], "key": card["key"],
+                                                        "groups": card["groups"], "against": card["against"],
+                                                        "by": WHO, "at": DAY}}
+    got = code_scope.decide(tall, block, interior=_marked(4))
+    # the group holds lifted on the stamp; what remains is the drawn count's own question (R316.3), never a group's
+    assert got.get("confirmed") and got.get("ask_headline") not in code_scope.GROUP_CONFLICTS
 
+
+def test_a_card_whose_holds_stand_whatever_the_stories_is_waited_on():
+    card = code_scope.contradiction({**DRAWN, "use": "multiple_family", "dwelling_units": 12}, R3)
+    assert card["blocking"] and all(c["sure"] for c in card["conflicts"])
+
+
+def test_confirmed_groups_never_read_a_landing_to_36_in():
+    """Review round 2 (#750): a 36 in landing read on the confirmed groups would rest on them in measuring, where no
+    row's formula names them to cite it: 44 in (r3_decided False) whenever the decision rests on a confirmation."""
+    from design_checker import egress
+    values = {**DRAWN, "use": "two_family", "stories": 4}
+    building = {"occupancy_groups": ["R-3"], "stories_above_grade_plane": 4, "separate_means_of_egress": True}
+    interior = _marked(3)
+    card = code_scope.contradiction(values, building, interior=interior)
+    block = {**building, code_scope.GROUPS_CONFIRMED: {"format": card["format"], "key": card["key"],
+                                                        "groups": card["groups"], "against": card["against"],
+                                                        "by": WHO, "at": DAY}}
+    scope = code_scope.decide(values, block, interior=interior)
+    assert scope.get("confirmed") and egress.r3_decided(scope)         # the decision alone would allow 36 in
+    assert egress._route_facts({**interior, "building": block}, values, scope)["r3_decided"] is False
 
 def test_a_row_reading_the_groups_only_in_a_review_when_or_through_a_measure_they_change_cites_it():
     """Review round 1 (#750): every formula of a rule counts (a review_when's too), and every measure the groups change

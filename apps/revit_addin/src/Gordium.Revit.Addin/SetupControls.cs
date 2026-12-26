@@ -141,6 +141,8 @@ internal sealed class SetupControls
             card.Children.Add(Muted(GroupsContradiction.NotConfirmable, top: 4));
             return card;
         }
+        if (!c.Conflicts.Any(x => x.Sure))
+            card.Children.Add(Muted(GroupsContradiction.OnStories, top: 4));
         card.Children.Add(Words(c.Risk, Caption, wrap: true, top: 4));
         var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
         var fix = Button(GroupsContradiction.FixWords, primary: false, GroupsContradiction.FixTip(c));

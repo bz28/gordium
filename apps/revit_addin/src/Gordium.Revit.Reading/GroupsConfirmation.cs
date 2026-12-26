@@ -8,7 +8,9 @@ using Gordium.Worker;
 namespace Gordium.Revit.Reading;
 
 /// <summary>One stated fact against the stated occupancy groups, in the checker's words (code_scope.GROUP_CONFLICTS).</summary>
-public sealed record GroupsConflict(string Headline, string Why, string? Ask);
+/// <c>Sure</c>: given whatever the drawn stories turn out to be (the checker counts them, Setup can't: a hold only a tall
+/// building gives is shown, never waited on).
+public sealed record GroupsConflict(string Headline, string Why, string? Ask, bool Sure = true);
 
 /// <summary>
 /// The stated facts that contradict the stated occupancy groups (GOD-264, after GOD-259), asked in Setup before any
@@ -80,7 +82,8 @@ public sealed record GroupsContradiction(string Headline, IReadOnlyList<GroupsCo
                 o.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
             var conflicts = c.GetProperty("conflicts").EnumerateArray()
                 .Select(x => new GroupsConflict(Str(x, "headline") ?? throw new FormatException("headline"),
-                                                Str(x, "why") ?? throw new FormatException("why"), Str(x, "ask")))
+                                                Str(x, "why") ?? throw new FormatException("why"), Str(x, "ask"),
+                                                !(x.TryGetProperty("sure", out var s) && s.ValueKind == JsonValueKind.False)))
                 .ToList();
             var groups = c.TryGetProperty("groups", out var g) && g.ValueKind == JsonValueKind.Array
                 ? g.EnumerateArray().Select(x => x.GetString() ?? throw new FormatException("groups")).ToList() : [];
@@ -135,6 +138,15 @@ public sealed record GroupsContradiction(string Headline, IReadOnlyList<GroupsCo
         Marks.AccessoryDwellingUnit, Marks.AduDetached, Marks.AdusOnParcel, Marks.HomeOccupation, Marks.TownhouseUnits,
         Marks.R2SleepingUnits, Marks.FollowsBuildingCode,
     ];
+
+    /// <summary>Whether Check project waits on the card: unanswered (<see cref="Open"/>) and a hold sure whatever the
+    /// drawn stories (<see cref="GroupsConflict.Sure"/>); one only a tall building gives is left to the check's own hold.</summary>
+    public static bool Waits(SetupScreen screen, SetupDraft? draft) =>
+        Open(screen, draft) && screen.Contradiction!.Conflicts.Any(x => x.Sure);
+
+    /// <summary>Said where no hold shown is sure: whether the facts disagree waits for the drawn stories.</summary>
+    public const string OnStories = "Whether these disagree depends on the stories above grade plane, which Gordium counts " +
+                                    "from the model when it checks. Check project doesn't wait on it.";
 
     /// <summary>Whether the card stands unanswered on this screen: a contradiction given for the facts saved, not
     /// confirmed, and none of the facts it reads chosen anew in the form (Save asks again).</summary>
