@@ -1247,8 +1247,8 @@ def test_a_wing_with_no_spots_is_never_left_out():
     assert count == 6, words
     said = [bare_said(why, "levels_ground_bare") for why in facts["not_measured"].values()]
     assert said and all(x == (count, words) for x in said), facts
-    for wall in ("Level 0's east-facing wall (30 ft), at its north and south ends",
-                 "Level 0's west-facing wall (30 ft), at its north and south ends", "; and 2 more"):
+    for wall in ("Level 0's east-facing wall (30 ft) at its north and south ends",
+                 "Level 0's west-facing wall (30 ft) at its north and south ends", ", and 2 more"):
         assert wall in words, words
     # the two past MOST_NAMED: the upper floor's south and north walls across the breezeway, at their east ends
     from model_measurement.routes.story_place import _bare_walls
@@ -1289,9 +1289,10 @@ def test_the_grounds_reason_names_every_story_whose_outline_isnt_read():
         stories[lid].outer, stories[lid].outline_why = None, "a side isn't bounded by a wall, so how thick it is isn't known"
     ground = {"spots": [[x, y, 0] for x, y in WALL_SPOTS]}
     said = ("which spot grades are at the building's walls isn't known, since Level 0's outline isn't read: Revit's "
-            "outline of the building is 2 separate pieces; and Level 2's outline isn't read: no outline is given for "
-            "it; and Level 3's outline isn't read: a side isn't bounded by a wall, so how thick it is isn't known; and "
-            "the same for Level 4")
+            "outline of the building is 2 separate pieces. Also, Level 2's outline isn't read: no outline is given for "
+            "it. Also, Level 3's outline isn't read: a side isn't bounded by a wall, so how thick it is isn't known. "
+            "The same goes for Level 4")
+    assert "; " not in said                  # live session 17: the pane's repeat count splits a reason at "; "
     got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
     assert got["L1"]["not_measured"][SECOND] == said, got
     assert set(level_facts(desc, Reader("ft"), stories, ground)["not_measured"].values()) == {said}
@@ -1300,4 +1301,4 @@ def test_the_grounds_reason_names_every_story_whose_outline_isnt_read():
         stories[lid].outline_why = None
     got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)["L1"]["not_measured"]
     assert got[SECOND] == ("which spot grades are at the building's walls isn't known, since Level 0's outline isn't "
-                           "read: no outline is given for it; and the same for Level 2, Level 3 and Level 4"), got
+                           "read: no outline is given for it. The same goes for Level 2, Level 3 and Level 4"), got

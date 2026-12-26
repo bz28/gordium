@@ -669,10 +669,12 @@ def _no_outline(stories) -> str:
     def others(names):                                   # "Level 3", "Level 3 and Level 4", "A, B and C"
         return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
     # each cause said once, for its first story (its words may say "it": never after a plural subject, round 3)
-    missing = [f"{names[0]}'s outline isn't read: {why}" + (f"; and the same for {others(names[1:])}"
+    # each cause a sentence of its own, never joined by "; ": the pane says a reason's repeated "; "-parts once each
+    # (ResultText.Once), and a reason split there would read as pieces (live session 17)
+    missing = [f"{names[0]}'s outline isn't read: {why}" + (f". The same goes for {others(names[1:])}"
                                                               if len(names) > 1 else "")
                for why, names in by_why.items()]
-    return Stop("ground_no_outline", missing="; and ".join(missing)).reason
+    return Stop("ground_no_outline", missing=". Also, ".join(missing)).reason
 
 
 def _bare_walls(at, outlines, low) -> tuple:
