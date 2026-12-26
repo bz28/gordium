@@ -428,10 +428,13 @@ public sealed class GroundTests
     [Fact]
     public void A_hole_in_the_ground_leaves_only_the_landings_it_is_in_unread()
     {
-        var far = DoorOn((x, y) => x is >= 7.4 and <= 7.9 && y is >= 28.7 and <= 28.9 ? double.NaN : 0,
-                         xs: [7.4, 7.9], ys: [28.7, 28.9]);
-        var near = DoorOn((x, y) => x is >= 7.4 and <= 7.9 && y is >= 27 and <= 27.2 ? double.NaN : 0,
-                          xs: [7.4, 7.9], ys: [27, 27.2]);
+        // a hole cut through the Toposolid: one cell of its mesh left out (as A_mound_a_hole_or_no_existing_ground...)
+        InteriorReadResult Hole(double y0, double y1) => DoorOn((_, _) => 0, xs: [7.4, 7.9], ys: [y0, y1], also: h =>
+            h.Grounds = [h.Grounds![0] with { Triangles = h.Grounds[0].Triangles!.Where(t => !new[] { t.A, t.B, t.C }
+                .Select(h.Fake.InternalToShared.Apply)
+                .All(q => q.X is >= 7.4 - 1e-9 and <= 7.9 + 1e-9 && q.Y is >= y0 - 1e-9 and <= y1 + 1e-9)).ToList() }]);
+        var far = Hole(28.7, 29.0);       // 38.4 to 42 in out from the face (y 25.5)
+        var near = Hole(27.0, 27.3);      // 18 to 21.6 in out
         Assert.Null(LandingLow(far));
         Assert.NotNull(LandingLow36(far));
         Assert.Null(LandingLow(near));
