@@ -110,6 +110,9 @@ public static class MoreFacts
                 item = item with { Source = map };
             if (ExistingWorkFacts.NoteOf(f, screen, draft) is { } note)
                 item = item with { Note = note };
+            // the plain spot grades' finished question, while Ground from says Finished spot grades: not read (GOD-218)
+            else if (f.Mark == Marks.SpotGradesFinished && SpotGrades.FinishedNotReadNow(screen, draft))
+                item = item with { Note = SpotGrades.FinishedNotRead };
             // a "no stairs" Yes while stairs are drawn: said, never hidden nor cleared (GOD-88)
             if (NoneTicksDrawn.ContradictedWords(f, screen.NoneDrawn, draft) is { } drawnAgainst)
                 item = item with { DrawnAgainst = drawnAgainst };

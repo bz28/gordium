@@ -33,7 +33,9 @@ internal static class RevitPhases
     /// <summary>The last phase any model element is built or demolished in (<c>ElementPhaseStatusFilter</c>: New,
     /// Demolished or Temporary in it), looked for from the last phase back, so usually one look at the last: a Room,
     /// Area or Space aside (a spatial element belongs to one phase and builds nothing), and an element drawn in one view
-    /// (a detail item: it builds nothing either). Every other element counts, whatever its category or design option: one
+    /// (a detail item: it builds nothing either), and Gordium's spot-grade markers (GradeMarkers.Is: they build nothing,
+    /// and are read in any phase, so a marker placed from a later, empty phase's view never moves the phase checked;
+    /// review round 5). Every other element counts, whatever its category or design option: one
     /// counted that builds nothing only makes the phase checked a later one, as before this rule. (false, null) when Revit
     /// refused (then the last phase is checked); (true, null) when no element is built in any phase.</summary>
     private static (bool Built, string? LastBuilt) LastBuilt(List<Phase> phases, Document doc)
@@ -44,7 +46,7 @@ internal static class RevitPhases
             {
                 var filter = new ElementPhaseStatusFilter(phases[i].Id, Worked);
                 if (new FilteredElementCollector(doc).WhereElementIsNotElementType().WherePasses(filter)
-                        .Any(e => e is not SpatialElement && !e.ViewSpecific))
+                        .Any(e => e is not SpatialElement && !e.ViewSpecific && !GradeMarkers.Is(e)))
                     return (true, Id(phases[i].Id));
             }
             return (true, null);

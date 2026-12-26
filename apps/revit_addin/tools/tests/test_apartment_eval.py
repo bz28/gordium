@@ -39,15 +39,29 @@ def test_every_room_is_marked_as_the_building_says():
             (r["name"], want["use"], want["lockable"], want["pass_through"])
     made = marks_tool.request(marks, "built.rvt", "marked.rvt")
     assert {e["mark"] for e in made["marks"] if "room" in e} == {"Gordium: Sleeping room", "Gordium: Use",
-                                                                 "Gordium: Can be locked", "Gordium: Pass through"}
+                                                                 "Gordium: Can be locked", "Gordium: Pass through",
+                                                                 "Gordium: Function"}
+    # each room's Table 1004.5 function as apartment.yaml states it (the Python eval's interior_of sends the same),
+    # the add-in's word for it: a careful architect's (live eval 2026-12-25: without it 1006.2.1.1 needed review)
+    words = dict(re.findall(r'\("([^"]+)", "([a-z_]+)"\)', MARKS_CS))
+    for m, r in zip(marks["rooms"], data["rooms"]):
+        want = by_id[r["house_id"][2:]].get("function")
+        said = (m.get("marks") or {}).get("Gordium: Function")
+        assert (words.get(said) if said else None) == want, m["number"]
 
 
-def test_the_exits_are_the_stair_enclosure_doors_and_only_those():
+def test_the_exits_are_the_stair_enclosure_doors_and_their_doors_out():
+    """The enclosures' doors, and (Revit only: it can't state the flat ground the Python eval derives them from) the
+    stairs' doors out on Level 1, apartment.yaml's discharge doors."""
     marks, data = load("eval_marks.yaml"), json.loads((FOLDER / "revit_build_data.json").read_text("utf-8"))
     exits = {e["door"]: e["exit"] for e in marks["exits"]}
-    enclosure = {f"D{k:02d}" for k, d in enumerate(data["doors"], start=1) if d["house_id"][2:] in ("W", "E")}
-    assert set(exits) == enclosure == {"D01", "D02", "D07", "D08"}
-    assert set(exits.values()) == {"Exit stair enclosure"}
+    number = {d["house_id"]: f"D{k:02d}" for k, d in enumerate(data["doors"], start=1)}
+    enclosure = {n for h, n in number.items() if h[2:] in ("W", "E")}
+    out = {n for h, n in number.items() if h[2:] in ("WO", "EO")}
+    assert enclosure == {"D01", "D02", "D07", "D08"} and out == {"D05", "D06"}
+    assert {d for d, w in exits.items() if w == "Exit stair enclosure"} == enclosure
+    assert {d for d, w in exits.items() if w == "Exterior door at discharge"} == out
+    assert set(exits) == enclosure | out
     interior = build.interior_of()
     assert sorted(d["id"] for d in interior["doors"] if "exit_kind" in d) == ["L1E", "L1W", "L2E", "L2W"]
 

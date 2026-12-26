@@ -220,7 +220,7 @@ public sealed class FoundBesideTicksTests
         Assert.Contains("both.Children.Add(FoundPanel(found));", step, StringComparison.Ordinal);
         Assert.Contains("CauseCardsView.Link(words, () => _do.Zoom(ids))", step, StringComparison.Ordinal);
         // the list never answers: the panel calls no Choose
-        var panel = step[step.IndexOf("private W.UIElement FoundPanel(", StringComparison.Ordinal)..step.IndexOf("internal const string MoreFactsTag", StringComparison.Ordinal)];
+        var panel = step[step.IndexOf("private W.UIElement FoundPanel(", StringComparison.Ordinal)..step.IndexOf("private C.Button ShowLink(", StringComparison.Ordinal)];   // FoundPanel alone (main's Ground row follows it now)
         Assert.DoesNotContain("Choose", panel, StringComparison.Ordinal);
     }
 }
