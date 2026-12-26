@@ -188,7 +188,9 @@ public sealed class SetupFrameTests
         Assert.Contains("box1.MinWidth = 0;", controls, StringComparison.Ordinal);       // More facts' boxes keep their 70 px
         Assert.Contains("SetupFrame.Chip(g.Source)", controls, StringComparison.Ordinal);
         Assert.DoesNotContain("W.FontStyles.Italic", controls, StringComparison.Ordinal);
-        Assert.Contains("grid.SizeChanged += (_, _) => inside.Width = Math.Max(0, grid.ActualWidth", controls, StringComparison.Ordinal);
+        // the groups' words at the box's left, the chevron at its right: now the dropdowns' own look (GOD-55, menu.box)
+        Assert.Contains("box.SetResourceReference(W.FrameworkElement.StyleProperty, MenuBoxStyle);", controls, StringComparison.Ordinal);
+        Assert.Contains("HorizontalContentAlignment = W.HorizontalAlignment.Left", controls, StringComparison.Ordinal);
         Assert.DoesNotContain("box.SizeChanged", controls, StringComparison.Ordinal);       // the box's own width never shrinks
         Assert.Contains("_continue.IsEnabled = Page == SetupPage.Project ? waits is null : !SetupSteps.AddressMissing(live)", Src("SetupView.cs"), StringComparison.Ordinal);
         // each button writes the mark's own word, named short on the button

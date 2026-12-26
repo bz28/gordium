@@ -1120,8 +1120,8 @@ internal sealed class RoomsStep : ISetupStep
                     Content = new C.ScrollViewer { Content = names, MaxHeight = NoListMaxHeight, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto },
                     Margin = new W.Thickness(0, 0, 0, 8), IsExpanded = _open.Contains(listKey),
                 };
-                fold.Expanded += (_, _) => _open.Add(listKey);
-                fold.Collapsed += (_, _) => _open.Remove(listKey);
+                fold.Expanded += SetupControls.OwnFold(fold, () => _open.Add(listKey));
+                fold.Collapsed += SetupControls.OwnFold(fold, () => _open.Remove(listKey));
                 panel.Children.Add(fold);
             }
             // something would fail: Go back is the primary and first, Save plain (live check of build 19), as Save and
