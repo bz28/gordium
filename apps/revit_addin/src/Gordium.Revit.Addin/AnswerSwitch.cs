@@ -34,7 +34,7 @@ internal static class AnswerSwitch
         var blank = shown is null;
         var combo = new C.ComboBox
         {
-            Tag = MenuTag, IsEditable = false, IsTextSearchEnabled = false, MinWidth = 110, MaxDropDownHeight = SetupFacts.DropDownHeight(choices.Count + 1),
+            Tag = MenuTag, IsEditable = false, MinWidth = 110, MaxDropDownHeight = SetupFacts.DropDownHeight(choices.Count + 1),
             HorizontalAlignment = W.HorizontalAlignment.Right, VerticalAlignment = W.VerticalAlignment.Center,
             ToolTip = blank ? "Not answered: the rules that need it say needs review." : said,
         };
@@ -54,13 +54,47 @@ internal static class AnswerSwitch
         };
         C.ToolTipService.SetShowOnDisabled(clear, true);
         combo.Items.Add(clear);
-        var start = shown is null ? null : combo.Items.OfType<C.ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, shown));
-        combo.SelectedItem = start;
-        // only the architect's own pick is a choice (focused review of #666's key fix, round 6): a selection made in the
-        // open list, by a click or by Enter / F4 / Alt+Up / Alt+Down there. Any other change of selection (the wheel over
-        // it while it has the keyboard, which WPF turns into a move; a UI Automation Select while the list is closed; one
-        // set from code) is put back as it was and passed on as nothing, so no Save writes what nobody chose. The keys that
-        // would move a closed menu open it first (PreviewKeyDown below)
+        combo.SelectedItem = shown is null ? null : combo.Items.OfType<C.ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, shown));
+        PickOnly(combo, () =>
+        {
+            if (combo.SelectedItem is not C.ComboBoxItem item)
+                return;
+            if (ReferenceEquals(item, clear))
+            {
+                forget(combo);
+                return;
+            }
+            var tap = ChooseMenu.Pick(chosen, held, (string)item.Tag);
+            if (tap.Tap == YesNoTap.Choose)
+                choose(combo, tap.Value!);
+            else if (tap.Tap == YesNoTap.Forget)
+                forget(combo);
+        });
+        var hint = new C.TextBlock { Text = ChooseMenu.Blank, IsHitTestVisible = false, Margin = new W.Thickness(9, 0, 24, 0), VerticalAlignment = W.VerticalAlignment.Center };
+        EntryView.Typed(hint, "type.body");
+        hint.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
+        hint.Visibility = blank ? W.Visibility.Visible : W.Visibility.Collapsed;
+        var grid = new C.Grid { HorizontalAlignment = W.HorizontalAlignment.Right, VerticalAlignment = W.VerticalAlignment.Center };
+        grid.Children.Add(combo);
+        grid.Children.Add(hint);
+        return grid;
+    }
+
+    /// <summary>Setup's one rule for a dropdown (#666, GOD-208): it answers only on a pick in its open list, by a click
+    /// or by Enter / F4 / Alt+Up / Alt+Down there (<paramref name="pick"/> is then called, the selection being the pick).
+    /// A WPF ComboBox moves a closed list's selection on the arrows, Home, End, Left and Right (with or without Shift or
+    /// Ctrl), on a typed letter (text search is turned off here) and on the wheel while it has the keyboard, and a Save
+    /// then wrote an answer nobody chose. Closed, those keys and Space open the list first, so they never move it (any
+    /// modifier but Alt: a ComboBox opens by itself only on Alt+Up / Alt+Down and F4). Any other change of selection
+    /// (the wheel, a UI Automation Select while the list is closed, one set from code) is put back as it was and passes
+    /// nothing on. Call it once the dropdown shows its first selection, in place of a SelectionChanged
+    /// handler of its own.</summary>
+    internal static void PickOnly(C.ComboBox combo, Action pick)
+    {
+        ArgumentNullException.ThrowIfNull(combo);
+        ArgumentNullException.ThrowIfNull(pick);
+        combo.IsTextSearchEnabled = false;
+        var start = combo.SelectedItem;
         var committing = false;
         var reverting = false;
         combo.SelectionChanged += (_, _) =>
@@ -74,22 +108,8 @@ internal static class AnswerSwitch
                 reverting = false;
                 return;
             }
-            if (combo.SelectedItem is not C.ComboBoxItem item)
-                return;
-            if (ReferenceEquals(item, clear))
-            {
-                forget(combo);
-                return;
-            }
-            var tap = ChooseMenu.Pick(chosen, held, (string)item.Tag);
-            if (tap.Tap == YesNoTap.Choose)
-                choose(combo, tap.Value!);
-            else if (tap.Tap == YesNoTap.Forget)
-                forget(combo);
+            pick();
         };
-        // closed, a key opens the list rather than moving the answer, as the button it replaced did: Space, the arrows,
-        // Home, End and the page keys, with any modifier but Alt (a ComboBox opens by itself only on Alt+Up / Alt+Down and
-        // F4; text search is off). Open, a key that commits the highlighted line is marked, so its selection counts
         combo.PreviewKeyDown += (_, e) =>
         {
             var alt = (W.Input.Keyboard.Modifiers & W.Input.ModifierKeys.Alt) != 0;
@@ -112,21 +132,14 @@ internal static class AnswerSwitch
             }
             else if (combo.IsDropDownOpen && (key is W.Input.Key.Enter or W.Input.Key.F4 || alt && key is W.Input.Key.Up or W.Input.Key.Down))
             {
+                // WPF closes the list, then selects the highlighted line: that selection is the pick
                 committing = true;
                 combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Loaded);
             }
         };
-        // the list no taller than the pane gives it, so a long one scrolls inside on a short pane (live eval of #666)
-        // (every row the list holds when it opens: the separator, and a held value that is none of the choices, included)
+        // the list no taller than the pane gives it, toward the side with room, so a long one scrolls inside on a short
+        // pane (live eval of #666): every dropdown sharing this rule
         combo.DropDownOpened += (_, _) => FitList(combo, combo.Items.Count);
-        var hint = new C.TextBlock { Text = ChooseMenu.Blank, IsHitTestVisible = false, Margin = new W.Thickness(9, 0, 24, 0), VerticalAlignment = W.VerticalAlignment.Center };
-        EntryView.Typed(hint, "type.body");
-        hint.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
-        hint.Visibility = blank ? W.Visibility.Visible : W.Visibility.Collapsed;
-        var grid = new C.Grid { HorizontalAlignment = W.HorizontalAlignment.Right, VerticalAlignment = W.VerticalAlignment.Center };
-        grid.Children.Add(combo);
-        grid.Children.Add(hint);
-        return grid;
     }
 
     /// <summary>A dropdown's list held to the room the pane gives it (<see cref="SetupFacts.DropDownIn"/>): down while the

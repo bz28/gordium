@@ -1326,7 +1326,9 @@ internal sealed class RoomsStep : ISetupStep
         menu.SelectedItem = b.Shown ?? PickLists.NotSet;
         W.Automation.AutomationProperties.SetName(menu, $"{b.Name}: {TickBoxes.Short(list.Mark)}");
         W.Automation.AutomationProperties.SetItemStatus(menu, b.Pending ? "suggested, not accepted" : b.Shown is null ? "not set" : b.Mine ? "chosen, not saved" : "saved");
-        menu.SelectionChanged += (_, _) =>
+        // only a pick in the open list (GOD-208: Setup's one dropdown rule, AnswerSwitch.PickOnly): a key or the wheel on the
+        // closed list never changes a room's function
+        AnswerSwitch.PickOnly(menu, () =>
         {
             var word = menu.SelectedItem as string;
             if (word is null || word == (b.Shown ?? PickLists.NotSet))
@@ -1334,7 +1336,7 @@ internal sealed class RoomsStep : ISetupStep
             // Not set, or back to what the mark holds: the pick taken back (a blank is never written)
             ListPages.Touch(_open, b.Id);
             _do.Pick(list.Mark, b.Id, b.Name, word == PickLists.NotSet || word == b.Held ? null : word);
-        };
+        });
         // "suggested" after the menu, as a one-pick row's tag (one place for a row's state on every page)
         var tag = Muted(b.Pending ? TickBoxes.SuggestedWord : "", wrap: false);
         tag.Tag = b.Pending ? SuggestedTag : null;
