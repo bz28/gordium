@@ -268,6 +268,7 @@ CITES = {
     "310.4.1": (BCNYS, 80, "Care facilities for five or fewer persons receiving care that are within a single-family "
                 "dwelling are permitted to comply with the Residential Code of New York State provided an automatic "
                 "sprinkler system is installed"),
+    "508.5.2": (BCNYS, 149, "Live/work units shall be classified as a Group R-2 occupancy."),
     "310.4.2": (BCNYS, 80, "Owner-occupied lodging houses with five or fewer guest rooms shall be constructed in "
                 "accordance with this code or the Residential Code of New York State"),
 }
@@ -1418,6 +1419,109 @@ ADU_COUNT_CONFLICT = "Correct the ADU or the ADUs on the parcel: they disagree"
 # a separate means of egress stated No beside townhouse units (review round 3 of GOD-12 PR 5: both asked "Set …")
 BNB_CONFLICT = "Correct the bed and breakfast or the facts it disagrees with: they disagree"
 EGRESS_CONFLICT = "Correct the separate means of egress or the townhouse units: they disagree"
+# the stated occupancy groups or use against the dwelling units the rooms' unit marks name (GOD-259)
+UNITS_GROUP_CONFLICT = "Correct the occupancy groups, the use or the rooms' unit marks: they disagree"
+
+
+def unit_marks(interior) -> dict | None:
+    """The rooms' unit marks (rooms[].unit, the Revit room mark Gordium: Unit: the architect's statement of which
+    dwelling unit each room belongs to) as the code decision reads them, or None where no room carries one (most
+    models: the Rhino plugin sends none). Plain code over the description, never Gordium's own grouping of rooms
+    (model_measurement/routes/dwelling_units.py, a reading that runs only after the decision).
+
+    `fewest`: the fewest dwelling units the marks can name: the distinct names, two names differing only in capitals
+    or spaces taken as one ("Apt 1", "apt1"), a mark naming several units ("1A, 1B") or one that can't be read left
+    out, and a name whose every room is a toilet, closet or storeroom, or states a function no dwelling unit's rooms
+    can all have (Table 1004.5's business, mercantile...: routes.dwelling_units.NOT_DWELLING), left out too.
+    `most`: the most they can name, only where that is known: every room carries one name, or is plainly no unit's
+    (a corridor, lobby, toilet, closet or storeroom by its use, or a function no dwelling unit has), no name is
+    given on two or more levels (one name per floor, "Unit A" on each, may be one unit or several: the count is
+    unknown), and no two names differ only in capitals or spaces; else None. `names`: the names, as `fewest`
+    counts them."""
+    from model_measurement.routes.dwelling_units import _SEVERAL, NOT_DWELLING, NOT_LIVED_IN
+    from model_measurement.routes.floor import function_of
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if not isinstance(rooms, list):
+        return None
+    raw, levels, lived, known = {}, {}, set(), True
+    for room in rooms:
+        if not isinstance(room, dict):
+            known = False
+            continue
+        mark, use, fn = room.get("unit"), room.get("use"), function_of(room)
+        plainly_not = use in ("corridor", "lobby", *NOT_LIVED_IN) or (isinstance(fn, str) and fn in NOT_DWELLING)
+        if mark is None or isinstance(mark, str) and not mark.strip():
+            known = known and plainly_not          # a room with no mark that may be a unit's: the most isn't known
+            continue
+        text = " ".join(str(mark).split()) if isinstance(mark, (str, int)) and not isinstance(mark, bool) else None
+        if text is None or _SEVERAL.search(text):
+            known = False                         # several units in one mark, or a mark that can't be read
+            continue
+        raw.setdefault(text, set())
+        levels.setdefault(text, set()).add(room.get("level"))
+        if not plainly_not:
+            lived.add(text)
+    if not raw:
+        return None
+    one = {}
+    for name in raw:
+        one.setdefault("".join(name.casefold().split()), []).append(name)
+    names = sorted(min(same) for same in one.values() if any(n in lived for n in same))
+    alike = any(len(same) > 1 for same in one.values())
+    spread = any(len(at) > 1 for at in levels.values())
+    return {"names": names, "fewest": len(names),
+            "most": len(raw) if known and not alike and not spread else None}
+
+
+def _groups_words(groups) -> str:
+    return ("Group " if len(groups) == 1 else "Groups ") + _joined(list(groups))
+
+
+def units_contradiction(values: dict | None, building, interior) -> str | None:
+    """Why the stated occupancy groups or use can't be taken, where the rooms' unit marks (unit_marks) contradict
+    them, or None. In the law's words: Group R-2 is "occupancies containing sleeping units or more than two dwelling
+    units" (BCNYS 310.3), Group R-3 "Buildings that do not contain more than two dwelling units" (310.4), and the
+    Residential Code's dwellings hold "one or two dwelling units" (RCNYS R202 DWELLING, R101.2 items 1, 2 and 4).
+
+    - Group R-3 stated (and no Group R-2), or a detached one- or two-family dwelling's use (HOUSES) or a bed and
+      breakfast's, beside marks naming three or more dwelling units at the fewest; never a townhouse stated (attached
+      units stated townhouse units: three or more "attached townhouse units", R202 TOWNHOUSE, R101.2 item 3, their
+      count read against the units in the attached building), nor where the lot may hold another building the marks
+      may count (a detached accessory dwelling unit, one not stated attached, or two or more primary buildings: 310.4
+      and R202 count a building's units, not the lot's).
+    - Group R-2 stated (and no Group R-3), its units stated dwelling units, not sleeping units (r2_sleeping_units No)
+      and no home occupation stated (a live/work unit is Group R-2 whatever the count, 508.5.2), beside marks naming
+      two or fewer dwelling units at the most (every room marked or plainly no unit's, no name on two levels).
+
+    Never on a model with no marks, nor on a count the marks can't give. It only ever takes a statement away (the
+    decision needs review, and every rule resting on the groups with it: egress.check), never adds a pass."""
+    marks = unit_marks(interior)
+    if marks is None:
+        return None
+    values = values or {}
+    given = {k: values[k] for k in FACTS if k in values}
+    facts, _ = _given({**given, **building} if isinstance(building, dict) else given)
+    groups = [g for g in facts.get("occupancy_groups") or [] if isinstance(g, str)]
+    use = values.get("use")
+    townhouse = use == ATTACHED and facts.get("townhouse_units") is True
+    others = (values.get("accessory_dwelling_unit") is True and values.get("adu_detached") is not False) or (
+        type(values.get("primary_buildings")) in (int, float) and values["primary_buildings"] > 1)
+    shown = "the rooms' unit marks (Gordium: Unit) name " + (
+        f"{marks['fewest']} dwelling unit{'s' if marks['fewest'] != 1 else ''} ({_joined(marks['names'])})")
+    if marks["fewest"] >= 3 and not townhouse and not others and ("R-3" in groups and "R-2" not in groups or use in HOUSES or use == BED_AND_BREAKFAST):
+        said = [f"{_groups_words(groups)} is stated" if len(groups) == 1 else f"{_groups_words(groups)} are stated"] \
+            if "R-3" in groups and "R-2" not in groups else []
+        if use in HOUSES or use == BED_AND_BREAKFAST:
+            said.append(f"the use is {HOUSES[use][0] if use in HOUSES else 'a bed and breakfast'}")
+        return (f"{_joined(said)}, but {shown}. A building with more than two dwelling units is Group R-2 (BCNYS 310.3); "
+                "Group R-3 and the Residential Code's dwellings hold at most two (BCNYS 310.4, RCNYS R202 DWELLING)")
+    if marks["most"] is not None and marks["most"] <= 2 and "R-2" in groups and "R-3" not in groups and \
+            facts.get("r2_sleeping_units") is False and values.get("home_occupation") is not True:
+        return (f"{_groups_words(groups)} {'is' if len(groups) == 1 else 'are'} stated, with dwelling units, not sleeping "
+                f"units, but {shown}, every room marked or plainly no unit's. Group R-2 holds sleeping units or more "
+                "than two dwelling units (BCNYS 310.3); a building of two or fewer is Group R-3 (BCNYS 310.4), unless its "
+                "units are live/work units (BCNYS 508.5.2)")
+    return None
 
 
 def _answer(code, why, cites, used, ask=None, assumes=(), headline=None):
@@ -1494,6 +1598,13 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         return _answer(None, "; ".join(bad), ["R101.2"], used,
                        f"correct {_marks(bad_keys)} on Project Information" if bad_keys else
                        "correct it on Project Information")
+    # the stated groups or use against the dwelling units the rooms' unit marks name (GOD-259): before the architect's
+    # choice of the Building Code too, whose rules read the groups
+    if why := units_contradiction(values, block if isinstance(block, dict) else None, interior):
+        used["unit_marks"] = unit_marks(interior)["names"]
+        return _answer(None, why, ["310.3", "310.4", "R202 DWELLING"] + (["508.5.2"] if "508.5.2" in why else []),
+                       used, f"correct {MARK['occupancy_groups']} or {MARK['use']}, or the rooms' unit marks "
+                       "(Gordium: Unit)", headline=UNITS_GROUP_CONFLICT)
     if facts.get("follows_building_code") is True:
         return _answer(BUILDING, "the architect applies the Building Code to it, as R101.2's exception permits",
                        ["R101.2 exception"], used)
