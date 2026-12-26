@@ -375,6 +375,32 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// (<see cref="GroupsFollowUse.Stale"/>): never sent until they are, as a doubted district (GOD-64).</summary>
     public const string GroupsStaleKey = "groups_unconfirmed";
 
+    /// <summary>The key <see cref="Needed"/> holds while stated facts contradict the stated occupancy groups and the
+    /// architect hasn't answered Setup's card (<see cref="GroupsContradiction"/>, GOD-264): never sent until the groups are
+    /// confirmed as stated or a fact is corrected, as <see cref="GroupsStaleKey"/>.</summary>
+    public const string ContradictionKey = "groups_contradicted";
+
+    /// <summary>As <see cref="ContradictionKey"/> where no groups are stated (nothing to confirm): Check project shows the
+    /// card, and "Check now anyway" still checks it (held at review, never a pass).</summary>
+    public const string ContradictionFixKey = "groups_contradicted_fix";
+
+    /// <summary>The stated facts that contradict the stated occupancy groups, as the worker's <c>model_shows</c> gave them
+    /// for the facts saved (null: none, or not known yet: Check project never waits on an answer not known).</summary>
+    public GroupsContradiction? Contradiction { get; init; }
+
+    /// <summary>The screen with the contradiction the worker gave (or none), its wait in <see cref="Needed"/> while
+    /// it stands unanswered (<see cref="GroupsContradiction.Open"/>), and its steps counted again.</summary>
+    public static SetupScreen WithContradiction(SetupScreen screen, SetupDraft? draft, GroupsContradiction? contradiction)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        var needed = screen.Needed.Where(k => k is not ContradictionKey and not ContradictionFixKey).ToList();
+        var shown = screen with { Contradiction = contradiction };
+        if (GroupsContradiction.Open(shown, draft))
+            needed.Add(contradiction!.Confirmable ? ContradictionKey : ContradictionFixKey);
+        shown = shown with { Needed = needed };
+        return shown with { Steps = SetupSteps.Of(shown, draft) };
+    }
+
     /// <summary>The lookup's doubt about the district, said on the district field (<see cref="ScreenOne.Doubt"/> with the
     /// draft the screen was built with), or null.</summary>
     public ZoneDoubt? ZoneDoubt { get; init; }
@@ -1799,7 +1825,8 @@ public static class SetupGate
         (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey)
         || needed.Contains(Marks.Address.Name)        // nor with no address: it decides the place (Ben, 2026-12-08)
         || needed.Contains(SetupScreen.ZoneDoubtKey)   // nor on a district the lookup doubts, unconfirmed (GOD-21 walkthrough)
-        || needed.Contains(SetupScreen.GroupsStaleKey); // nor on occupancy groups set for another use (GOD-64)
+        || needed.Contains(SetupScreen.GroupsStaleKey)  // nor on occupancy groups set for another use (GOD-64)
+        || needed.Contains(SetupScreen.ContradictionKey); // nor on groups other facts contradict, unanswered (GOD-264)
 
     /// <summary>Whether Check project shows the form: something needed is missing, unless the architect already chose
     /// "Check now anyway" for exactly what is missing (or more) in this session: a fact newly missing shows it again.</summary>

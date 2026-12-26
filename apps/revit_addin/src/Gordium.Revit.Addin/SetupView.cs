@@ -25,6 +25,10 @@ internal sealed record SetupHandlers(
     /// <summary>A tab chosen: "" for Project, <see cref="SetupView.RoomsTab"/> or <see cref="SetupView.CodesTab"/>.</summary>
     public Action<string> Tab { get; init; } = _ => { };
 
+    /// <summary>"Check as stated" on the card where stated facts contradict the occupancy groups (GOD-264,
+    /// <see cref="GroupsContradiction"/>): the stamp written on Project Information at once (one Ctrl+Z).</summary>
+    public Action ConfirmGroups { get; init; } = () => { };
+
     /// <summary>A screen of the flow shown (GOD-21): by Back, Continue, a progress bar part, or the summary's Edit (its
     /// second argument true: Back and Continue then return to the summary). Nothing is written.</summary>
     public Action<SetupPage, bool> Page { get; init; } = (_, _) => { };

@@ -79,7 +79,8 @@ internal sealed class SetupControls
     {
         var chosen = _draft.Chosen(f.Mark);
         var shown = chosen ?? f.CurrentChoice?.Value ?? f.Current;
-        box.Children.Add(Control(f, shown, chosen));
+        var control = Control(f, shown, chosen);
+        box.Children.Add(control);
         foreach (var g in _screen.Suggestions.Where(x => x.Mark == f.Mark))
             box.Children.Add(Suggested(g));
         // the stories: how Gordium counts them from the levels, each level said against R202 (a suggestion only when every
@@ -103,8 +104,73 @@ internal sealed class SetupControls
             keep.Click += (_, _) => ChooseFrom(keep, f.Mark, held);
             box.Children.Add(keep);
         }
+        // stated facts contradicting the groups (GOD-264): the checker's own words, what checking as stated means, its two
+        // answers; once confirmed, who and when (the card stays, so the confirmation is never out of sight)
+        if (f.Mark == Marks.OccupancyGroups && _screen.Contradiction is { } contradiction)
+            box.Children.Add(ContradictionCard(contradiction, control));
         if (f.Problem is not null && (chosen is null || !_draft.Changes(f)))      // shown until a choice writes over it
             box.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 3), PanelTokens.StatusReview));
+    }
+
+    /// <summary>The card where stated facts contradict the stated occupancy groups (GOD-264, <see cref="GroupsContradiction"/>):
+    /// each conflict in the checker's words, the line saying what "Check as stated" means, and its two buttons; confirmed,
+    /// the line saying who confirmed it and when. Its words are all the checker's but the buttons' and the confirmed line.</summary>
+    internal W.UIElement ContradictionCard(GroupsContradiction c, W.DependencyObject groups)
+    {
+        var card = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = ContradictionTag };
+        var open = GroupsContradiction.Open(_screen, _draft);
+        card.Children.Add(Ink(Words(c.Confirmed ? c.Title : c.Headline, Caption, semibold: true, wrap: true),
+                              c.Confirmed ? PanelTokens.TextMuted : PanelTokens.StatusReview));
+        foreach (var x in c.Conflicts)
+            card.Children.Add(Muted(Sentence(x.Why), top: 2));
+        if (c.Confirmed)
+        {
+            card.Children.Add(Words(c.ConfirmedLine!, Caption, wrap: true, top: 4));
+            return card;
+        }
+        if (c.StampLapsed)
+            card.Children.Add(Muted(GroupsContradiction.Lapsed, top: 4));
+        if (!open)
+        {
+            // a fact it reads chosen anew and not saved: the card answers the facts saved, so Save asks again
+            card.Children.Add(Muted(GroupsContradiction.AfterSave, top: 4));
+            return card;
+        }
+        if (!c.Confirmable || c.Risk is null)
+        {
+            card.Children.Add(Muted(GroupsContradiction.NotConfirmable, top: 4));
+            return card;
+        }
+        card.Children.Add(Words(c.Risk, Caption, wrap: true, top: 4));
+        var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        var fix = Button(GroupsContradiction.FixWords, primary: false, GroupsContradiction.FixTip(c));
+        fix.Margin = new W.Thickness(0, 0, 8, 0);
+        fix.Click += (_, _) => FocusIn(groups);
+        row.Children.Add(fix);
+        var confirm = Button(GroupsContradiction.CheckWords, primary: false, GroupsContradiction.CheckTip);
+        confirm.Click += (_, _) => { Used = confirm; _do.ConfirmGroups(); };
+        row.Children.Add(confirm);
+        card.Children.Add(row);
+        return card;
+    }
+
+    /// <summary>The contradiction card's tag (renders and tests find it by it).</summary>
+    internal const string ContradictionTag = "groups_contradiction";
+
+    private static string Sentence(string why) =>
+        why.Length == 0 ? why : char.ToUpperInvariant(why[0]) + why[1..] + (why.EndsWith('.') ? "" : ".");
+
+    /// <summary>The keyboard into the first control under <paramref name="root"/> that takes it (the groups' ticks).</summary>
+    private static void FocusIn(W.DependencyObject root)
+    {
+        if (root is W.UIElement { Focusable: true } e && e is C.Control)
+        {
+            e.Focus();
+            (e as W.FrameworkElement)?.BringIntoView();
+            return;
+        }
+        foreach (var child in W.LogicalTreeHelper.GetChildren(root).OfType<W.DependencyObject>())
+            FocusIn(child);
     }
 
     /// <summary>A fact's help as its title's hover says it: the one help sentence, then the law's whole words.</summary>

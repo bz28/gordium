@@ -379,6 +379,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     # and the description as the laws read it: its building block without them, for every reader of the block (the
     # routes' facts, the occupant loads, the escape openings' links), the fingerprint still the description's own
     law_interior = {**interior, "building": law_building} if held and isinstance(building, dict) else interior
+    # the groups read though stated facts disagree with them, on the architect's confirmation (GOD-264,
+    # code_scope.decide): every row reading them cites it, and so does the Existing Building Code's own line
+    sure = scope.get("confirmed") if scope is not None else None
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
     for law in would:                   # chosen out in Setup: one item and its section, never a row of its rules
         if law not in run:
@@ -419,6 +422,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         elif held and law.get("runs_for"):
             mine.append(_own_item(law, f"{law['short'].lower()}.{UNITS_HELD_ID}", UNITS_HELD_NAME, present.REVIEW,
                                   UNITS_HELD_WHY.format(why=held[0], ask=held[1])))
+        elif sure and law.get("runs_for"):      # the groups read on the architect's confirmation: said, as the hold is
+            mine.append(_own_item(law, f"{law['short'].lower()}.{UNITS_CONFIRMED_ID}", UNITS_CONFIRMED_NAME,
+                                  present.NOT_APPLICABLE, sure["words"]))
+        if sure:                                # and on every row whose rule reads them
+            mine = _cite_confirmation(mine, law, sure)
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
             mine += existing_work.level_items(law, building, interior,
                                               lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
@@ -630,6 +638,13 @@ SCOPE_NAME = "This building is under the {book}"
 # GOD-259): the Existing Building Code's own line (the Building Code's and the Residential Code's say it in their code
 # decision line)
 UNITS_HELD_ID = "groups_contradicted"
+UNITS_CONFIRMED_ID = "groups_confirmed"
+UNITS_CONFIRMED_NAME = "The occupancy groups are read as stated, as confirmed"
+# a row whose rule reads the groups, the groups confirmed as stated (_cite_confirmation)
+CONFIRMED_ROW = "It reads the occupancy groups as stated ({groups}), as {by} confirmed on {at} ({mark})."
+# the measures worked out from the groups (code_scope.DERIVED), and the groups themselves
+GROUP_MEASURES = frozenset({"occupancy_groups"} | {m for m, (fact, _) in code_scope.DERIVED.items()
+                                                    if fact == "occupancy_groups"})
 UNITS_HELD_NAME = existing_work.HELD_LINE   # "The occupancy groups disagree with what else is stated"
 UNITS_HELD_WHY = ("Gordium doesn't read the stated occupancy groups: {why}. So every rule resting on the groups needs "
                   "review. To settle it, {ask}")
@@ -1122,6 +1137,34 @@ def _measured_building(measured) -> dict:
     if not isinstance(got, dict) or not isinstance(got.get("measures"), dict):
         return {"measures": {}, "not_measured": {}, "more": {}}
     return got
+
+
+def _reads_groups(rule) -> bool:
+    """Whether a rule's formulas name the groups or a measure worked out from them (GROUP_MEASURES); a formula that
+    can't be read is taken to (said, never left unsaid)."""
+    for key in ("applies_when", "check", "met_when"):
+        text = rule.get(key) if isinstance(rule, dict) else None
+        if isinstance(text, str) and text.strip():
+            try:
+                if formula_names(text) & GROUP_MEASURES:
+                    return True
+            except Exception:
+                return True
+    return False
+
+
+def _cite_confirmation(items: list[dict], law: dict, sure: dict) -> list[dict]:
+    """Each row whose rule reads the groups, with the confirmation it rests on (CONFIRMED_ROW) after its own words."""
+    reading = {r["id"] for r in law["rules"] if isinstance(r, dict) and isinstance(r.get("id"), str) and _reads_groups(r)}
+    said = CONFIRMED_ROW.format(groups=", ".join(sure["groups"]), by=sure["by"], at=sure["at"], mark=sure["mark"])
+    out = []
+    for i in items:
+        if i.get("rule") in reading:
+            i = {**i, "reason": f"{i['reason']} {said}".strip() if isinstance(i.get("reason"), str) else said,
+                 "detail": {**i["detail"], "line": f"{i['detail'].get('line') or ''} {said}".strip()}
+                 if isinstance(i.get("detail"), dict) else i.get("detail"), "groups_confirmed": True}
+        out.append(i)
+    return out
 
 
 def _without_groups(facts, groups=None):

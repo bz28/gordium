@@ -29,7 +29,10 @@ which, in plain words. Never a guess for the Residential Code (principle 4).
 """
 
 import functools
+import hashlib
+import json
 import math
+import re
 from pathlib import Path
 
 RESIDENTIAL = "residential_code"
@@ -176,6 +179,11 @@ FACTS = {
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
+    # the architect's confirmation that the stated occupancy groups stand though other stated facts disagree with them
+    # (GOD-264: Revit's Gordium: Groups confirmed as stated, the stamp the Setup form writes on "Check as stated"):
+    # read by decide alone, and only where it matches what disagrees exactly (confirmed); any other value is no
+    # confirmation, never an error (the hold it would lift stays)
+    "groups_confirmed": "stamp",
 }
 GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1",
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
@@ -202,7 +210,9 @@ NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alter
                     "egress_balconies", "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses",
                     "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies",
                     # the type of construction limits the building, never says which book covers it (B2)
-                    "construction_type", "special_height_area_provisions", "unwalled_covered_areas")
+                    "construction_type", "special_height_area_provisions", "unwalled_covered_areas",
+                    # the groups' confirmation (GOD-264): decide reads it itself, against what disagrees (confirmed)
+                    "groups_confirmed")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -327,6 +337,8 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "special_door_hardware": "Gordium: Special door hardware",
         "alternative_systems": "Gordium: Alternative systems or exit signs",
         "accessory_occupancies": "Gordium: Accessory occupancies",
+        # the groups' confirmation (GOD-264): the stamp the Setup form writes, never typed
+        "groups_confirmed": "Gordium: Groups confirmed as stated",
         # Chapters 5 and 6's (B2): the type of construction (602)
         "construction_type": "Gordium: Construction type",
         "special_height_area_provisions": "Gordium: Special height and area provisions",
@@ -560,7 +572,8 @@ def _given(building) -> tuple[dict, list[str]]:
              (kind == "smokeproof" and (type(v) is bool or v == SOME_SMOKEPROOF)) or \
              (kind == "construction_type" and v in CONSTRUCTION_ANSWERS) or \
              (kind == "method" and v in METHODS) or (kind == "level" and v in LEVELS) or \
-             (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
+             (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v)) or \
+             kind == "stamp"          # any value: only one matching what disagrees confirms anything (confirmed)
         if kind is None:
             bad.append(f"the building block sends {value_words(k)}, which is no fact Gordium reads (it reads "
                        f"{', '.join(fact_words(f) for f in FACTS if f != 'facts_not_sent')})")   # each, marked or not
@@ -1447,6 +1460,148 @@ GROUP_CONFLICTS = frozenset({UNITS_GROUP_CONFLICT, USE_GROUP_CONFLICT, USE_UNITS
                              ADU_COUNT_CONFLICT, GROUP_UNITS_CONFLICT})
 
 
+# The architect's confirmation that the stated occupancy groups stand though other stated facts disagree with them
+# (GOD-264, Ben: "check against what they selected"): the stamp the Setup form writes on its question card's "Check as
+# stated" (Revit's Gordium: Groups confirmed as stated, a JSON text: format, key, groups, by, at). It holds only while
+# it matches exactly what it was given against (confirm_key): the groups, the use, every count and fact the holds read,
+# and the rooms' unit marks; any change, a stamp typed over, or one that can't be read lapses it, and the hold returns
+# (principle 4: never a pass on a statement nobody made). Only where groups are stated and read: with none, nothing
+# stated can be checked by (the card's "Fix it" alone).
+GROUPS_CONFIRMED = "groups_confirmed"
+CONFIRMED_FORMAT = "gordium.groups_confirmed/1"
+CONFIRMED_WHY = ("Gordium reads the occupancy groups as stated ({groups}), as {by} confirmed on {at} ({mark}), "
+                 "against what disagrees: {against}")
+# the lot facts and the building block's facts the holds read (_decide, _held, units_contradiction), whose values the
+# key is a fingerprint of: a change to any lapses the confirmation (more lapse than needed is safe; fewer never is)
+_KEY_LOT = ("use", "dwelling_units", "primary_buildings", "attached_units_in_building", "accessory_dwelling_unit",
+            "adu_detached", "adus_on_parcel", "home_occupation")
+_KEY_BUILDING = ("occupancy_groups", "townhouse_units", "r2_sleeping_units", "follows_building_code")
+_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _key_value(v):
+    """A value as the key reads it: a whole float as its int (4.0 and 4 are one count), a list of groups in order."""
+    if type(v) is float and v.is_integer():
+        return int(v)
+    if isinstance(v, list) and all(isinstance(g, str) for g in v):
+        return sorted(v)
+    return v
+
+
+def _block_of(values, building) -> dict:
+    """The building facts as the decision reads them: the check's values' own, the building block's over them."""
+    values = values if isinstance(values, dict) else {}
+    return {**{k: v for k, v in values.items() if k in FACTS}, **(building if isinstance(building, dict) else {})}
+
+
+def confirm_key(values: dict | None, building, interior) -> str:
+    """The fingerprint a confirmation is given against: every fact the group holds read (_KEY_LOT, _KEY_BUILDING) and
+    the rooms' unit marks as the decision reads them (unit_marks), as stated. Plain code, the same in the Setup form's
+    reading (model_shows) and the check's."""
+    values = values if isinstance(values, dict) else {}
+    block = _block_of(values, building)
+    data = {"format": CONFIRMED_FORMAT, "lot": {k: _key_value(values.get(k)) for k in _KEY_LOT},
+            "building": {k: _key_value(block.get(k)) for k in _KEY_BUILDING}, "unit_marks": unit_marks(interior)}
+    text = json.dumps(data, sort_keys=True, ensure_ascii=True, default=repr, allow_nan=True)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def stated_groups(values, building) -> list[str] | None:
+    """The occupancy groups stated and read (code_scope._given), or None where none are, or they can't be read."""
+    got, _ = _given({k: v for k, v in _block_of(values, building).items() if k == "occupancy_groups"})
+    return list(got["occupancy_groups"]) if got.get("occupancy_groups") else None
+
+
+def stamp_of(values, building) -> dict | None:
+    """The confirmation stamp as stated (the building block's, else the check's values'), read: a mapping or its JSON
+    text, of CONFIRMED_FORMAT, with a key, the groups, who and the day; anything else None (no confirmation)."""
+    for source in (building, values):
+        v = source.get(GROUPS_CONFIRMED) if isinstance(source, dict) else None
+        if v is None:
+            continue
+        if isinstance(v, str):
+            try:
+                v = json.loads(v)
+            except ValueError:
+                return None
+        ok = isinstance(v, dict) and v.get("format") == CONFIRMED_FORMAT and isinstance(v.get("key"), str) and \
+            isinstance(v.get("by"), str) and v["by"].strip() and isinstance(v.get("at"), str) and \
+            _DAY.fullmatch(v["at"]) and isinstance(v.get("groups"), list) and \
+            all(isinstance(g, str) for g in v["groups"])
+        return {"key": v["key"], "groups": sorted(v["groups"]), "by": " ".join(v["by"].split()), "at": v["at"]} \
+            if ok else None
+    return None
+
+
+def confirmed(values, building, interior) -> dict | None:
+    """The architect's confirmation of the stated groups (stamp_of), only where it matches exactly: groups stated and
+    read, the same groups, and the key of the facts as they stand now (confirm_key); else None."""
+    stamp = stamp_of(values, building)
+    if stamp is None:
+        return None
+    groups = stated_groups(values, building)
+    if groups is None or stamp["groups"] != sorted(groups) or \
+            stamp["key"] != confirm_key(values, building, interior):
+        return None
+    return {**stamp, "groups": groups}
+
+
+def _as_confirmed(groups, used) -> dict:
+    """A dwelling's facts disagreeing on how many dwelling units it holds (USE_UNITS_CONFLICT,
+    USE_DWELLING_UNITS_CONFLICT, ADU_COUNT_CONFLICT), the groups confirmed as stated (decide): none of the dwellings
+    R101.2 lists can be shown, so the Building Code, which reads the groups (101.2: every other building)."""
+    return _answer(BUILDING, f"a building of {_groups_words(groups)} as stated: the stated facts disagree on what dwelling it "
+                   "is, so none of the dwellings R101.2 lists can be shown (101.2)", ["R101.2", "101.2"], used)
+
+
+def _risk(groups, held, through, values) -> str:
+    """What checking as stated means, in one line for the card before the click: by which groups' rules, under which
+    book, and what the other facts would make it instead."""
+    heads = {h["ask_headline"] for h in held}
+    if through["code"] == RESIDENTIAL:
+        book = "under the Residential Code, which reads no group, as its use states"
+    else:
+        book = f"by {_groups_words(groups)}'s rules" + (" under the Building Code" if through["code"] == BUILDING else "")
+    nots = []
+    if heads & {GROUP_UNITS_CONFLICT, UNITS_GROUP_CONFLICT} and "R-3" in groups and "R-2" not in groups:
+        nots.append("not by Group R-2's, which a building of more than two dwelling units is (BCNYS 310.3)")
+    elif UNITS_GROUP_CONFLICT in heads and "R-2" in groups and "R-3" not in groups:
+        nots.append("not by Group R-3's, which a building of two or fewer dwelling units is (BCNYS 310.4)")
+    elif UNITS_GROUP_CONFLICT in heads:
+        nots.append("not by the dwelling units the rooms' unit marks name")
+    if USE_GROUP_CONFLICT in heads:
+        use = (values or {}).get("use")
+        nots.append("not by Group R's, which a use people sleep in is (BCNYS 310)" if not any(
+            g.startswith("R-") for g in groups) and use not in HOUSES and use != ATTACHED else
+            "not as the dwelling its use states (Group R-3, or the Residential Code)")
+    if heads & {USE_UNITS_CONFLICT, USE_DWELLING_UNITS_CONFLICT, ADU_COUNT_CONFLICT}:
+        nots.append("whatever the right count of dwelling units is")
+    return f"Gordium will check it {', '.join([book, *nots])}."
+
+
+def contradiction(values: dict | None, building, uses=None, place=None, interior=None) -> dict | None:
+    """The stated facts that contradict the stated groups (GROUP_CONFLICTS), for the Setup form's question card before
+    any check (model_shows), from the very holds decide gives, or None where there are none. `conflicts`: each hold's
+    headline, why, cites and what settles it; `confirmable`: groups stated and read (else "Fix it" alone); `risk`: what
+    "Check as stated" means (_risk), `key`: the fingerprint the stamp must carry (confirm_key), `confirmed`: who and
+    when, where a stamp matches now; `stamp_lapsed`: a stamp stated that no longer matches."""
+    held, through = _conflicts(values or {}, building, uses, place, interior)
+    if not held:
+        return None
+    groups = stated_groups(values, building)
+    stamp = confirmed(values, building, interior)
+    return {"headline": held[0]["ask_headline"],
+            "conflicts": [{"headline": h["ask_headline"], "why": h["why"], "ask": h["ask"], "cites": h["cites"]}
+                          for h in held],
+            "groups": groups, "confirmable": groups is not None,
+            "risk": _risk(groups, held, through, values) if groups else None,
+            "key": confirm_key(values, building, interior) if groups else None,
+            "format": CONFIRMED_FORMAT, "mark": MARK[GROUPS_CONFIRMED],
+            "confirmed": {"by": stamp["by"], "at": stamp["at"]} if stamp else None,
+            "stamp_lapsed": stamp is None and any(isinstance(d, dict) and d.get(GROUPS_CONFIRMED) is not None
+                                                  for d in (building, values))}
+
+
 # the Revit marks of lot facts the code decision doesn't read but its holds may name (Marks.cs)
 _LOT_MARK = {"primary_buildings": "Gordium: Primary buildings"}
 
@@ -1620,21 +1775,58 @@ def stories_bound(values: dict, facts: dict) -> tuple[int | None, str]:
 
 
 def decide(values: dict, building: dict | None, uses=None, place=None, interior=None) -> dict:
+    """Which book governs the building's egress (_held), held at review wherever stated facts contradict the stated
+    groups or what they rest on (GROUP_CONFLICTS, GOD-259), unless the architect confirmed the groups as stated
+    against exactly what disagrees (GOD-264: confirmed). Confirmed, the decision goes on as if each of those holds
+    weren't there, and says whose confirmation it rests on and what it was given against; anything else (no
+    confirmation, one that no longer matches, or one that can't be read) is the first hold, exactly as before."""
+    held, through = _conflicts(values, building, uses, place, interior)
+    if not held:
+        return through
+    stamp = confirmed(values, building, interior)
+    if stamp is None:
+        return held[0]
+    groups = stamp["groups"]
+    against = [h["why"] for h in held]
+    said = CONFIRMED_WHY.format(groups=_groups_words(groups), by=stamp["by"], at=stamp["at"],
+                                mark=MARK[GROUPS_CONFIRMED], against="; and ".join(against))
+    cites = through["cites"] + [c for h in held for c in h["cites"] if c not in through["cites"]]
+    return {**through, "why": f"{through['why']}. {said}" if through["why"] else said, "cites": cites,
+            "facts": {**through["facts"], GROUPS_CONFIRMED: {"by": stamp["by"], "at": stamp["at"], "groups": groups}},
+            "confirmed": {"by": stamp["by"], "at": stamp["at"], "groups": groups, "mark": MARK[GROUPS_CONFIRMED],
+                          "against": [{"headline": h["ask_headline"], "why": h["why"]} for h in held],
+                          "words": said}}
+
+
+def _conflicts(values, building, uses, place, interior) -> tuple[list[dict], dict]:
+    """Each hold of GROUP_CONFLICTS the stated facts give, in the order the decision meets them (each passed over to
+    find the next), and the decision once every one is passed over. With none, ([], the decision as it always was)."""
+    held, passed = [], frozenset()
+    got = _held(values, building, uses, place, interior, passed)
+    while got.get("ask_headline") in GROUP_CONFLICTS and got["ask_headline"] not in passed:
+        held.append(got)
+        passed |= {got["ask_headline"]}
+        got = _held(values, building, uses, place, interior, passed)
+    return held, got
+
+
+def _held(values: dict, building: dict | None, uses=None, place=None, interior=None, passed=frozenset()) -> dict:
     """Which book governs the building's egress (_decide), held at review wherever the rooms' unit marks contradict the
     stated groups or use (units_contradiction) and the answer isn't the Residential Code, which reads no group: a
     townhouse, or a lot that may hold another building, is left out of the contradiction only there (GOD-259, review
-    round 2). Under the Building Code, or undecided, the marks' hold comes first, whatever else held the decision."""
-    got = _decide(values, building, uses, place, interior)
+    round 2). Under the Building Code, or undecided, the marks' hold comes first, whatever else held the decision.
+    `passed`: the holds (GROUP_CONFLICTS' headlines) the architect's confirmation passes over (decide)."""
+    got = _decide(values, building, uses, place, interior, passed)
     if got["code"] == RESIDENTIAL or got.get("ask_headline") == UNITS_GROUP_CONFLICT:
         return got
     block = building if isinstance(building, dict) else None
-    if why := units_contradiction(values, block, interior, exempt=False):
+    if UNITS_GROUP_CONFLICT not in passed and (why := units_contradiction(values, block, interior, exempt=False)):
         return _units_held(why, dict(got["facts"]), interior)
     # the stated facts' own count of dwelling units in one building, more than two beside a stated Group R-3 (no
     # R-2), holds too, whatever path decided the book: the architect's choice of the Building Code, the groups beside a
     # Group B part (which holds no dwelling unit), another hold first (care, home occupation...), a use read as the
     # Building Code's (review rounds 2 and 3); the Residential Code reads no group
-    if got.get("ask_headline") not in GROUP_CONFLICTS:
+    if got.get("ask_headline") not in GROUP_CONFLICTS and GROUP_UNITS_CONFLICT not in passed:
         facts, _ = _given({**{k: v for k, v in (values or {}).items() if k in FACTS}, **(block or {})})
         groups = [g for g in facts.get("occupancy_groups") or [] if isinstance(g, str)]
         if counted := stated_building_units(values or {}):
@@ -1687,7 +1879,7 @@ def _units_held(why, used, interior) -> dict:
                    used, UNITS_ASK, headline=UNITS_GROUP_CONFLICT)
 
 
-def _decide(values: dict, building: dict | None, uses=None, place=None, interior=None) -> dict:
+def _decide(values: dict, building: dict | None, uses=None, place=None, interior=None, passed=frozenset()) -> dict:
     """Which book governs the building's egress (module docstring), with why and the sections behind it. `uses`: the
     place's listed uses (its allowed values), as they are: an empty one is a place that lists none, where every use
     needs review; None (a direct caller giving no list) is every place's (use_names). A use not among them is one
@@ -1714,7 +1906,8 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
                        "correct it on Project Information")
     # the stated groups or use against the dwelling units the rooms' unit marks name (GOD-259): before the architect's
     # choice of the Building Code too, whose rules read the groups
-    if why := units_contradiction(values, block if isinstance(block, dict) else None, interior):
+    if UNITS_GROUP_CONFLICT not in passed and (
+            why := units_contradiction(values, block if isinstance(block, dict) else None, interior)):
         return _units_held(why, used, interior)
     if facts.get("follows_building_code") is True:
         return _answer(BUILDING, "the architect applies the Building Code to it, as R101.2's exception permits",
@@ -1746,7 +1939,7 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
         return _answer(None, f"the use {value_words(use)} isn't one Gordium knows: correct {MARK['use']}",
                        ["R101.2"], used, f"correct the use ({MARK['use']})")
     groups = facts.get("occupancy_groups") or []
-    if any(g != "R-3" for g in groups):
+    if any(g != "R-3" for g in groups) and USE_GROUP_CONFLICT not in passed:
         if use in HOUSES or use == ATTACHED:
             return _answer(None, f"the use is a dwelling the Residential Code can cover, but the occupancy groups "
                            f"stated ({', '.join(groups)}) are the Building Code's", ["R101.2", "101.2"], used,
@@ -1761,6 +1954,7 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
                            ["R101.2", "101.2"], used,
                            f"correct the use ({MARK['use']}) or the occupancy groups ({MARK['occupancy_groups']})",
                            headline=USE_GROUP_CONFLICT)
+    if any(g != "R-3" for g in groups):
         return _answer(BUILDING, f"a building of Group {', '.join(groups)}, none of the dwellings R101.2 lists (101.2)",
                        ["R101.2", "101.2"], used)
     if use == BED_AND_BREAKFAST:
@@ -1855,6 +2049,8 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
                        ["R202 DWELLING", "R101.2 item 2"], used,
                        f"say whether an accessory dwelling unit is on the lot ({MARK['accessory_dwelling_unit']})")
     if adu is True and many is not None and many < 1:
+        if ADU_COUNT_CONFLICT in passed and groups:
+            return _as_confirmed(groups, used)
         return _answer(None, "an accessory dwelling unit is stated, and so is that none is on the parcel",
                        ["R202 DWELLING"], used, f"correct the ADU facts ({MARK['accessory_dwelling_unit']}, "
                                                 f"{MARK['adus_on_parcel']})", headline=ADU_COUNT_CONFLICT)
@@ -1889,6 +2085,8 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
                            ["R101.2 item 3", "R202 TOWNHOUSE"], used,
                            f"state the units in the whole attached building ({MARK['attached_units_in_building']})")
         if units < 2:
+            if USE_UNITS_CONFLICT in passed and groups:
+                return _as_confirmed(groups, used)
             return _answer(None, f"an attached one-family dwelling, but {units} unit in the whole attached building is "
                            "stated", ["R101.2 item 3", "R202 TOWNHOUSE"], used,
                            f"correct the use ({MARK['use']}) or the units ({MARK['attached_units_in_building']})",
@@ -1903,6 +2101,8 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
         stated_building = values.get("attached_units_in_building")
         if stated_building is not None and stated_building != n:
             used["attached_units_in_building"] = stated_building
+            if USE_UNITS_CONFLICT in passed and groups:
+                return _as_confirmed(groups, used)
             return _answer(None, "the use is " + chosen_use_words(use, f"{n} dwelling unit{'s' if n > 1 else ''} "
                                                                   "in the building", names) + " but "
                            f"{value_words(stated_building)} units in the whole attached building are stated",
@@ -1915,6 +2115,8 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
     stated = values.get("dwelling_units")
     if type(stated) in (int, float) and stated != lot_units:
         used["dwelling_units"] = stated
+        if USE_DWELLING_UNITS_CONFLICT in passed and groups:
+            return _as_confirmed(groups, used)
         return _answer(None, "the use is " + chosen_use_words(use, f"{lot_units} dwelling unit"
                                                               f"{'s' if lot_units > 1 else ''} on the lot", names) + " "
                        f"but {value_words(stated)} dwelling units are stated" + (
@@ -1935,17 +2137,19 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
                            ["R101.2 item 3", "R202 TOWNHOUSE UNIT"], used,
                            f"say whether every unit is a townhouse unit ({MARK['townhouse_units']})")
         if facts["townhouse_units"] is False:
-            if held := _r3_beside(groups, units, f"{units} attached units that are not townhouse units are stated, one "
-                                  "building", used, ("attached_units_in_building",)):
+            if GROUP_UNITS_CONFLICT not in passed and (held := _r3_beside(
+                    groups, units, f"{units} attached units that are not townhouse units are stated, one building",
+                    used, ("attached_units_in_building",))):
                 return held
             return _answer(BUILDING, f"{units} attached units that are not townhouse units (R202), so none of the "
                            "dwellings R101.2 lists", ["R101.2 item 3", "R202 TOWNHOUSE UNIT", "101.2"], used)
         what, item, n = f"a townhouse of {units} townhouse units", "R101.2 item 3", None
     elif building_units >= 3:
-        if held := _r3_beside(groups, building_units, f"the facts stated give {building_units} dwelling units in one "
-                              "building" + (" (an accessory dwelling unit among them)" if attached_adu else ""), used,
-                              ("use", "accessory_dwelling_unit", "adu_detached") if attached_adu else
-                              ("use", "attached_units_in_building")):
+        if GROUP_UNITS_CONFLICT not in passed and (held := _r3_beside(
+                groups, building_units, f"the facts stated give {building_units} dwelling units in one building"
+                + (" (an accessory dwelling unit among them)" if attached_adu else ""), used,
+                ("use", "accessory_dwelling_unit", "adu_detached") if attached_adu else
+                ("use", "attached_units_in_building"))):
             return held
         return _answer(BUILDING, f"{building_units} dwelling units in one building"
                        f"{' (an accessory dwelling unit among them)' if attached_adu else ''}: more than the one or two "

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json.Nodes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Gordium.Revit.Reading;
@@ -86,7 +87,9 @@ internal static class SetupRun
     private static string? _streetWords;
     private static bool? _streetOnLot;
 
-    private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides,
+    private static SetupScreen Screen() => SetupScreen.WithContradiction(Built(), Draft, Contradiction());
+
+    private static SetupScreen Built() => SetupScreen.Build(_model!, _sides,
                                                              SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace, AddressNow(), PlaceNow()),
                                                              Draft, _streetWords, _streetOnLot,
                                                              _doc is null ? null : Settled(_doc),
@@ -105,6 +108,96 @@ internal static class SetupRun
                                                              _doc is not null && Readings.TryGetValue(Key(_doc), out var none)
                                                                  ? NoneReadings.Current(none, _model!, Draft,
                                                                        none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null);
+
+    // ---- the contradiction card (GOD-264) ----------------------------------------------------------------------------
+
+    private static string? _shownFor;                     // the request the card below answers (GroupsShown.Fingerprint)
+    private static GroupsContradiction? _contradiction;   // its answer: null, none
+    private static string? _askingShown;                  // the request being asked now
+    private static string? _shownFailed;                  // the last request the worker couldn't answer: not asked again
+
+    /// <summary>How long Setup waits for the worker's model_shows answer, off Revit's thread: never holds the form.</summary>
+    private static readonly TimeSpan ShownWait = TimeSpan.FromSeconds(20);
+
+    /// <summary>The stated facts that contradict the stated occupancy groups, for the facts the project holds now, as the
+    /// worker said (GOD-264), or null: none, or not known yet (then asked, off Revit's thread, and the form drawn again
+    /// when the answer comes; until then nothing waits on it).</summary>
+    private static GroupsContradiction? Contradiction()
+    {
+        if (_model is null)
+            return null;
+        var (facts, interior) = GroupsShown.Request(_model, Place);
+        var key = GroupsShown.Fingerprint(facts, interior);
+        if (key == _shownFor)
+            return _contradiction;
+        if (key != _askingShown && key != _shownFailed)
+            AskShown(key, facts, interior);
+        return null;
+    }
+
+    /// <summary>The worker's model_shows for one request, off Revit's thread; its answer kept for that request only.</summary>
+    private static void AskShown(string key, JsonObject facts, JsonObject interior)
+    {
+        _askingShown = key;
+        _ = Task.Run(async () =>
+        {
+            GroupsContradiction? found = null;
+            var known = false;
+            try
+            {
+                var worker = await Trial.WorkerAsync().ConfigureAwait(false);
+                var answer = await worker.ModelShowsAsync(interior, facts, ShownWait).ConfigureAwait(false);
+                found = answer.Result.TryGetProperty("shown", out var shown) ? GroupsContradiction.Parse(shown) : null;
+                known = true;
+            }
+            catch (Exception e)
+            {
+                Trial.Log("setup", new Dictionary<string, object?> { ["model_shows"] = $"{e.GetType().Name}: {e.Message}" });
+            }
+            ResultsPane.Ui(() =>
+            {
+                if (_askingShown == key)
+                    _askingShown = null;
+                if (!known)
+                {
+                    _shownFailed = key;               // not known: nothing waits on it; asked again once a fact changes
+                    return;
+                }
+                (_shownFor, _contradiction) = (key, found);
+                Redraw();
+            });
+        });
+    }
+
+    /// <summary>"Check as stated" (GOD-264): the stamp of who (Revit's user name), the day and the checker's key written on
+    /// Project Information in one transaction, the mark added first when the project hasn't it; the card asked again,
+    /// so it says the confirmation once the checker reads it.</summary>
+    private static void ConfirmGroups() => ResultsPane.Post("Confirm the occupancy groups", ui =>
+    {
+        if (_doc is not { IsValidObject: true } doc || _shown?.Contradiction is not { Confirmable: true } card
+            || card.Write(ui.Application.Username, DateTime.Today) is not { } write)
+            return;
+        var step = MarkSetup.StepFor(Marks.GroupsConfirmed, RevitMarks.Bindings(doc));
+        if (step.Action == MarkSetupAction.Conflict || doc.IsReadOnly)
+        {
+            ResultsPane.Say("The confirmation wasn't saved on Project Information" +
+                            (step.Action == MarkSetupAction.Conflict ? ": " + step.Words : ": this model is read-only") + ".");
+            return;
+        }
+        if (step.Action is MarkSetupAction.Add or MarkSetupAction.AddCategories)
+            RevitMarks.AddMarks(doc, ui.Application, [step]);
+        var (applied, refused, status) = RevitMarks.Write(doc, GroupsContradiction.Transaction, [write]);
+        Trial.Log("setup", new Dictionary<string, object?>
+        {
+            ["document"] = doc.Title, ["transaction"] = GroupsContradiction.Transaction, ["status"] = status,
+            ["applied"] = applied, ["refused"] = refused,
+        });
+        ResultsPane.Say(refused.Count == 0 && status == "Committed"
+            ? "Saved: Gordium checks by the groups as stated (Ctrl+Z undoes it)."
+            : "The confirmation wasn't saved (" + (refused.Count > 0 ? string.Join("; ", refused) : status) + ").");
+        Read(doc);
+        Redraw();
+    });
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -627,6 +720,7 @@ internal static class SetupRun
             Redraw();
         },
         Zoom = Zoom,
+        ConfirmGroups = ConfirmGroups,
         Tab = tab =>
         {
             ShowTab(tab);

@@ -286,6 +286,64 @@ internal static class Program
                               $"03c3: R-2 accepted for a multiple family dwelling, the use then a bed and breakfast: the groups wait, and no " +
                               $"\"{SetupSources.Use}\" chip beside them ({string.Join(" | ", said.Where(t => t.StartsWith("From", StringComparison.Ordinal)))})");
                     });
+                    // GOD-264: Group R-3 stated beside 4 dwelling units: the card asks before any check, in the checker's words
+                    // (code_scope.contradiction), what checking as stated means, Fix it and Check as stated; then confirmed
+                    {
+                        var r3Marks = new Dictionary<Guid, MarkValue>(model.ProjectMarks)
+                        {
+                            [Marks.Use.Guid] = new(true, Text: "multiple_family"), [Marks.OccupancyGroups.Guid] = new(true, Text: "R-3"),
+                            [Marks.GroupsSetForUse.Guid] = new(true, Text: "multiple_family"), [Marks.DwellingUnits.Guid] = new(true, 4),
+                        };
+                        var r3Model = model with { ProjectMarks = r3Marks };
+                        const string headline = "Correct the occupancy groups or the dwelling units: they disagree";
+                        GroupsContradiction Card(string? by) => new(
+                            headline,
+                            [new(headline, "Group R-3 is stated, but 4 dwelling units are stated on the lot, its only primary building: a " +
+                                           "building with more than two dwelling units is Group R-2 (BCNYS 310.3); Group R-3 holds at most two (BCNYS 310.4)",
+                                 "correct Gordium: Occupancy groups or Gordium: Dwelling units")],
+                            ["R-3"], true,
+                            "Gordium will check it by Group R-3's rules under the Building Code, not by Group R-2's, which a building of more " +
+                            "than two dwelling units is (BCNYS 310.3).",
+                            "de69aa0bf447aa68", "gordium.groups_confirmed/1", by, by is null ? null : "2026-12-26", false);
+                        var before = SetupScreen.Build(r3Model, sides, options);
+                        Step(make(theme, []), "03c4a_setup_groups_contradicted_before", 740, dark, p =>
+                        {
+                            p.Setup(title, before, new SetupDraft());
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            Check(!FindAll<StackPanel>(form).Any(x => Equals(x.Tag, SetupControls.ContradictionTag))
+                                  && !before.Needed.Contains(SetupScreen.ContradictionKey),
+                                  "03c4a: R-3 beside 4 dwelling units, the worker's answer not known: no card, nothing waits");
+                        });
+                        var asked = SetupScreen.WithContradiction(before, null, Card(null));
+                        Step(make(theme, []), "03c4_setup_groups_contradicted", 740, dark, p =>
+                        {
+                            p.Setup(title, asked, new SetupDraft());
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupControls.ContradictionTag));
+                            var said = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var buttons = card is null ? [] : FindAll<Button>(card).Where(b => b.IsVisible)
+                                .Select(b => b.Content as string ?? string.Join("", FindAll<TextBlock>(b).Select(TextOf))).ToList();
+                            Check(said.Contains(headline) && said.Any(t => t.StartsWith("Gordium will check it by Group R-3's rules", StringComparison.Ordinal))
+                                  && buttons.SequenceEqual([GroupsContradiction.FixWords, GroupsContradiction.CheckWords])
+                                  && asked.Needed.Contains(SetupScreen.ContradictionKey) && SetupGate.NeverSent(asked.Needed),
+                                  $"03c4: the card in the checker's words, its risk line, Fix it and Check as stated; Check project waits ({string.Join(" | ", said)})");
+                        });
+                        var confirmed = SetupScreen.WithContradiction(before, null, Card("Ben Zhao"));
+                        Step(make(theme, []), "03c5_setup_groups_confirmed_as_stated", 740, dark, p =>
+                        {
+                            p.Setup(title, confirmed, new SetupDraft());
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupControls.ContradictionTag));
+                            var said = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("Checked as Group R-3, as Ben Zhao confirmed on 2026-12-26.")
+                                  && card is not null && !FindAll<Button>(card).Any(b => b.IsVisible)
+                                  && !confirmed.Needed.Contains(SetupScreen.ContradictionKey),
+                                  $"03c5: confirmed, the card says who and when, no buttons, nothing waits ({string.Join(" | ", said)})");
+                        });
+                    }
                     // GOD-59 and GOD-81: More facts follows the project's work. Existing building work: its topic first
                     // (open), the alteration level held under the prescriptive method kept in view, saying it isn't used
                     // and how to clear it (never cleared by the form); a new building: the topic, holding nothing, not drawn

@@ -49,9 +49,14 @@ card while the first check runs (2026-12-06); an older worker ignores the field 
 - `model_shows`: `{interior?, facts?}` (protocol 1.5): what the model and the lot facts show, for the Revit Setup form as
   it opens (`design_checker/model_shows.py`, GOD-124): the checker's own reading of the interior description and the
   facts, with no routes, no rules and no AI, answered as `{"shown": {features, basement_shown?, levels_below_rooms,
-  stairs_through_floors, has_none_not_used?, none_readings?, levels}}`. Words for the form, never a verdict: each
-  only keeps "None of the others" from stating a building checklist line none (a stair through a floor: Shafts or
-  floor openings; a level below the rooms with none on it: Basements; a lodging use: Special rooms or uses).
+  stairs_through_floors, has_none_not_used?, none_readings?, levels, contradiction?}}`. Words for the form, never a
+  verdict: each only keeps "None of the others" from stating a building checklist line none (a stair through a floor:
+  Shafts or floor openings; a level below the rooms with none on it: Basements; a lodging use: Special rooms or uses).
+  `contradiction` (GOD-264), only where stated facts contradict the stated occupancy groups: the Setup form's question
+  card, `{headline, conflicts: [{headline, why, ask, cites}], groups, confirmable, risk, key, format, mark, confirmed,
+  stamp_lapsed}` (`code_scope.contradiction`: the very holds the check gives). "Check as stated" writes
+  `building.groups_confirmed`, `{"format": "gordium.groups_confirmed/1", key, groups, by, at}`; the check reads the
+  groups on it only while `key` still matches what disagrees.
 
 ## Session commands
 

@@ -269,6 +269,19 @@ public sealed class WorkerClient : IDisposable
         return ExchangeAsync("read_model", fields, _options.RequestTimeout, cancel);
     }
 
+    /// <summary><c>model_shows {interior, facts}</c> (protocol 1.5, GOD-124): what the model and the lot facts show,
+    /// for Setup as it opens (design_checker/model_shows.py): no routes, no rules, no AI. Its <c>shown</c> object comes
+    /// back in <see cref="WorkerAnswer.Result"/>; the caller reads the parts it uses (the contradiction card, GOD-264).
+    /// A worker older than 1.5 refuses the command (an unknown command): the caller then asks nothing.</summary>
+    /// <param name="interior">The interior description (or as much of it as the caller has), or null.</param>
+    /// <param name="facts">The lot facts as a check sends them, or null.</param>
+    /// <param name="timeout">How long to wait (the client's request timeout when null).</param>
+    /// <param name="cancel">Cancels the wait; the worker is then stopped.</param>
+    public Task<WorkerAnswer> ModelShowsAsync(JsonNode? interior, JsonNode? facts, TimeSpan? timeout = null,
+                                              CancellationToken cancel = default) =>
+        ExchangeAsync("model_shows", new JsonObject { ["interior"] = interior?.DeepClone(), ["facts"] = facts?.DeepClone() },
+                      timeout ?? _options.RequestTimeout, cancel);
+
     /// <summary>A session command (<see cref="Protocol.SessionCommands"/>): the fields it reads, and optionally the
     /// answers wanted. Read each answer with <see cref="SessionAnswer.Get"/>.</summary>
     public async Task<SessionAnswer> SessionAsync(string command, JsonObject fields, IReadOnlyList<string>? want = null,

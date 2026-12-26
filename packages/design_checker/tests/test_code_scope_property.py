@@ -93,6 +93,10 @@ BUILDING = {
     # and the groups before a change of occupancy: R202's is a conversion of a one-family dwelling, Group R-3 (merge
     # train 6's review)
     "previous_occupancy_groups": (None, ["R-3"], ["B"], ["B", "R-3"], "restaurant"),
+    # the groups' confirmation (GOD-264): only a stamp matching what disagrees confirms anything, so a stamp typed
+    # over, or one of the format whose key matches nothing, changes no answer (the oracle above never reads it)
+    "groups_confirmed": (None, "yes", {"format": code_scope.CONFIRMED_FORMAT, "key": "0" * 16, "groups": ["R-3"],
+                                       "by": "A. Architect", "at": "2026-12-26"}),
 }
 DOMAIN = {**VALUES, **BUILDING}
 GROUPS = set(code_scope.GROUPS)
@@ -116,7 +120,7 @@ BASE = {"use": "one_family_detached", "dwelling_units": 1, "primary_buildings": 
         "standpipe_system": None, "nfpa_13r_heights_within": None, "smokeproof_enclosures": None,
         "discharge_level_separated_below": None, "discharge_vestibule_fire_partition": None,
         "facts_not_sent": None, "conversion": None, "bed_and_breakfast": None, "existing_building_work": None,
-        "previous_occupancy_groups": None}
+        "previous_occupancy_groups": None, "groups_confirmed": None}
 
 
 def count(v, least=0):
