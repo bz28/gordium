@@ -413,7 +413,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             mine = existing_work.apply(law, mine, rows, results, law_building,
                                        lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), law_given, law_interior,
                                        lambda i, law=law, by_id=by_id: _decorated(i, law, by_id.get(i["rule"])),
-                                       parts=(measured or {}).get("parts"))
+                                       parts=(measured or {}).get("parts"), held=held is not None)
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
         elif held and law.get("runs_for"):
@@ -630,7 +630,7 @@ SCOPE_NAME = "This building is under the {book}"
 # GOD-259): the Existing Building Code's own line (the Building Code's and the Residential Code's say it in their code
 # decision line)
 UNITS_HELD_ID = "groups_contradicted"
-UNITS_HELD_NAME = "The occupancy groups disagree with what else is stated"
+UNITS_HELD_NAME = existing_work.HELD_LINE   # "The occupancy groups disagree with what else is stated"
 UNITS_HELD_WHY = ("Gordium doesn't read the stated occupancy groups: {why}. So every rule resting on the groups needs "
                   "review. To settle it, {ask}")
 SCOPE_WHY = "The {book} covers this building: {why} ({cites})"

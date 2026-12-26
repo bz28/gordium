@@ -715,11 +715,13 @@ def part_lift(lift: dict | None, kind, pid, interior, flights=None) -> dict | No
 
 
 # what the ask says of each group list it waits on: not stated, stated in words Gordium can't read, or two ways
+HELD_LINE = "The occupancy groups disagree with what else is stated"   # egress.UNITS_HELD_NAME
 GROUPS_SAID = {PREVIOUS: ("the groups before it", "building.previous_occupancy_groups"),
                "occupancy_groups": ("the groups after it", "building.occupancy_groups")}
 
 
-def chapter_10_words(existing, method, building, values, lift, interior=None) -> tuple[str, str | None, list[str]]:
+def chapter_10_words(existing, method, building, values, lift, interior=None,
+                     held: bool = False) -> tuple[str, str | None, list[str]]:
     """(the governs line's sentence on the change, the ask for the groups or None, the fields the ask waits on) where
     the work is stated a change of occupancy under the work area method; ("", None, []) otherwise, the method stated
     two ways among them (the guard's own words stand)."""
@@ -761,6 +763,10 @@ def chapter_10_words(existing, method, building, values, lift, interior=None) ->
             what.append(f"{name} are stated two ways (the building block and the check's facts), so neither is read")
         elif key in said["unread"]:
             what.append(f"{name} can't be read (type the Building Code's groups, separated by commas)")
+        elif held and key != PREVIOUS:
+            # the groups after the change are stated, but held: the facts contradict them (egress.check's
+            # groups_contradicted line says which; GOD-259), never "not stated"
+            what.append(f"{name} are held because the facts contradict them (see \"{HELD_LINE}\")")
         elif not said["before" if key == PREVIOUS else "after"]:
             what.append(f"{name} aren't stated")
         else:
@@ -1091,14 +1097,14 @@ def _review(i: dict, why: str, existing: bool | None, unread: bool = False, hous
 
 
 def apply(law: dict, items: list[dict], rows: list[dict], results: dict, building: dict, own_item,
-          values: dict | None = None, interior=None, decorate=None, parts=None) -> list[dict]:
+          values: dict | None = None, interior=None, decorate=None, parts=None, held: bool = False) -> list[dict]:
     """The law's items with the guard applied (rows and results changed in place to match); `building`: the
     description's building block, `values` the check's (`stated`); `own_item(id, name, status, reason)` makes the
     law's own line. The Residential Code's law has its own guard (`_apply_house`); any other is returned as it is."""
     if law.get("scope") == HOUSE_SCOPE:
         out = _apply_house(law, items, rows, results, building, own_item, values, interior, decorate, parts)
     elif law.get("scope") == SCOPE:
-        out = _apply_building(law, items, rows, results, building, own_item, values, interior, decorate, parts)
+        out = _apply_building(law, items, rows, results, building, own_item, values, interior, decorate, parts, held)
     else:
         return items
     # a project stated new beside a fact only existing work has: that fact asked too, where Project work is (GOD-232)
@@ -1107,7 +1113,8 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
 
 
 def _apply_building(law: dict, items: list[dict], rows: list[dict], results: dict, building: dict, own_item,
-                    values: dict | None = None, interior=None, decorate=None, parts=None) -> list[dict]:
+                    values: dict | None = None, interior=None, decorate=None, parts=None,
+                    held: bool = False) -> list[dict]:
     """apply's guard for the Building Code's law (its scope SCOPE)."""
     given, bad = stated(building, values)
     contradiction = new_but_existing(given, building, values, interior)
@@ -1218,7 +1225,7 @@ def _apply_building(law: dict, items: list[dict], rows: list[dict], results: dic
             else "no row passed in this check")))
         out[0]["causes"] = [cause(None, (), unread)]
     else:
-        said, ask, fields = chapter_10_words(existing, method, building, values, lift, interior)
+        said, ask, fields = chapter_10_words(existing, method, building, values, lift, interior, held)
         out.insert(0, own_item(GOVERNS_ID, GOVERNS_NAME, present.REVIEW,
                                GOVERNS_WHY.format(method=METHOD_WORDS[method] if method or not bad
                                                   else "the method can't be read: " + "; ".join(bad))

@@ -573,6 +573,9 @@ def test_the_existing_building_code_says_why_the_groups_are_held():
                                       "existing_building_method": "work_area"})
     result = _answer(r)
     key = f"egress.{egress.UNITS_HELD_ID}"
-    assert result["egress"]["results"][key] == "needs_review"
+    assert result["statuses"][key] == "needs_review"
     text = json.dumps(result)
     assert "Gordium doesn't read the stated occupancy groups: Group R-3 is stated, but the rooms' unit marks" in text
+    # Chapter 10's own words say the groups after the change are held, never "aren't stated" (the coordinator, round 4)
+    assert "the groups after it are held because the facts contradict them" in text
+    assert "the groups after it aren't stated" not in text
