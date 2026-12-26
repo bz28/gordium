@@ -2070,7 +2070,7 @@ public static class InteriorReader
                     break;
                 default:
                     if (o.Escape is true)
-                        note("stated_well." + key, mark.Name + " is not set");
+                        note("stated_well." + key, mark.Quoted + " is not set");
                     break;
             }
         }

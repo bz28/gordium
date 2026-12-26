@@ -465,7 +465,7 @@ public sealed class HasNoneTests
         var line = MarkingList.Build(house.Model()).HasNoneLines[0];
         Assert.DoesNotContain("read as drawn", line);
         Assert.StartsWith("\"Gordium: This house has no stairs\": No (on Project Information): not stated as none, so no stairs are " +
-                          "read for egress (Gordium: These are all the stairs is not set", line);
+                          "read for egress (\"Gordium: These are all the stairs\" is not set", line);
         // house 2 with its stair read: "read as drawn" is true
         house = FakeHouse.Draw("2_two_story_small_window");
         house.ProjectMarks[Marks.NoStairs.Guid] = No;

@@ -469,7 +469,7 @@ public static class MarkingList
                                  $"not read here: part of {(names.TryGetValue(host, out var n) && n is { Length: > 0 } ? $"\"{n}\" ({host})" : host)}, read with it"),
                 _ when SiteObjectKinds.Of(word) is not null => new MarkCell(m, MarkState.Given, word, null, null),
                 _ when SlabKinds.Of(word) is not null => new MarkCell(m, MarkState.NotUnderstood, word, null,
-                    $"\"{word}\" is a floor's word (Gordium: Site slab is), not read on a {e.Category}: one of {SiteObjectKinds.Listed}"),
+                    $"\"{word}\" is a floor's word (\"Gordium: Site slab is\"), not read on a {e.Category}: one of {SiteObjectKinds.Listed}"),
                 _ => new MarkCell(m, MarkState.NotUnderstood, word, null, $"\"{word}\" isn't one of Gordium's ({SiteObjectKinds.Listed})"),
             };
             yield return new(e.UniqueId, MarkedKind.SiteObject, SlabLabel(e), [cell]);
@@ -661,8 +661,8 @@ public static class MarkingList
                 return;
             var unset = cells.Count(c => c.NeedsMarking);
             lines.Add(unset == 0
-                ? $"{m.Name}: all {cells.Count} {plural} marked."
-                : $"{m.Name}: {unset} of {cells.Count} {plural} not marked, so {consequence} until each says Yes or No.");
+                ? $"{m.Quoted}: all {cells.Count} {plural} marked."
+                : $"{m.Quoted}: {unset} of {cells.Count} {plural} not marked, so {consequence} until each says Yes or No.");
         }
         if (blockers == 0 && unplaced == 0 && !rows.Any(r => r.Kind == MarkedKind.Room))
             // Rooms only in an earlier phase: said so, never "none drawn" (the live eval, Europa; review round 2)
@@ -688,7 +688,7 @@ public static class MarkingList
         if (noOperation > 0)
             lines.Add(string.Format(CultureInfo.InvariantCulture,
                 "{0}: {1} windows and doors have no operation Gordium reads, so their egress measures need review.",
-                Marks.Operation.Name, noOperation));
+                Marks.Operation.Quoted, noOperation));
         return lines;
     }
 

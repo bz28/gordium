@@ -290,7 +290,7 @@ public static class BuildingFacts
             {
                 b["r2_sleeping_units"] = units;
                 notRead.Add(Marks.R2SleepingUnits);
-                missing.Add($"{Marks.R2SleepingUnits.Name} is \"{units}\": type one of {R2UnitWords.Table.Listed}, or leave it blank{Where}.");
+                missing.Add($"{Marks.R2SleepingUnits.Quoted} is \"{units}\": type one of {R2UnitWords.Table.Listed}, or leave it blank{Where}.");
             }
         }
         // new building or work on an existing building (the Existing Building Code), and its method: another word asked
@@ -1005,8 +1005,8 @@ public static class StreetEdges
                 matches++;
             }
             // what will happen is said: the button asks for the edge again at once; a request file has no pick
-            const string again = " Check asks you to click the lot edge along the street again (from a request " +
-                                 "file: give the Gordium: Street edge mark again); nothing is checked until then.";
+            var again = " Check asks you to click the lot edge along the street again (from a request " +
+                        $"file: give the {Marks.StreetEdge.Quoted} mark again); nothing is checked until then.";
             if (matches > 1)
                 return new(null, $"{Marks.StreetEdge.Quoted}: the street edge kept matches more than one lot edge (two share its " +
                                  "ends, an arc and its chord: it was kept before Gordium noted which)." + again, StreetRefusal.Ambiguous);

@@ -447,7 +447,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         house.ProjectMarks.Remove(Marks.Zone.Guid);
         var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new NeverAsked(), anyway: true, place: Here);
         Assert.Null(prepared.Request);
-        Assert.StartsWith("Gordium: Zone:", Assert.Single(prepared.Missing), StringComparison.Ordinal);
+        Assert.StartsWith("\"Gordium: Zone\":", Assert.Single(prepared.Missing), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -483,7 +483,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
             Mark(house, Marks.Stories, new(true, n));
             var bad = ProjectFacts.Read(house.Model());
             Assert.False(bad.Facts.ContainsKey("stories"));
-            Assert.Contains($"{Marks.Stories.Name} is {n}: type the number of stories, 1 or more, or leave it blank",
+            Assert.Contains($"{Marks.Stories.Quoted} is {n}: type the number of stories, 1 or more, or leave it blank",
                             Assert.Single(bad.Missing, w => w.StartsWith(Marks.Stories.Name, StringComparison.Ordinal)),
                             StringComparison.Ordinal);
         }
@@ -528,7 +528,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var client = await worker.RunningAsync();
         var prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new WorkerLeftOut(client));
         Assert.Null(prepared.Request);
-        Assert.StartsWith("Gordium: Street edge: the street edge picked is no longer an edge of the lot", Assert.Single(prepared.Missing), StringComparison.Ordinal);
+        Assert.StartsWith("\"Gordium: Street edge\": the street edge picked is no longer an edge of the lot", Assert.Single(prepared.Missing), StringComparison.Ordinal);
         // and text Gordium didn't write is asked for again too
         Mark(house, Marks.StreetEdge, new(true, Text: "the front"));
         prepared = await ProjectCheck.PrepareAsync(outside, house.Model(), new NeverAsked());
@@ -675,7 +675,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var log = new Dictionary<string, object?>();
         string? given = null;
         var e = Assert.Throws<InvalidOperationException>(() => StreetEdges.Keep([edge], t => { given = t; return false; }, log));
-        Assert.StartsWith("Revit didn't set Gordium: Street edge to ", e.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Revit didn't set \"Gordium: Street edge\" to ", e.Message, StringComparison.Ordinal);
         Assert.Equal("0 0 60 0", given);
         Assert.False(log.ContainsKey("street_edge"));
         StreetEdges.Keep([edge], _ => true, log);
@@ -697,7 +697,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
                                                                  (Marks.Stories, "\"3\""), (Marks.Stories, "true"), (Marks.Stories, "3.5") })
         {
             var e = Assert.Throws<InvalidOperationException>(() => ProjectFacts.RequestValue(m, JsonNode.Parse(v)));
-            Assert.StartsWith(m.Name + " is a ", e.Message, StringComparison.Ordinal);
+            Assert.StartsWith(m.Quoted + " is a ", e.Message, StringComparison.Ordinal);
         }
     }
 

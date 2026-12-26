@@ -279,11 +279,11 @@ public static class StairReader
 
     /// <summary>What a blocker whose name suggests no stair asks (<see cref="NotAStairSuggestions"/>).</summary>
     public const string SuggestionAsk = "confirm it isn't a stair (the button Is this a stair? on a stair result's page in the pane, or " +
-                                        "Gordium: Not a stair Yes on it); until then Gordium can't tell every stair is read";
+                                        "\"Gordium: Not a stair\" Yes on it); until then Gordium can't tell every stair is read";
 
     /// <summary>What a line of several such blockers asks (<see cref="SuggestionAsk"/>, said of them all).</summary>
     public const string SuggestionAskMany = "confirm which aren't stairs (the button Is this a stair? on a stair result's " +
-                                            "page in the pane, or Gordium: Not a stair Yes on each); until then Gordium " +
+                                            "page in the pane, or \"Gordium: Not a stair\" Yes on each); until then Gordium " +
                                             "can't tell every stair is read";
 
     /// <summary>A Generic Model loadable family the reader can tell for certain is no stair from its own geometry, or null

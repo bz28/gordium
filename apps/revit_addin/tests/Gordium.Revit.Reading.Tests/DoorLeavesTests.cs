@@ -52,8 +52,8 @@ public sealed class DoorLeavesTests
         foreach (var id in new[] { "dS", "dE", "dS2" })                  // dS2: no mark at all
             Assert.Null(FakeFloor.Part(read, "doors", id)!["leaves"]);
         var said = read.Notes.Where(n => n.Field == "doors.leaves").ToDictionary(n => n.Part, n => n.Why);
-        Assert.Equal("Gordium: Leaves is 3 on its type, not 1 or 2", said[FakeFloor.Uid("dS")]);
-        Assert.Equal("Gordium: Leaves is not set on its type", said[FakeFloor.Uid("dE")]);
+        Assert.Equal("\"Gordium: Leaves\" is 3 on its type, not 1 or 2", said[FakeFloor.Uid("dS")]);
+        Assert.Equal("\"Gordium: Leaves\" is not set on its type", said[FakeFloor.Uid("dE")]);
     }
 
     /// <summary>The trial apartment's real answer (no door type's leaves marked): the door width results' ask names the

@@ -62,7 +62,7 @@ public sealed class CalmSetupTests
         Assert.Equal(0, zero.Building!["stories_above_grade_plane"]!.GetValue<int>());
         Assert.DoesNotContain(zero.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Name, StringComparison.Ordinal));
         var negative = BuildingFacts.Read(With(-1));
-        Assert.Contains(negative.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Name + " is -1: type the stories above grade plane, 0 or more", StringComparison.Ordinal));
+        Assert.Contains(negative.Missing, w => w.StartsWith(Marks.StoriesAboveGradePlane.Quoted + " is -1: type the stories above grade plane, 0 or more", StringComparison.Ordinal));
     }
 
     /// <summary>The coordinator's final pass (2026-12-08): blank must never read as 0 stories. Revit gives a whole-number
