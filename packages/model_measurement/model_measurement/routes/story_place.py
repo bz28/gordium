@@ -66,7 +66,7 @@ import itertools
 import math
 
 from shapely.geometry import LineString, Point
-from shapely.ops import unary_union
+from shapely.ops import linemerge, unary_union
 
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes.stops import Stop
@@ -657,8 +657,8 @@ def _spots_round(ground, stories, floors) -> str | None:
 
 
 def _bare_walls(at, outlines, low) -> tuple:
-    """(the walls that lack the spots they need, each (level id, the wall, its ends with no spot), the spots that
-    serve some wall): the one rule both readings of spot
+    """(the walls that lack the spots they need, each (level id, the wall or the stretch of it the rule holds, its
+    ends with no spot, the whole wall's length), the spots that serve some wall): the one rule both readings of spot
     grades hold (the story places' grade plane, _plane, and the building's level facts, _spots_round; GOD-258).
     Every wall of every story (`outlines`, by level id, inches; `_walls`: a curved wall's short pieces in runs) needs
     a spot (`at`, Points in inches) within SPOT_REACH of each of its ends, outside that story and every story below
@@ -688,14 +688,15 @@ def _bare_walls(at, outlines, low) -> tuple:
         inside = unary_union(below).buffer(-SAME)
         walls = _walls(outline)
         if not walls:
-            bare.append((lid, None, []))
+            bare.append((lid, None, [], 0.0))
         for wall in walls:
             left = wall.difference(roof) if roof is not None else wall
             for w in [g for g in getattr(left, "geoms", [left]) if not g.is_empty and g.length >= WALL_LEAST]:
                 ends = [[i for i, p in enumerate(at) if Point(end).distance(p) <= SPOT_REACH and not inside.contains(p)]
                         for end in (w.coords[0], w.coords[-1])]
                 if not all(ends):
-                    bare.append((lid, w, [end for end, e in zip((w.coords[0], w.coords[-1]), ends) if not e]))
+                    bare.append((lid, w, [end for end, e in zip((w.coords[0], w.coords[-1]), ends) if not e],
+                                 wall.length))
                 used.update(i for e in ends for i in e)
     return bare, used
 
@@ -711,34 +712,52 @@ def _toward(dx, dy) -> str:
 
 def _bare_words(bare, stories) -> tuple:
     """(how many walls lack their spots, which), as the architect finds them in plan: each straight wall by its
-    story, the way it faces (out from that story) and its length, and the ends with no spot within 2 ft; a curved
-    wall's stretches (the short pieces Revit draws it in, held in runs by _walls) counted together, one wall per
-    story, with how often a spot is needed along it (GOD-258: the reason says what to add). Up to MOST_NAMED walls,
-    then how many more."""
+    story, the way it faces (out from that story), its length (and the stretch of it past the story below, where only
+    that needs spots) and the ends with no spot within 2 ft; each curved wall (a run of the short pieces Revit draws
+    it in, _walls) once, however many of its stretches lack spots, with how often a spot is needed along it (GOD-258:
+    the reason says what to add). Up to MOST_NAMED walls, then how many more."""
     said, curves = [], {}
-    for lid, wall, ends in bare:
+    for lid, wall, ends, whole in bare:
         name = stories[lid].name if lid in stories and stories[lid].name else lid
         if wall is None:
             said.append(f"{name}'s walls, each shorter than 1 ft")
             continue
-        (ax, ay), (bx, by) = wall.coords[0], wall.coords[-1]
-        if len(wall.coords) > 2 and wall.length > 1.02 * math.dist((ax, ay), (bx, by)):
-            curves[name] = curves.get(name, 0) + 1          # a stretch of a curved wall
+        pts = list(wall.coords)
+        if any(math.dist(a, b) < WALL_LEAST - SAME for a, b in zip(pts, pts[1:])):     # drawn in short pieces
+            curves.setdefault(lid, []).append(wall)
             continue
-        mid = wall.interpolate(0.5, normalized=True)
-        nx, ny = ay - by, bx - ax                         # square to the wall's ends; out of the story, not into it
-        size = math.hypot(nx, ny) or 1.0
-        outer = stories[lid].outer.buffer(0)
-        if outer.contains(Point(mid.x + nx / size * FT, mid.y + ny / size * FT)):
-            nx, ny = -nx, -ny
-        court = any(r.distance(mid) < SAME for o in getattr(outer, "geoms", [outer]) for r in o.interiors)
-        where = " and ".join(sorted({_toward(x - mid.x, y - mid.y) for x, y in ends}))
-        said.append(f"{name}'s {_toward(nx, ny)}-facing{' courtyard' if court else ''} wall "
-                    f"({wall.length / FT:.0f} ft), at its {where} end{'s' if len(ends) == 2 else ''}")
-    said += [f"{name}'s curved wall, {n} stretch{'es' if n > 1 else ''} of it (place one every 3 ft along it, "
-             "1 ft out)" for name, n in curves.items()]
+        said.append(f"{name}'s {_facing(wall, stories[lid].outer)} wall ({_length(wall.length, whole)}), at its "
+                    f"{' and '.join(sorted({_toward(x - wall.centroid.x, y - wall.centroid.y) for x, y in ends}))} "
+                    f"end{'s' if len(ends) == 2 else ''}")
+    for lid, pieces in curves.items():                   # each curve once: its stretches lacking spots joined
+        merged = linemerge(unary_union(pieces))
+        name = stories[lid].name if stories[lid].name else lid
+        for curve in getattr(merged, "geoms", [merged]):
+            said.append(f"{name}'s {_facing(curve, stories[lid].outer)} curved wall ({curve.length / FT:.0f} ft of "
+                        "it): place one every 3 ft along it, starting at each end, 1 ft out")
     more = len(said) - MOST_NAMED
     return len(said), "; ".join(said[:MOST_NAMED]) + (f"; and {more} more" if more > 0 else "")
+
+
+def _facing(wall, outer) -> str:
+    """The way a wall faces, out of its story's outline (a courtyard's wall into the courtyard): a point 1/8 in
+    either side of its middle says which side is the building's (never 1 ft, which crosses a narrow notch)."""
+    (ax, ay), (bx, by) = wall.coords[0], wall.coords[-1]
+    mid = wall.interpolate(0.5, normalized=True)
+    nx, ny = ay - by, bx - ax                            # square to the wall's ends
+    size = math.hypot(nx, ny) or 1.0
+    outer = outer.buffer(0)
+    if outer.contains(Point(mid.x + nx / size * 2 * SAME, mid.y + ny / size * 2 * SAME)):
+        nx, ny = -nx, -ny
+    court = any(r.distance(mid) < SAME for o in getattr(outer, "geoms", [outer]) for r in o.interiors)
+    return f"{_toward(nx, ny)}-facing" + (" courtyard" if court else "")
+
+
+def _length(piece, whole) -> str:
+    """A wall's length as the reason says it, in feet to 0.1 ft: the stretch past the story below where the rule
+    holds only that."""
+    ft = lambda v: f"{round(v / FT, 1):g} ft"
+    return ft(piece) if piece >= whole - SAME else f"{ft(piece)} of its {ft(whole)}, past the story below"
 
 
 def _walls(outline) -> list:
