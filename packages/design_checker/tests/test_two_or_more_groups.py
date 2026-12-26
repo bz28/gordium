@@ -97,13 +97,16 @@ def test_a_rule_for_a_stated_group_reaches_it_and_one_for_none_of_them_does_not(
 @pytest.fixture(scope="module")
 def mixed():
     """The four-unit apartment's Revit request, its groups stated A-2 and B (a building of two or more groups), and
-    once I-2 and B: the worker's whole answer, every surface the pane reads."""
+    once I-2 and B: the worker's whole answer, every surface the pane reads. Its use is stated an office: a
+    multiple-family use beside groups with no Group R is the use against the groups, which holds them unread
+    (GOD-259: code_scope.GROUP_CONFLICTS), so the groups' own rows wouldn't show."""
     from design_checker.__main__ import answer
     out = {}
     for groups in (["A-2", "B"], ["I-2", "B"]):
         request = json.loads(APARTMENT.read_text(encoding="utf-8"))
         request = copy.deepcopy(request)
         request["interior"]["building"] = {**(request["interior"].get("building") or {}), "occupancy_groups": groups}
+        request["facts"]["use"] = "business_or_professional_office"
         got = answer(request)
         assert got["ok"], got.get("error")
         out[tuple(groups)] = got["result"]

@@ -490,8 +490,9 @@ def test_an_exits_reason_never_says_no_rule_asks_for_its_load(apartment, monkeyp
     monkeypatch.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
     desc = copy.deepcopy(apartment)
     desc["building"] = {"occupancy_groups": ["I-4"], "sprinkler_system": "none", "existing_building_work": False}
+    # a day care's use, so the use agrees with Group I-4 (GOD-259: a multiple-family use beside groups with no R holds them unread)
     got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
-                       {"use": "multiple_family", "dwelling_units": 4}, ALLOWED)
+                       {"use": "nursery_school_or_child_day_care", "dwelling_units": 4}, ALLOWED)
     rows = [r for r in got["rows"] if r["rule"] == "general.bc_1006_2_1_two_exits"
             and r["id"] in {"L1SW", "L1SE", "L2SW", "L2SE"}]
     assert len(rows) == 4 and {r["outcome"] for r in rows} == {"pass"}, rows

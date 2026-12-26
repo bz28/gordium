@@ -34,6 +34,9 @@ USES = {"one_family_detached": (1, 1), "two_family": (2, 2), "one_family_semi_de
 VALUES = {
     "use": tuple(USES),
     "dwelling_units": (None, 0, 1, 2, 3, "two"),
+    # read beside dwelling_units for the units a building holds (GOD-259: code_scope.stated_building_units), one
+    # primary building or more, or one Gordium can't read
+    "primary_buildings": (None, 1, 2, "two"),
     "attached_units_in_building": (None, 0, 1, 2, 3, 4, "four"),
     "accessory_dwelling_unit": (None, True, False, "yes"),
     "adu_detached": (None, True, False, "no"),
@@ -96,7 +99,7 @@ GROUPS = set(code_scope.GROUPS)
 ASSUMABLE = {"care_facility", "home_occupation", "rooms_let_for_profit", "accessory_dwelling_unit", "dwelling_units",
              "adus_on_parcel"}
 # a baseline that gives the Residential Code with nothing assumed: a one-family house with a detached ADU
-BASE = {"use": "one_family_detached", "dwelling_units": 1, "attached_units_in_building": None,
+BASE = {"use": "one_family_detached", "dwelling_units": 1, "primary_buildings": None, "attached_units_in_building": None,
         "accessory_dwelling_unit": True, "adu_detached": True, "adus_on_parcel": 1, "home_occupation": False,
         "rooms_let_for_profit": 0, "stories": 2, code_scope.STORIES_DRAWN: True, code_scope.STORIES_HOW: None,
         code_scope.STORIES_AT_MOST: None, code_scope.SET_ASIDE: None, "care_facility": False,
