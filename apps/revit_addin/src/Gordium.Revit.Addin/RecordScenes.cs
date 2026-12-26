@@ -128,7 +128,7 @@ public sealed class RecordScenesCommand : IExternalCommand
                 if (step != "as drawn")
                     SceneDraw.Edit(doc, scene, step, drawn);       // moved in place, every UniqueId kept
                 sw.Restart();
-                var model = RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance);
+                var model = RevitInterior.WithGround(doc, RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance));
                 log[$"read_s ({step})"] = sw.Elapsed.TotalSeconds;
                 if (Debug)
                     Dump(model, name, step);

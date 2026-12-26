@@ -23,12 +23,15 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         // Finished words below): plain spot grades are the ground as it is, so height and stories wait on them (GOD-206)
         var model = Scene.Model(Scene.Steps[0]);
         var f = new FakeRevit(model.InternalToShared);
-        var spots = new[] { (30.0, 30.0), (45.0, 55.0), (30.0, 80.0), (15.0, 55.0) }.Select((p, k) => new RevitElement
+        var at = new[] { (30.0, 30.0), (45.0, 55.0), (30.0, 80.0), (15.0, 55.0) };
+        var spots = at.Select((p, k) => new RevitElement
         {
             UniqueId = $"uid-spot-{k}", BuiltInCategory = "OST_GenericModel", Category = "Generic Models",
             Mark = spot, Location = f.Place(p.Item1, p.Item2, 0),
         });
-        return model with { Elements = [.. model.Elements, .. spots], Phases = inside.Phases };
+        // the ground under each marker, at 0: what the reader takes each marker's height from (GOD-218)
+        return FakeRevit.WithGrounds(model with { Elements = [.. model.Elements, .. spots], Phases = inside.Phases },
+                                     at.Select((p, k) => f.Pad($"ground-{k}", p.Item1, p.Item2, 0)));
     }
 
     /// <summary>The Ground from word for the finished spot grade markers <see cref="Outside"/> places.</summary>
@@ -281,6 +284,32 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         var (fh, fo) = Project("1_ranch_compliant");
         var (_, finished) = await Check(fh, fo);
         Assert.Equal(Verdict.Complies, finished.Items.Single(i => i.Id == "R-1b.height").Status);
+    }
+
+    /// <summary>GOD-218 (skeptics, 2026-12-25): the outside read never fills the grounds, so the site is read with the
+    /// inside's, which each marker's height is taken from; with neither, the read is refused, never the markers' own
+    /// heights sent.</summary>
+    [Fact]
+    public async Task The_markers_heights_come_from_the_insides_grounds()
+    {
+        var (h, outside) = Project("1_ranch_compliant");
+        h.Grounds = [.. outside.Interior!.Grounds!];         // the pads under the markers, read with the inside, as live
+        var (_, result) = await Check(h, outside with { Interior = null });
+        Assert.Equal(Verdict.Complies, result.Items.Single(i => i.Id == "R-1b.height").Status);
+        var (bare, o2) = Project("1_ranch_compliant");
+        var client = await worker.RunningAsync();
+        // the Toposolid stated not the finished ground: finished markers on it can't be read (a cut lot's survey is higher)
+        var (no, o3) = Project("1_ranch_compliant");
+        Mark(no, Marks.ToposolidFinished, new(true, 0));
+        var said = await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o3, no.Model(), new WorkerLeftOut(client), place: Here));
+        Assert.Contains("\"Gordium: Toposolid is finished ground\" is No", said.Message, StringComparison.Ordinal);
+        // the way on, in controls the add-in reads: the mark No refuses whatever is drawn and two grounds kept are refused,
+        // so the survey's goes and the mark is changed; no claim about surveys to misread (wording rounds, 2026-12-25)
+        Assert.EndsWith("is No on Project Information, so neither the Toposolid nor the spot grades on it count as the finished " +
+                        "ground. If the Toposolid is the finished ground, set the mark Yes. If not, edit it to the finished ground, " +
+                        "or draw the finished ground as a new Toposolid and set the survey's Phase Demolished (or delete it), then " +
+                        "set the mark Yes.", said.Message, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o2 with { Interior = null }, bare.Model(), new WorkerLeftOut(client), place: Here));
     }
 
     [Fact]

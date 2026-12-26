@@ -58,8 +58,9 @@ public static class ProjectCheck
         ArgumentNullException.ThrowIfNull(inside);
         ArgumentNullException.ThrowIfNull(asker);
         if (SameDesign(outside, inside) is { } differs)
-            throw new ReadRefusedException("the outside and the inside weren't read in the same design (" + differs +
-                                           "): nothing is sent; " + CheckWords.RunAgain);
+            throw new ReadRefusedException("the model changed between Gordium's two reads of it (" + differs +
+                                           "), so nothing was sent")
+            { Next = $"{PaneWords.Capital(CheckWords.RunAgain)}{CheckWords.AtTop}." };
         var read = ProjectFacts.Read(inside, place);
         var building = BuildingFacts.Read(inside);
         IReadOnlyList<string> missing = [.. read.Missing, .. building.Missing];
@@ -95,9 +96,24 @@ public static class ProjectCheck
         }
         // the site reader's whole time, its wait for the worker's answer included (ended on whichever thread the answer
         // came back on, while the caller waits for it)
+        // finished spot grade markers take the Toposolid's height under them; the architect saying the Toposolid isn't the
+        // finished ground contradicts that, and its height would be the existing ground's (a cut lot: too high, so the
+        // height measured too low): never read (skeptic, 2026-12-25; GroundReader.Of treats a contradiction alike)
+        if (read.Facts["grade_from"]?.GetValue<string>() == "finished_spots"
+            && Marks.YesNo(inside.ProjectMarks.GetValueOrDefault(Marks.ToposolidFinished.Guid)) is false)
+            throw new ReadRefusedException(
+                $"Ground from is Finished spot grades, and each finished spot grade is read at the Toposolid's height under it, but " +
+                $"\"{Marks.ToposolidFinished.Name}\" is No on Project Information, so neither the Toposolid nor the spot grades on " +
+                "it count as the finished ground. If the Toposolid is the finished ground, set the mark Yes. If not, edit it to the " +
+                "finished ground, or draw the finished ground as a new Toposolid and set the survey's Phase Demolished (or delete " +
+                "it), then set the mark Yes.");
         ReadResult site;
         using (timed?.Invoke("prepare.site_reader"))
-            site = await SiteReader.DescribeAsync(outside, read.Facts, asker, cancel).ConfigureAwait(false);
+            // the grounds (with the links and coordination models) are read with the inside: each spot grade marker's
+            // height is taken from them (SiteReader.MarkerHeights, GOD-218), so the outside is read with the inside's
+            // records where it has none of its own (the outside read never fills them; the same design, SameDesign)
+            site = await SiteReader.DescribeAsync(outside.Interior is null ? outside with { Interior = inside.Interior } : outside,
+                                                  read.Facts, asker, cancel).ConfigureAwait(false);
         var match = read.StreetEdges is { } kept ? StreetEdges.Match(kept, site.Site["lot"] as JsonObject, outside.InternalToShared) : null;
         // a kept edge no longer on the lot is asked for again, anyway too: anyway leaves out only what isn't set
         if (match is not null && match.StreetLine is null)
