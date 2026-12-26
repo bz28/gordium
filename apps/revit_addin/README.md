@@ -103,7 +103,7 @@ the message and no verdicts.
 
 `dotnet test` (run in `apps/revit_addin`) runs against the real Python worker and a stand-in one:
 
-- **Every conformance scene** (`test_data/host_conformance/`: 26 scenes, 29 steps): `check_site` with the scene's
+- **Every conformance scene** (`test_data/host_conformance/`: 27 scenes, 30 steps): `check_site` with the scene's
   expected description and facts gives exactly the hand-worked verdicts, every row and no row more. The facts and
   verdicts come from the scene files through the conformance suite's own code (`scene_cases.py`), never retyped.
 - **`hello`, an unknown command, bad facts, session commands** (a constant, a refused part, `want`, an unknown
@@ -907,7 +907,8 @@ LS1.0: 122 walls, 52 doors, 67 windows, 25 rooms, a floor; feet, origin at the S
    `python -I apps/revit_addin/tools/extract_build_data.py <script.py> --out <data.json>`
 2. **The model** (`ModelBuild.cs`, its Revit-free decisions in `Gordium.Revit.Reading/BuildData.cs`): the request
    `%LOCALAPPDATA%\Gordium\trial\build_model_request.json`
-   (`{"data": "<data.json>", "template": "<optional .rte>", "save_as": "<model>.rvt"}`, plus the script's toggles
+   (`{"data": "<data.json>", "template": "<optional .rte>", "save_as": "<model>.rvt"}`; give `save_as` as a full path:
+   a bare name is saved in Revit's working folder, not the trial folder; plus the script's toggles
    `use_phases`, true when left out (`swing_opposite_facing` and `hinge_opposite_hand` are read and not used: the
    log notes them; see below), and optional
    `corrections`: `[{"wall": "W16", "extend_end_to": [x, y], "why": "..."}]`, each moving a wall's end along its own

@@ -57,7 +57,17 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
     assert plain["floors"] and any("not stated as finished" in n for n in plain["notes"]), plain["notes"]
     # round 2: Revit's finished spot grades are markers of their own, not a word on the existing ones
     assert any(MARKERS in n for n in plain["notes"] if "not stated as finished" in n), plain["notes"]
+    # round 3: the drawn note names what to do as the stop does, each control quoted whole
+    assert any(all(said in n for said in SAY) for n in plain["notes"] if "not stated as finished" in n), plain["notes"]
     assert not any("place Gordium's" in n or "GOD-" in n for n in plain["notes"]), plain["notes"]
+    # round 2: stated existing (Rhino unticked, or Revit's No: the same facts), the note names both hosts' controls
+    existing = start(model, {**facts, "grade_from": "spot", "grade_is": "existing", "grade_points": spots})
+    said = [n for n in existing["notes"] if "drawn on the ground as it is" in n]
+    assert said and all('tick "No regrading near the house" (Rhino)' in n and
+                        '(Rhino: click "I\'ll regrade: set finished ground…"; Revit: choose "Finished spot grades" and '
+                        'place them, "Place finished spot grades")' in n and
+                        'answer "Spot grades are the finished ground (no regrading near the house)" Yes' in n
+                        for n in said), existing["notes"]
     stated = start(model, {**facts, "grade_from": "spot", "grade_is": "finished", "grade_points": spots})
     assert stated["floors"] and not any("not stated as finished" in n for n in stated["notes"]), stated["notes"]
     # round 5: terrain through a facts file or the API: words of its own, naming no spot grades or add-in
@@ -67,18 +77,24 @@ def test_a_starting_house_drawn_on_plain_spot_grades_says_its_height_and_stories
                         for n in said), terrain["notes"]
 
 
-MARKERS = "Gordium can't tell these spot grades are the finished ground, and the add-in can't place finished spot " \
-          "grades yet"
+MARKERS = "Gordium can't tell these spot grades are the finished ground"
+# GOD-218 PR 2: the two things the architect can now do in Revit, named by the words they see in Project details
+SAY = ('answer "Spot grades are the finished ground (no regrading near the house)" Yes',
+       'choose "Finished spot grades" and place them ("Place finished spot grades")')
 
 
 def test_the_advice_says_only_what_the_architect_can_do_today():
     """Round 2: "set Ground from to Finished spot grades" read as relabelling the spots already placed (Revit reads a
     set of finished-grade markers of their own, SiteReader: read.FinishedGrades). Round 4: and nothing in the add-in
     places those markers (only the eval tools make plain ones), so the words say only what is true: never an action
-    the architect can't take, never an issue number."""
+    the architect can't take, never an issue number. GOD-218: both are now in the add-in (the Ground row's Place
+    finished spot grades; "Spot grades are the finished ground"), so the words name them as the form says them."""
     from model_measurement.stops import stop
     words = stop("spots_not_finished")
     assert MARKERS in words
+    for said in SAY:
+        assert said in words, said
+    assert "can't place" not in words
     for never in ("place Gordium's", "set Gordium: Ground from", "Ground from to", "GOD-"):
         assert never not in words, never
 

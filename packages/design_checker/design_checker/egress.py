@@ -57,6 +57,7 @@ import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
 from model_measurement.routes import LEVEL_READINGS, confirm_level_changes, outdoor, room_use, stair_rooms, work_area
 from rule_format import parts as part_rules
+from rule_format import readings as shown_readings
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
 from rule_format.place import place as place_of
@@ -399,7 +400,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     settle_sets = None                  # each of them with the check sets (topics) of the rows it can settle
     settle_rules = None                 # each of them with the rules it can settle (their ids; setup_facts.ANY: any)
     for law in run:
-        measured = None if waiting else _measured(law, law_interior, readings, ground, law_given, routes_memo)
+        measured = None if waiting else _measured(law, law_interior, readings, ground, law_given, routes_memo, scope)
         law_values, law_allowed = _law_values(law, law_given, allowed, law_building, law_interior, measured,
                                               found.get("folder"))
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
@@ -853,15 +854,39 @@ def _house_windows(interior, stated_stories=None) -> dict:
     return got
 
 
-def _route_facts(interior, values) -> dict:
+def _route_facts(interior, values, scope=None) -> dict:
     """The building's facts the routes read where a stair discharges through the level of exit discharge (BCNYS
     1028.2, model_measurement routes/discharge_level.py): its sprinkler systems as they count
     (code_scope.building_measures: an NFPA 13R one only where 903.3.1.2's limits are known to hold) and the stated
     construction (the level separated from below, the vestibule's fire partition), from the check's values and the
-    description's building block, as _law_values merges them; a fact not stated is left out (not known)."""
+    description's building block, as _law_values merges them; a fact not stated is left out (not known). And the
+    stated occupancy groups as given (GOD-249: a door's landing is read to 36 in only where every one is R-3 or U,
+    routes._short_landing), left out where not stated as a list; and whether code_scope.decide's answer `scope`
+    settles the building as at most two dwelling units (r3_decided), with its words."""
     block = interior.get("building") if isinstance(interior, dict) else None
     given = {k: v for k, v in (values or {}).items() if k in code_scope.FACTS}
-    return code_scope.building_measures({**given, **(block if isinstance(block, dict) else {})}, interior)
+    merged = {**given, **(block if isinstance(block, dict) else {})}
+    out = code_scope.building_measures(merged, interior)
+    if isinstance(merged.get("occupancy_groups"), list):
+        out["occupancy_groups"] = list(merged["occupancy_groups"])
+    # GOD-249 (the coordinator: one source of truth, never the units worked out again here): the 36 in landing only
+    # where code_scope.decide's own answer settles the building as at most two dwelling units, not Group R-2
+    out["r3_decided"] = r3_decided(scope)
+    if isinstance(scope, dict) and isinstance(scope.get("why"), str):
+        out["decided_why"] = scope["why"]
+    return out
+
+
+def r3_decided(scope) -> bool:
+    """Whether code_scope.decide's answer (`scope`) settles the building as one 1010.1.5's 36 in landing may be read
+    for: decided (not needs review), the dwelling units it counted in the building (its facts' building_units) two or
+    fewer (its Group R-2 answer, 310.3, counts 3 or more). Its R-3 answers (a two-family dwelling without separate
+    means of egress, 310.4; a house of more than three stories) say so; one that counts no units (a use none of
+    R101.2's dwellings, groups alone, the architect's choice of the Building Code) doesn't, so 44 in."""
+    if not isinstance(scope, dict) or scope.get("code") is None:
+        return False
+    units = (scope.get("facts") or {}).get("building_units")
+    return isinstance(units, int) and not isinstance(units, bool) and units <= 2
 
 
 def _routes_once(memo: dict | None, interior, ground, stated_stories, facts) -> dict:
@@ -942,7 +967,7 @@ def _house_openings_left_out(rules, interior, parts: dict, claims=None):
 
 
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None,
-              routes_memo: dict | None = None) -> dict:
+              routes_memo: dict | None = None, scope=None) -> dict:
     """The parts a law's rules read, measured once per kind of reading: the house code's from the interior measuring
     (model_measurement.interior), the Building Code's from the routes (model_measurement.routes: story, space,
     corridor and every door) and, for its stairs and guards, the interior measuring's (_stairs_and_guards), in the
@@ -959,7 +984,7 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
     if kind not in readings:
         if kind.startswith(ROUTES):
             got = _routes_once(routes_memo, interior, ground, _routes_stories(interior, values),
-                               _route_facts(interior, values))
+                               _route_facts(interior, values, scope))
             # 1004.5: each room's function's load, from the law's own Table 1004.5, or the one of a law it cites (the
             # Existing Building Code has none: its occupant loads are the Building Code's, cross-law citation)
             factors = next((f for f in [Path(law["folder"]) / OCCUPANT_LOAD_FACTORS]
@@ -1277,13 +1302,19 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
                           **({"down": down} if down else {}))]
     claims = measured.get("has_none") or {}
     got = each_part.check_parts(law["rules"], measured["parts"], values, allowed, claims, measured.get("refused"),
-                                measured.get("has_none_unused"))
+                                section_of=_holder_section(law), unused=measured.get("has_none_unused"))
     rows += got["rows"]
     for key, answer in got["results"].items():   # one rule id in two laws: the more cautious answer, never kinder
         results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}]
                                                                        if key in results else []))
     by_id = {r["id"]: r for r in law["rules"] if isinstance(r, dict) and isinstance(r.get("id"), str)}
-    out = [_decorated(i, law, by_id.get(i["rule"])) for i in got["items"]]
+    # each part's row with its values (the building's, then its part's own): another rule's reading shows only on
+    # the rows it settles (its `when`)
+    shown = [r for r in got["rows"] if r["outcome"] in each_part.STATUS]
+    of_row = shown if len(shown) == len(got["items"]) else [None] * len(got["items"])   # never paired wrongly
+    out = [_decorated(i, law, by_id.get(i["rule"]), {**part_rules.building_values(values), **r["values"]} if r else None,
+                      _part_kinds(allowed, by_id.get(i["rule"])))
+           for i, r in zip(got["items"], of_row)]
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
         if isinstance(rule, dict) and not part_rules.is_part_rule(rule) and rule.get("kind") == "flag":
@@ -1379,6 +1410,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     words say how it was measured, Gordium's reading of the levels with them."""
     from rule_format.rulebook import MET, _kinds, _outcome
     answer = _outcome(rule, values, allowed)
+    # an answer that overrules one of its readings: needs review whatever is stated, so nothing to enter (GOD-198)
+    over = shown_readings.overruled(rule)
     # a building of two or more groups where a stated group is one this rule is for: a person's check, never "not
     # applicable" (set_aside.py)
     reached = set_aside.groups_reached(rule.get("applies_when"), values, _kinds(allowed)) \
@@ -1404,6 +1437,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
             (present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split())))   # never met without its statement
     elif reached:
         status, why = present.REVIEW, set_aside.reached_why(values, reached)
+    elif over:                                     # an answer overrules its reading (GOD-198): say so, alone
+        status, why = present.REVIEW, over
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
         when = rule.get("applies_when")
@@ -1414,9 +1449,9 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         if unsettled:
             why += FLAG_UNMEASURED.format(why="; ".join(unsettled))
     levels = ((measured_building or {}).get("more") or {}).get(LEVEL_READINGS)
-    if rule.get("id") in ELEVATION_CHANGE and status == present.REVIEW and levels:   # where Gordium walked a change in
+    if rule.get("id") in ELEVATION_CHANGE and status == present.REVIEW and levels and not over:   # walked a change in
         why += FLAG_LEVEL_READING.format(where="; ".join(levels))                   # level of 1/4 in or less
-    clashes = _feature_clashes(rule, values, allowed) if status == present.REVIEW else []
+    clashes = _feature_clashes(rule, values, allowed) if status == present.REVIEW and not over else []
     # a plain clash: what the model surely shows; the tick beside ramps that can't be read is no contradiction
     shown = [c for c in clashes if not c.get("unread") and code_scope.UNREADABLE not in c["what"]]
     tick_unread = [c for c in clashes if not c.get("unread") and code_scope.UNREADABLE in c["what"]]
@@ -1433,7 +1468,7 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     if [c for c in clashes if c.get("unread") == "may_no"]:
         why += FLAG_FEATURE_MAY_NO.format(what="; ".join(c["what"] for c in clashes if c.get("unread") == "may_no"))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
-    waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
+    waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW and not over else []
     met = {"met_as_stated": {"stated": code_scope.stated_words(formula_names(rule["met_when"]), values)}} \
         if status == present.MET else {}
     return {**_decorated({**item, "rule": key}, law, rule), "reason": why,
@@ -1634,7 +1669,7 @@ def _moot_items(law: dict, aside: list) -> list[dict]:
     return out
 
 
-def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
+def _decorated(item: dict, law: dict, rule: dict | None, values: dict | None = None, kinds: dict | None = None) -> dict:
     """A part's row as the panel shows it: the part and the rule in its name, the code section and the rule's own
     quote (with where it is) in its detail, its law to group it by."""
     rule = rule or {}
@@ -1672,7 +1707,50 @@ def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
                        "quotes": [{"text": w["quote"], "section": w["section"], "link": w["link"], "where": ", ".join(
                            str(x) for x in (w["section"], w["document"],
                                             f"PDF p.{w['page']}" if w["page"] is not None else "") if x)}
-                           for w in where]}}
+                           for w in where],
+                       # Gordium's readings that decide this rule (its own, and any another rule's also_decides gives
+                       # it): one line each, in the detail only, never the status (GOD-184; rule_format.readings)
+                       **({"readings": got} if (got := _readings_of(law, item.get("rule"), values, kinds)) else {})}}
+
+
+def _holder_section(law: dict):
+    """A rule's section as another rule's row names it: its first quote's (none where it can't be said)."""
+    def section_of(r):
+        s = next((x for x in r.get("sources") or [] if isinstance(x, dict) and x.get("file")), {})
+        lines = s.get("lines") if isinstance(s.get("lines"), list) else []
+        return (law["section_of"](s.get("file"), s.get("page"), lines[0])
+                if law.get("section_of") and lines else None) or None
+    return section_of
+
+
+def _part_kinds(allowed: dict, rule: dict | None) -> dict:
+    """What every fact a part's row reads is: the law's, and the rule's part's own measures (parts.yaml), so a `when`
+    on the part's own measure is worked out on the row (review round 5: never undescribed, so shown on every row)."""
+    from rule_format.rulebook import _kinds
+    kind = (rule or {}).get("for_each")
+    return _kinds(allowed, part_rules.measure_kinds(kind) if isinstance(kind, str) else None)
+
+
+_READINGS: dict = {}            # id of a law's rules -> (the rules, {rule id: its readings}): read once per rulebook
+
+
+def _readings_of(law: dict, rule_id, values: dict | None = None, kinds: dict | None = None) -> list[dict]:
+    """The readings shown on a rule's row (rule_format.readings.on_rules), each {id, holder, kind, text}; another
+    rule's reading names that rule's section (its first quote's), as a row's own cite does, and shows where the row's
+    values don't rule out its `when` (readings.decides: a row without values shows it)."""
+    rules = law.get("rules") or []
+    with _READINGS_LOCK:
+        got = _READINGS.get(id(rules))
+        if got is None or got[0] is not rules:
+            got = (rules, shown_readings.on_rules(rules, _holder_section(law)))
+            _READINGS[id(rules)] = got
+            while len(_READINGS) > 8:
+                _READINGS.pop(next(iter(_READINGS)))
+    return [{k: r[k] for k in ("id", "holder", "kind", "text")} for r in got[1].get(rule_id) or []
+            if shown_readings.decides(r, values, kinds)]
+
+
+_READINGS_LOCK = threading.Lock()
 
 
 # a word a code book's PDF broke across two lines, as its quote keeps it ("mini- mum", "fire-resis- tance";

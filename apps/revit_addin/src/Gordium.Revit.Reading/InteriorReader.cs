@@ -1984,7 +1984,7 @@ public static class InteriorReader
             if (evidence[id] is not JsonObject seen)
                 evidence[id] = seen = new JsonObject();
             var noun = o.Kind == MarkedKind.Door ? "door" : "window";
-            if (GroundReader.Outside(model, g.Set, rec, opening["room"]?.GetValue<string>(), noun, plans, g.Unknown, seen, out why, out var landing) is { } at)
+            if (GroundReader.Outside(model, g.Set, rec, opening["room"]?.GetValue<string>(), noun, plans, g.Unknown, seen, out why, out var landing, out var landing36) is { } at)
             {
                 opening["ground_outside"] = at;
                 if (between is not null)
@@ -1993,6 +1993,9 @@ public static class InteriorReader
                 // fall; left out where it isn't read (why in the evidence), so the door is never taken to be at grade
                 if (landing is { } low)
                     opening["landing_low"] = low;
+                // and out to 36 in (GOD-249: 1010.1.5's exception for R-3, U and within R-2 units; the checker chooses)
+                if (landing36 is { } low36)
+                    opening["landing_low_36"] = low36;
             }
             else if (o.Escape is true)
                 Out("ground_outside", why!);

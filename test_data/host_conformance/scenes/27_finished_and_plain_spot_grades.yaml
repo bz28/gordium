@@ -1,0 +1,30 @@
+title: Finished and plain spot grades together
+what: >-
+  The architect will cut the ground down: the ground as it is lies at 4 (four plain spot grades, one at each wall,
+  on Gordium::Grade), and the finished ground they will grade to lies at 0 (four finished spot grades, one at each
+  wall, on Gordium::Grade::Finished; in Revit, markers placed with "Place finished spot grades"). Ground from:
+  Finished spot grades. The three-story house stands at 0, 36 ft to the roof, its yards at their minimums (front 25,
+  sides 10). Measured from the finished ground (0): 36 ft, over the 35 ft limit, and with no yard to spare the rule's
+  other way (one more foot of yard for each foot over, §325-16C) can't help, so it does not comply. From the plain
+  spot grades alone (4) it would be 32 ft, and from both mixed (2) 34 ft: either complies. So a host that sends the
+  ground as it is, or both sets, in place of the finished ground gives a false pass, and the suite catches it.
+guards: >-
+  GOD-218: a host keeps the two sets of spot grades apart and sends only the set Ground from names (Rhino: the points
+  on Gordium::Grade::Finished only, gordium_rhino._grade_points; Revit: the markers placed as finished,
+  ElementReader.FinishedGrades, SiteReader's finished_spots), never the ground as it is in the finished ground's place.
+buildings:
+  - {id: house, outline: [[10, 25], [50, 25], [50, 65], [10, 65]], base: 0, floors: [12, 12, 12]}
+grade:
+  spots: [[20, 24, 4.0], [20, 66, 4.0], [9, 35, 4.0], [51, 35, 4.0]]
+  finished: [[30, 24, 0.0], [30, 66, 0.0], [9, 45, 0.0], [51, 45, 0.0]]
+expected:
+  R-1b.lot_area_one_family_detached: complies
+  R-1b.lot_width_one_family_detached: complies
+  R-1b.front_yard: complies                      # 25 ≥ 25
+  R-1b.side_yards#east: complies                 # 10 ≥ 10
+  R-1b.side_yards#west: complies
+  R-1b.rear_yard: complies                       # 120 − 65 = 55 ≥ 30
+  R-1b.yard_projections: complies
+  R-1b.height: does_not_comply                   # 36 − 0 = 36 > 35, and no yard to spare (the plain ones: 32; mixed: 34)
+  R-1b.stories: complies                         # 3 ≤ 3
+  R-1b.lot_coverage: complies                    # 40 × 40 = 1,600 ≤ 1,800 sf

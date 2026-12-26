@@ -81,11 +81,13 @@ internal static class SetupRun
         _streetWords = EdgeWords.OfMark(kept, RevitRead.LotLines(doc), RevitRead.InternalToShared(doc), doc.Application.VertexTolerance);
         // a kept edge (text Gordium wrote) no property line has any more: the form waits for a new pick, as the check would
         _streetOnLot = kept is not null && StreetEdges.Parse(kept) is not null ? _streetWords is not null : null;
+        _spots = GradeMarkers.Count(doc);                    // the Ground row says them (GOD-218)
         return Screen();
     }
 
     private static string? _streetWords;
     private static bool? _streetOnLot;
+    private static SpotCounts _spots = SpotCounts.None;
 
     private static SetupScreen Screen() => SetupScreen.WithContradiction(Built(), Draft, Contradiction());
 
@@ -107,7 +109,8 @@ internal static class SetupRun
                                                              // and while the model's state no event marks is as read
                                                              _doc is not null && Readings.TryGetValue(Key(_doc), out var none)
                                                                  ? NoneReadings.Current(none, _model!, Draft,
-                                                                       none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null);
+                                                                       none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null)
+                                                  with { Spots = _spots };
 
     // ---- the contradiction card (GOD-264) ----------------------------------------------------------------------------
 
@@ -667,6 +670,7 @@ internal static class SetupRun
         Redraw: Redraw)
     {
         SelectHere = (uids, done) => Select(uids, say: false, done),
+        PlaceSpots = PlaceSpots,
         ShowRoomsHere = ShowRooms,
         // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
         // refused) back to step 3, which says what was saved; refused, the page stays and the pane says why
@@ -1309,6 +1313,48 @@ internal static class SetupRun
             ResultsPane.Say("Selected; Revit found no view that shows them.");
         }
         ResultsPane.Reveal(ui);
+    });
+
+    /// <summary>The Ground row's Place (GOD-218): Revit's pick of the ground (a Toposolid or an older topography surface,
+    /// never a floor: SpotGrades.Ground) until Esc, each click placing a marker of <paramref name="kind"/> at the point Revit gives (its
+    /// elevation the ground's: nothing typed), at once, so the architect sees each one. The session is one undo step (a
+    /// transaction group assimilated at the end; Ben's call, default chosen: placed at once, a proposed exception to the
+    /// Setup flow's decision 2, docs/decisions/2026-12-25_placing_spot_grades.md). Nothing else is written; the form
+    /// keeps the architect's choices not saved.</summary>
+    private static void PlaceSpots(SpotKind kind) => ResultsPane.Post("Place spot grades", ui =>
+    {
+        if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
+        {
+            ResultsPane.Say(SpotGrades.SwitchToIt);
+            return;
+        }
+        if (!GradeMarkers.AnyGround(doc))
+        {
+            ResultsPane.Say(SpotGrades.NoSurface);
+            return;
+        }
+        if (DesignOption.GetActiveDesignOptionId(doc) != ElementId.InvalidElementId)
+        {
+            ResultsPane.Say(SpotGrades.InOption);       // review round 5: markers belong to the main model
+            return;
+        }
+        var log = new Dictionary<string, object?> { ["document"] = doc.Title, ["kind"] = kind.ToString() };
+        var placed = 0;
+        try
+        {
+            placed = GradeMarkers.PlaceByPicks(uidoc, kind, log);
+        }
+        finally
+        {
+            // recounted however placing ended: a failure keeps the markers already placed (review round 1), and the
+            // form, hidden under the picking card while they were placed, never heard of them
+            log["placed"] = placed;
+            Trial.Log("setup", log);
+            if (_doc is { IsValidObject: true } still)
+                _spots = GradeMarkers.Count(still);
+            Redraw();
+        }
+        ResultsPane.Say(SpotGrades.Done(kind, placed));
     });
 
     /// <summary>The street edge picked on the plan: Revit's pick (its words and confirmation, on Revit's thread), in a
