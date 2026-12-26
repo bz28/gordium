@@ -52,8 +52,8 @@ BUILDINGS = {
     # the checker reads each apartment's use (Other) from its Function and holds the rows on it until the architect
     # confirms; the pane renders draw "Confirm the readings" on such a result's page (render 16u)
     "four_unit_use_read": (REQUEST, ANSWERS / "four_unit_use_read_check_answer.json"),
-    # the twelve-unit building's request with a spot grade 1 ft out from each corner of the building's footprint, as
-    # Place finished spot grades places them, and as plain Spot grades (GOD-241): the pane renders draw the grade line
+    # the twelve-unit building's request with a spot grade beside each wall, as finished spot grades and as plain Spot
+    # grades (GOD-241): the pane renders draw the grade line
     # under Details word for word as the checker says it for each (render 40g)
     "twelve_unit_finished_spots": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
                                    ANSWERS / "twelve_unit_apartment_finished_spots_check_answer.json"),
@@ -106,17 +106,34 @@ def _unstated(request: dict) -> dict:
 
 
 def _spots(source: str):
-    """The change giving the request's grade as a spot grade 1 ft out from each corner of the box round the building's
-    walls, at the lowest wall's foot, from `source` (finished_spots or spot), facts.grade_from with it (as SiteReader
-    sends them)."""
+    """The change giving the request's grade as spot grades the zoning grade plane reads in full: one 1 ft out from the
+    middle of each wall of the building's footprint (the union of its level faces' outlines in plan), at the lowest
+    wall's foot, from `source` (finished_spots or spot), facts.grade_from with it (as SiteReader sends them). None
+    beyond the corners: Ithaca's grade plane counts a spot more than 2 ft from every wall as off the walls."""
     def change(request: dict) -> dict:
-        pts = [p for b in request["site"]["buildings"] for f in b.get("faces") or [] for p in f.get("points") or []]
+        from shapely.geometry import LineString, Point, Polygon
+        from shapely.ops import unary_union
+        faces = [f.get("points") or [] for b in request["site"]["buildings"] for f in b.get("faces") or []]
+        pts = [p for f in faces for p in f]
         if not pts:
             raise CheckerFailed("the request has no building faces to place spot grades round")
-        xs, ys, z = [p[0] for p in pts], [p[1] for p in pts], min(p[2] for p in pts)
-        corners = [[x, y, z] for x, y in ((min(xs) - 1, min(ys) - 1), (max(xs) + 1, min(ys) - 1),
-                                          (max(xs) + 1, max(ys) + 1), (min(xs) - 1, max(ys) + 1))]
-        return {**request, "site": {**request["site"], "grade": {"source": source, "points": corners}},
+        z = min(p[2] for p in pts)
+        flat = [Polygon([(p[0], p[1]) for p in f]) for f in faces
+                if len(f) >= 3 and max(p[2] for p in f) - min(p[2] for p in f) < 1e-6]
+        plan = unary_union([g.buffer(0.01) for g in flat if g.is_valid and g.area > 0]).buffer(-0.01)
+        ring = max(getattr(plan, "geoms", [plan]), key=lambda g: g.area).exterior
+        spots = []
+        for a, c in zip(ring.coords, ring.coords[1:]):
+            wall = LineString([a, c])
+            if wall.length <= 1:
+                continue
+            mid = wall.interpolate(0.5, normalized=True)
+            dx, dy = (c[1] - a[1]) / wall.length, -(c[0] - a[0]) / wall.length       # a normal; outward is checked
+            out = Point(mid.x + dx, mid.y + dy)
+            if plan.buffer(1e-6).contains(out):
+                out = Point(mid.x - dx, mid.y - dy)
+            spots.append([out.x, out.y, z])
+        return {**request, "site": {**request["site"], "grade": {"source": source, "points": spots}},
                 "facts": {**request.get("facts", {}), "grade_from": source}}
     return change
 
