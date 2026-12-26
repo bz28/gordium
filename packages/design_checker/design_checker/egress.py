@@ -822,7 +822,41 @@ def _route_facts(interior, values) -> dict:
     out = code_scope.building_measures(merged, interior)
     if isinstance(merged.get("occupancy_groups"), list):
         out["occupancy_groups"] = list(merged["occupancy_groups"])
+    units = _stated_units({**(values or {}), **(block if isinstance(block, dict) else {})})
+    if units is not None:
+        out["stated_units"] = units
     return out
+
+
+# the uses that are never a building of one or two dwelling units (BCNYS 310: R-1 or R-2), the units they say at least
+_NEVER_TWO = {"multiple_family": 3, "dormitory": 3, "fraternity_sorority_group_house": 3, "hotel_motel": 3}
+
+
+def _stated_units(values: dict) -> int | None:
+    """The dwelling units in the building the stated facts give at least (GOD-249 round 3, a skeptic: a two-family
+    house with an attached ADU, or a multiple family use, is Group R-2 by code_scope.decide's own reading, 310.3,
+    whatever groups are stated): the use's own units (code_scope.HOUSES, a bed and breakfast dwelling 1, an attached
+    one-family dwelling its stated units in the building, else 3, the row's least; a use only ever R-1 or R-2, 3), the
+    lot's stated dwelling units if more, and an accessory dwelling unit stated, one more unless stated detached (not
+    stated: one more, the safe side). None where the use isn't a dwelling's or isn't stated and no units are."""
+    use = values.get("use")
+    if use in code_scope.HOUSES:
+        n = code_scope.HOUSES[use][2]
+    elif use == code_scope.BED_AND_BREAKFAST:
+        n = code_scope.BNB_DWELLING[2]
+    elif use == code_scope.ATTACHED:
+        stated = values.get("attached_units_in_building")
+        n = stated if type(stated) is int else 3
+    elif use in _NEVER_TWO:
+        n = _NEVER_TWO[use]
+    else:
+        n = None
+    lot = values.get("dwelling_units")
+    if isinstance(lot, (int, float)) and not isinstance(lot, bool) and lot == lot:   # (3.0 too; never NaN)
+        n = max(n or 0, math.ceil(lot))
+    if n is not None and values.get("accessory_dwelling_unit") is True and values.get("adu_detached") is not True:
+        n += 1
+    return n
 
 
 def _routes_once(memo: dict | None, interior, ground, stated_stories, facts) -> dict:

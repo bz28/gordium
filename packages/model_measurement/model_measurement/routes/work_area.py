@@ -227,8 +227,10 @@ LANDING_FALLS = ("{door} isn't taken to be at grade: the ground over its {length
                  "RCNYS R401.3's 5 percent. Draw the landing (sloped 2 percent at most), or mark the door Gordium: Exit, "
                  "Exterior door at discharge, if it is one")
 # why the 44 in landing is read though every group stated is R-3 or U (GOD-249): the stated groups and the model disagree
-LONG_UNITS = ("44 in, not 36 in: Group R-3 is stated, but the model shows {n} dwelling units, and a building with more "
-              "than two is Group R-2 (BCNYS 310.3, 310.4), whose landings outside a unit are 44 in")
+LONG_UNITS = ("44 in, not 36 in: Group {groups} is stated, but the model shows at least {n} dwelling units, and a "
+              "building with more than two is Group R-2 (BCNYS 310.3, 310.4), whose landings outside a unit are 44 in")
+LONG_STATED = ("44 in, not 36 in: Group R-3 or U is stated, but the use and dwelling unit facts stated give {n} "
+               "dwelling units in the building, and a building with more than two is Group R-2 (BCNYS 310.3, 310.4)")
 LONG_ACCESSORY = ("44 in, not 36 in: accessory occupancies are stated, and each is classified by its own group (BCNYS "
                   "508.2.1), which the occupancy groups listed may not name")
 

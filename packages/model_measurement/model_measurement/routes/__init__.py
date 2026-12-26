@@ -166,7 +166,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     # (a stair's door out derived only from a door the model sends as leading outside, never one onto a room read as
     # outdoors: merge train 2, a skeptic on #357 with #340)
     discharging = _discharging(floor.stories, description, ground, _sent_outside(whole), facts,
-                               _units_shown(floor.stories, items, stairs, description) if _short_landing(facts) else 0)
+                               _units_shown(floor.stories, items, stairs, description) if _groups_short(facts) else 0)
     serves = {}                                     # door id -> whose egress passes through it (serves.py), or why not
     holding = stair_rooms.rooms_holding_stairs(description)   # the rooms a flight stands in (None: not known)
     elevations = _level_elevations(description)
@@ -2067,10 +2067,14 @@ def _short_landing(facts, units_shown: int = 0) -> bool:
     building's groups are all the groups any landing in it may serve, so every one R-3 or U holds for each door. BCNYS
     1010.1.5 exception: "Landing length in the direction of travel in Groups R-3 and U and within individual units of
     Group R-2 need not exceed 36 inches"."""
+    return _groups_short(facts) and _long_landing(facts, units_shown) is None
+
+
+def _groups_short(facts) -> bool:
+    """The stated groups alone allowing 36 in: a non-empty list, every one R-3 or U (_short_landing)."""
     groups = facts.get("occupancy_groups") if isinstance(facts, dict) else None
     return (isinstance(groups, list) and bool(groups)
-            and all(isinstance(g, str) and g in SHORT_LANDING_GROUPS for g in groups)
-            and _long_landing(facts, units_shown) is None)
+            and all(isinstance(g, str) and g in SHORT_LANDING_GROUPS for g in groups))
 
 
 def _long_landing(facts, units_shown: int = 0) -> str | None:
@@ -2081,25 +2085,36 @@ def _long_landing(facts, units_shown: int = 0) -> str | None:
     "individually classified", and the list may not name its group). A count not known keeps the groups stated."""
     if isinstance(facts, dict) and facts.get("accessory_occupancies") is True:
         return work_area.LONG_ACCESSORY
+    stated = facts.get("stated_units") if isinstance(facts, dict) else None
+    if isinstance(stated, int) and not isinstance(stated, bool) and stated >= 3:   # the use, ADU and units stated
+        return work_area.LONG_STATED.format(n=stated)            # (round 3, a skeptic: code_scope's R-2, 310.3)
     if units_shown >= 3:
-        return work_area.LONG_UNITS.format(n=units_shown)
+        groups = sorted(set(facts.get("occupancy_groups") or [])) if isinstance(facts, dict) else []
+        return work_area.LONG_UNITS.format(n=units_shown, groups=" and ".join(groups) or "R-3")
     return None
 
 
 def _units_shown(stories: dict, items: dict, stairs, description) -> int:
-    """The dwelling units the model shows (dwelling_units.units_on), story by story, a story whose count isn't known
-    left out: a lower bound (a count too low only keeps the groups stated; a unit marked on two stories counts twice,
-    the safe side here, as more units only read the longer landing)."""
+    """The dwelling units the model shows at least (dwelling_units.units_on), a story whose count isn't known left
+    out: a lower bound (a count too low only keeps the groups stated). The unit marks' names are counted once across
+    the stories (round 3, a skeptic: a duplex marked "Unit South" and "Unit North" on both its floors is 2 units, not
+    4; named exactly as _marked reads a name, its spacing made single, so names only alike count apart, the safe side); an unmarked story's own count is added (an unmarked unit never spans two
+    stories: a group with a stair within it isn't counted)."""
     listed = _links_listed(description)
-    n = 0
+    n, names = 0, set()
     for story in stories.values():
         try:
-            n += dwelling_units.units_on(story, items, _is_exit,
-                                         lambda group, st=story: any(_stair_in(x, group, st) for x in stairs or []),
-                                         lambda st=story: links_read_here(st, listed, "units"))
+            got = dwelling_units.units_on(story, items, _is_exit,
+                                          lambda group, st=story: any(_stair_in(x, group, st) for x in stairs or []),
+                                          lambda st=story: links_read_here(st, listed, "units"))
         except Stop:
             continue
-    return n
+        if dwelling_units.marked(story, items):
+            names |= {" ".join(str((items.get(r) or {}).get(dwelling_units.UNIT)).split())   # as _marked reads it
+                      for r in story.rooms if dwelling_units._given((items.get(r) or {}).get(dwelling_units.UNIT))}
+        else:
+            n += got
+    return n + len(names)
 
 
 def _past_the_outline(story, d, room) -> bool:
@@ -2174,7 +2189,7 @@ def _at_door_ground(at_door: dict, door_id: str, floor: float, flat: bool, short
     if at_door[door_id] is None:
         return False
     g, bottoms, landings = at_door[door_id]
-    # 36 in not sent (Rhino, an older add-in, or unread there): the 44 in bound, never above it (the 36 in landing lies
+    # 36 in not sent (an older add-in, or a host sending only landing_low; Rhino sends no door ground at all): the 44 in bound, never above it (the 36 in landing lies
     # within the 44 in one), so the safe side
     low = (landings[True] if short and landings[True] is not None else landings[False]) if landing else math.inf
     if low is None:                                  # the length the law asks for isn't read: never at grade
@@ -2336,7 +2351,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                  if isinstance(r, dict) and isinstance(r.get("id"), str)}
     at_door = _door_grounds(description)               # GOD-243: the finished ground the model gives just outside
     short = _short_landing(facts, units_shown)         # GOD-249: 36 in where the building is R-3 or U alone
-    long_why = _long_landing(facts, units_shown) if not short else None   # why 44 in though R-3/U is stated
+    long_why = (_long_landing(facts, units_shown)       # why 44 in though R-3/U is stated (only then: round 3)
+                if not short and _groups_short(facts) else None)
     landing_whys = {}                                  # a stair whose door out its landing alone refused: why
     by_door = []                                       # each door (openings[].ground_outside): a stair's door out
     if story is not None and floor_at is not None and (grade is not None or at_door):   # derived from it too

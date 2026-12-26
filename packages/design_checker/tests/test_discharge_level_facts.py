@@ -32,6 +32,29 @@ def test_the_routes_get_the_sprinklers_as_they_count_and_the_stated_construction
     assert "occupancy_groups" not in egress._route_facts({"building": {"occupancy_groups": "R-3"}}, {})   # not a list
 
 
+
+def test_the_units_the_statements_give_read_the_44_in_landing():
+    """GOD-249 round 3, a skeptic: a two-family house with an attached ADU, or a multiple family use, is Group R-2
+    (310.3, as code_scope.decide reads it), whatever groups are stated: the routes read the 44 in landing."""
+    from model_measurement.routes import _short_landing
+    r3 = {"building": {"occupancy_groups": ["R-3"]}}
+    for values, units, short in [
+        ({"use": "two_family", "accessory_dwelling_unit": True, "adu_detached": False}, 3, False),
+        ({"use": "two_family", "accessory_dwelling_unit": True}, 3, False),          # detached not stated
+        ({"use": "multiple_family"}, 3, False),
+        ({"use": "one_family_detached", "dwelling_units": 4}, 4, False),
+        ({"use": "one_family_detached", "dwelling_units": 3.0}, 3, False),
+        ({"use": "one_family_attached"}, 3, False),
+        ({"use": "two_family"}, 2, True),
+        ({"use": "two_family", "accessory_dwelling_unit": True, "adu_detached": True}, 2, True),
+        ({"use": "one_family_detached", "accessory_dwelling_unit": True, "adu_detached": False}, 2, True),
+        ({}, None, True),                                                          # not stated: the groups stand
+    ]:
+        got = egress._route_facts(r3, values)
+        assert got.get("stated_units") == units, values
+        assert _short_landing(got) is short, values
+
+
 def test_a_row_passing_on_a_stair_through_the_level_says_the_reading_1031_2_too():
     """1028 round 2, skeptic A: 1031.2 (an escape opening in each sleeping room, R-2 excepted where the story has two
     exits) passed on a stair counted through the level of exit discharge without saying the reading it rests on."""
