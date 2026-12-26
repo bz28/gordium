@@ -175,11 +175,10 @@ public sealed class FoundBesideTicksTests
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("var opened = ResultsPane.OpenViewShowing(uidoc, doc, ids);", flow, StringComparison.Ordinal);
         Assert.Contains("uidoc.ShowElements(ids);\n            if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)\n                                    ? NoViewShows : NoViewShowsNoLevel);", flow, StringComparison.Ordinal);
-        // and it says what is most likely so: hidden in each view (its level's plans and the 3D views were all tried)
-        // only what is known (quick check of #659): Gordium tried its level's plans and the 3D views, and Revit's search
-        // found none or was stopped, so an elevation or a section may still show it
-        Assert.Contains("internal const string NoViewShows = \"Selected, but Gordium found no view that shows it. If Revit asked to search its closed views, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.\";", flow, StringComparison.Ordinal);
-        Assert.Contains("internal const string NoViewShowsNoLevel = \"Selected, but Gordium found no view that shows it, and couldn't read its level. If Revit asked to search its closed views, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.\";", flow, StringComparison.Ordinal);
+        // the line names nothing as tried (Gordium tries only some views, and Revit's search may have been answered No):
+        // only what to do next (orchestrator checks of #659)
+        Assert.Contains("internal const string NoViewShows = \"Selected, but Gordium found no view that shows it. If Revit asked to search its closed views and you answered No, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.\";", flow, StringComparison.Ordinal);
+        Assert.Contains("internal const string NoViewShowsNoLevel = \"Selected, but Gordium found no view that shows it, and couldn't read its level. If Revit asked to search its closed views and you answered No, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.\";", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("no plan of its level or 3D view shows it", flow, StringComparison.Ordinal);
         // each view tried on its own: one that throws is passed over, and the next tried (orchestrator check of #659)
         Assert.Contains("return ShowView.FirstOpened(ShowView.Order(Candidates(doc), level), id =>", pane, StringComparison.Ordinal);
@@ -195,7 +194,7 @@ public sealed class FoundBesideTicksTests
         Assert.DoesNotContain("no view in the model shows it", flow, StringComparison.Ordinal);
         Assert.DoesNotContain("no open view shows it", flow, StringComparison.Ordinal);
         // each doc comment sits on its own member
-        Assert.Contains("Revit's own search. Never changes the model.</summary>\n    internal static bool OpenViewShowing(", pane, StringComparison.Ordinal);
+        Assert.Contains("    /// Never changes the model.</summary>\n    internal static bool OpenViewShowing(", pane, StringComparison.Ordinal);
         Assert.Contains("whether anything was shown).</summary>\n    internal static bool ShowsAny(", pane, StringComparison.Ordinal);
         Assert.Contains("the form says the list couldn't be made (GOD-82).</summary>\n    private static List<DrawnFeature>? ReadStairsAndRailings(Document doc)", marks, StringComparison.Ordinal);
         // each named as Setup names an element, by its Mark, else its type and id: never four stairs all "Stair" (live check)
@@ -220,7 +219,7 @@ public sealed class FoundBesideTicksTests
         Assert.Contains("both.Children.Add(FoundPanel(found));", step, StringComparison.Ordinal);
         Assert.Contains("CauseCardsView.Link(words, () => _do.Zoom(ids))", step, StringComparison.Ordinal);
         // the list never answers: the panel calls no Choose
-        var panel = step[step.IndexOf("private W.UIElement FoundPanel(", StringComparison.Ordinal)..step.IndexOf("private C.Button ShowLink(", StringComparison.Ordinal)];   // FoundPanel alone (main's Ground row follows it now)
+        var panel = step[step.IndexOf("private W.UIElement FoundPanel(", StringComparison.Ordinal)..step.IndexOf("private W.UIElement PlaceRow(", StringComparison.Ordinal)];   // FoundPanel and ShowLink, never main's Ground row
         Assert.DoesNotContain("Choose", panel, StringComparison.Ordinal);
     }
 }
