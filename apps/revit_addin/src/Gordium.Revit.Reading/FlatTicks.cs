@@ -255,7 +255,7 @@ public static class FlatTicks
                $"the lists below may be this room's. Until {rooms} known, the check can't count {these} as this room's {escape}. " +
                $"In Revit, check {each} room (its From Room or To Room), that {(one ? "the opening's" : each)} wall is set Room " +
                $"Bounding (or, for a skylight, that {sky}), with no wall between two rooms meeting that wall within the opening's " +
-               $"width, that the rooms beside {the} have outlines Gordium can read (straight edges only, none crossing, each room " +
+               $"width, that the rooms beside {the} (for a skylight, every room on its level) have outlines Gordium can read (straight edges only, none crossing, each room " +
                $"in one piece), and that {(one ? "the opening's" : each)} escape mark is filled in. Then {CheckWords.RunAgain}.";
     }
 

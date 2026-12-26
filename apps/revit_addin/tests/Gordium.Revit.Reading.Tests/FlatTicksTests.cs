@@ -355,7 +355,7 @@ public sealed class FlatTicksTests
                      "as this room's escape opening. In Revit, check that opening's room (its From Room or To Room), that the " +
                      "opening's wall is set Room Bounding (or, for a skylight, that the skylight's placement point is inside the " +
                      "skylight's room), with no wall between two rooms meeting that wall within the opening's width, that the rooms " +
-                     "beside the opening have outlines Gordium can read (straight edges only, none crossing, each room in one piece), " +
+                     "beside the opening (for a skylight, every room on its level) have outlines Gordium can read (straight edges only, none crossing, each room in one piece), " +
                      "and that the opening's escape mark is filled in. Then run the check again.", one);
         Assert.DoesNotContain("beside this room", one, StringComparison.Ordinal);
         Assert.DoesNotContain("needs review", one, StringComparison.Ordinal);   // a No on every one fails it (round 2)
