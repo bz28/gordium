@@ -189,7 +189,8 @@ internal static class SceneDraw
         {
             var ring = Outline(lots[0]!).Select(p => Shift(p, offset)).ToList();
             var (x0, y0, x1, y1) = (ring.Min(q => q.X) - 5, ring.Min(q => q.Y) - 5, ring.Max(q => q.X) + 5, ring.Max(q => q.Y) + 5);
-            double LevelOf(JsonArray spots) => spots.Select(q => q![2]!.GetValue<double>()).Distinct().Single() - offset.Z;
+            double LevelOf(JsonArray spots) => spots.Select(q => q![2]!.GetValue<double>()).Distinct().ToList() is [var one]
+                ? one - offset.Z : throw new InvalidOperationException("a scene with finished spot grades draws each set's ground flat: give each set one height");
             Toposolid Lot(double z) => Toposolid.Create(doc, [new XYZ(x0, y0, z), new XYZ(x1, y0, z), new XYZ(x1, y1, z), new XYZ(x0, y1, z)],
                                                         topoType, level);
             var phases = doc.Phases.Cast<Phase>().ToList();

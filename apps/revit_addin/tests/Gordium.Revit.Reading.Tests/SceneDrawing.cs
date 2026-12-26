@@ -173,7 +173,7 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
         // The plain markers then read the finished ground too, but Ground from (Finished spot grades) sends only the
         // finished set: Revit's 27 proves the set sent; Rhino's, the heights (its points keep their own). Other scenes:
         // a pad 1 ft across under each marker, as ground records only (live, each pad is also a Toposolid the reader lists
-        // as left out, so live Record scenes 07 doesn't pass yet)
+        // as left out, so a live recording of 07 doesn't pass yet)
         var grounds = new List<GroundRecord>();
         var finishedSpots = Data["finished"]!.AsArray();
         var phased = finishedSpots.Count > 0;
@@ -192,6 +192,12 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
             var topo = new RevitElement { UniqueId = "ground_finished", BuiltInCategory = "OST_Toposolid", Category = "Toposolid",
                                           Kind = ElementKind.Toposolid, Geometry = [solid] };
             elements.Add(topo with { BoundingBox = FakeRevit.BoxOf(topo.Geometry!) });
+            // the survey's, demolished: never a candidate either (OnLotNow), or two lot-covering grounds would both stay
+            // left out (review of the restack: pins the element path as the records pin the ground's)
+            var old = new RevitElement { UniqueId = "ground_existing", BuiltInCategory = "OST_Toposolid", Category = "Toposolid",
+                                         Kind = ElementKind.Toposolid, PhaseCreated = "existing", PhaseDemolished = "new",
+                                         Geometry = [f.Prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], top + 1, Level(Data["spots"]!.AsArray()))] };
+            elements.Add(old with { BoundingBox = FakeRevit.BoxOf(old.Geometry!) });
         }
         else
             foreach (var p in Data["spots"]!.AsArray())
