@@ -29,7 +29,8 @@ def test_an_exit_stair_is_never_held_to_the_exits_of_the_spaces_it_serves(sprink
     interior = copy.deepcopy(build.interior_of())
     interior["building"] = {**(interior.get("building") or {}), "occupancy_groups": ["I-4"],
                             "sprinkler_system": sprinkler_system}
-    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), interior, VALUES, ALLOWED, ground=FLAT)
+    values = {**VALUES, "use": "nursery_school_or_child_day_care"}   # a day care's use, so the use agrees with Group I-4 (GOD-259: a multiple-family use beside groups with no R holds them unread)
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), interior, values, ALLOWED, ground=FLAT)
     stairs = [r for r in got["rows"] if r["rule"] in SPACE_EXIT_RULES and r["name"].startswith("Stair")]
     assert {r["rule"] for r in stairs} >= {"general.bc_1006_2_1_two_exits"}
     assert {(r["rule"], r["outcome"]) for r in stairs} == {(r["rule"], "pass") for r in stairs}
