@@ -212,9 +212,10 @@ def _readings_of(rows) -> dict:
     # said; what is left between them is kept whole, each piece once (round 4; round 5: a reading never said twice)
     for a in rows:
         reason = a.get("reason") if a.get("outcome") == "needs_review" else None
-        if isinstance(reason, str) and reason.startswith(ON_A_READING):
+        lead = next((p for p in parts.READING_REASONS if isinstance(reason, str) and reason.startswith(p)), None)
+        if lead is not None:
             said = out.setdefault("confirm", [])
-            for c in parts.not_yet_said(reason[len(ON_A_READING):], said):
+            for c in parts.not_yet_said(reason[len(lead):], said):
                 if c not in said:
                     said.append(c)
     return {k: v for k, v in out.items() if v}
@@ -1027,7 +1028,7 @@ MEASURE_NAMES = {
     "special_door_hardware": "special door hardware (whether any door has hardware its mark lists)",
     "alternative_systems": "alternative systems or exit signs (whether the building uses any its mark lists)",
     "accessory_occupancies": "accessory occupancies (whether the building has one, per 508.2)",
-    "building_has_ramps": "ramps (whether the building has one: the tick This house has no ramps)",
+    "building_has_ramps": "ramps (whether the building has one: the tick \"Gordium: This house has no ramps\")",
     # the model's levels (model_measurement/routes/story_place.py building): measured, never stated
     "stories_above_lowest_at_most": "stories above the lowest (the most any story can stand above another, as every level of the model shows)",
     "no_intermediate_level": "no level with stories both above and below it (as the model's levels show)",
