@@ -3327,6 +3327,35 @@ internal static class Program
                               && staleTip?.Contains("Details", StringComparison.Ordinal) != true,
                               $"27: the stale verdict line's hover says the counts only where it has them, never Details ({staleTip ?? "none"})");
                     });
+                    // the live eval of #592 (2026-12-25): out of date with zoning not checked, Details' count line named it
+                    // "1 wasn't checked yet" beside the verdict line's "Zoning: not checked": now both say it by name
+                    {
+                        var zoningOff = ResultRows.Build(LoadZoningOff(Path.Combine(answers, "four_unit_apartment_check_answer.json")),
+                                                        "New Construction", [], null);
+                        Step(make(theme, []), "27z_stale_zoning_not_checked_apartment", 740, dark, p =>
+                        {
+                            p.Show(title, when, zoningOff, Labels(apartment), questions);
+                            p.Stale();
+                            Settle(p.View);
+                            p.Toggle(CalmPane.DetailsKey);                   // Details opened: its count line
+                            Settle(p.View);
+                            ScrollToItem(p.View, i => i is DetailsTopItem);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var past = said.Where(t => t.Contains("needed review", StringComparison.Ordinal)).ToList();
+                            static bool BeforeSettled(string t) => t.IndexOf(ZoningSwitch.NotChecked, StringComparison.Ordinal) is var b and >= 0
+                                && (t.IndexOf("complied", StringComparison.Ordinal) is var c && (c < 0 || b < c))
+                                && (t.IndexOf("didn't apply", StringComparison.Ordinal) is var d && (d < 0 || b < d));
+                            Check(past.Count > 0 && past.All(t => BeforeSettled(t) && !t.Contains("wasn't checked yet", StringComparison.Ordinal)),
+                                  $"27z: out of date, the past counts name zoning not checked, never \"1 wasn't checked yet\" ({string.Join(" | ", past)})");
+                            // and the book's own line under the count line says why, never a count of "1 rule" (as
+                            // ResultViews.CodeTree says a whole book not checked)
+                            var bookLines = said.Where(t => t.Contains("Gordium doesn't check zoning for now", StringComparison.Ordinal)).ToList();
+                            Check(bookLines.Count > 0 && !said.Any(t => t.StartsWith("City of Ithaca", StringComparison.Ordinal)
+                                                                          && System.Text.RegularExpressions.Regex.IsMatch(t, @"\b1 rule\b|not checked yet ·")),
+                                  $"27z: the zoning book's line says why it wasn't checked, never \"1 rule\" ({string.Join(" | ", said.Where(t => t.StartsWith("City of Ithaca", StringComparison.Ordinal)))})");
+                        });
+                    }
                     // GOD-12 item 5: scrolled to the list's end, the strip pinned under the header still says the model changed
                     Step(make(theme, []), "27b_stale_scrolled_apartment", 430, dark, p =>
                     {
@@ -5159,6 +5188,47 @@ internal static class Program
     // building. field; review after #202: a door's field-less mark, or rooms[].function, is a per-element mark)
     private static bool Asked(System.Text.Json.Nodes.JsonNode? ask) =>
         ResultViews.KindOf((string?)ask!["kind"], (string?)ask["field"]) == FixKind.Answer;
+
+    /// <summary>The answer with its place's zoning not checked (the host turned it off, as the checker's code_books item
+    /// says it: code_not_checked, its own line "Zoning: not checked"), for the counts that name a book not checked.</summary>
+    internal static CheckResult LoadZoningOff(string path)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!;
+        var view = node["result"]!["view"]!;
+        // zoning turned off, the check runs the state law alone (check.py: _check_state_law), so no zoning result is in
+        // the answer beside the book's own line (review of #723: the render had both, a screen no real check draws)
+        var items = view["items"]!.AsArray();
+        var zoning = items.Where(i => i!["law_key"] is null).Select(i => (string)i!["id"]!).ToHashSet();
+        foreach (var i in items.Where(i => zoning.Contains((string)i!["id"]!)).ToList())
+            items.Remove(i);
+        var groups = view["groups"]!.AsArray();
+        foreach (var g in groups.ToList())
+        {
+            var ids = g!["items"]!.AsArray();
+            foreach (var id in ids.Where(x => zoning.Contains((string)x!)).ToList())
+                ids.Remove(id);
+            if (ids.Count == 0 && (string?)g["key"] != "not_checked")
+                groups.Remove(g);
+        }
+        view["items"]!.AsArray().Add(new System.Text.Json.Nodes.JsonObject
+        {
+            ["id"] = "code_books.zoning", ["rule"] = null, ["name"] = ZoningSwitch.NotChecked, ["group"] = "code_books",   // the checker's own (code_books._item), listed under not_checked
+            ["status"] = "not_checked", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
+            ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["code_not_checked"] = true,
+            // the checker's own words (code_books.ZONING_OFF_WHY): what a real zoning-off check says
+            ["reason"] = "Gordium doesn't check zoning for now: this check covers the building codes only, so the design "
+                         + "isn't said to comply with zoning. Review zoning against the local zoning code yourself",
+            ["code_book"] = "zoning",
+            ["detail"] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["line"] = "", ["quotes"] = new System.Text.Json.Nodes.JsonArray(), ["citation"] = "",
+                ["links"] = new System.Text.Json.Nodes.JsonArray(),
+            },
+        });
+        view["groups"]!.AsArray().First(g => g!["key"]!.GetValue<string>() == "not_checked")!["items"]!.AsArray().Add("code_books.zoning");
+        return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [new WorkerAnswer(JsonDocument.Parse(node["result"]!.ToJsonString()).RootElement, About)])!;
+    }
 
     internal static CheckResult LoadSaying(string path)
     {
