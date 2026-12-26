@@ -210,6 +210,13 @@ DOOR_FLOOR_PHRASE = "and that floor isn't known ("   # (in both forms: _room_wor
 DOOR_FLOOR_UNKNOWN_TAKEN = DOOR_FLOOR_UNKNOWN.replace("which the building doesn't rule out", "which the building "
                                                       "states it takes")   # (its card isn't asked again)
 NO_FLOOR_AT_SEVEN_TAKEN = NO_FLOOR_AT_SEVEN.replace("doesn't state it doesn't take", "states it takes")  # (review 1)
+# sq ft: how far the story's rooms (inside its inner outline) may add up past its gross floor area and still fit in it
+# (GOD-205). The rooms' outlines and the story's inner outline are read apart, so their areas can differ by a hair where
+# they share an edge (7,030 sq ft of rooms on a floor of 7,029.9999 blanked every share). A chosen bound, 1/256 sq ft
+# (about half a square inch): at Table 1004.5's densest factor (5 sq ft a person, standing space) it moves a count by
+# under a thousandth of a person, and an overlap or overflow any wider is rooms truly overflowing the floor (AREAS_OVER).
+# Within it the floor is taken as the rooms' (the larger), so no figure is fewer people than the measured floor gives
+FITS_SLACK = 1 / 256
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
 AREAS_OVER_NET = AREAS_OVER.replace(", so the gross-function rooms' share of it can't be", "")
@@ -672,9 +679,13 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         counted = {p["id"] for p, e, _ in plan if e}
         net_in = net_area - sum(past.get(p["id"], 0.0) for p, e, _ in plan if e and e["area"] == "net")
         gross_in = gross_area - sum(past.get(p["id"], 0.0) for p, e, _ in plan if e and e["area"] == "gross")
-        fits = gross is not None and gross >= net_in + gross_in    # the rooms' areas inside the outline fit in it
-        floor = (gross + sum(past.values())) if fits else None
-        base = ((gross - net_in + sum(v for k, v in past.items() if k not in counted)) if fits and gross_in > 0
+        # the rooms' areas inside the outline fit in it, to within FITS_SLACK (GOD-205: float noise, 7030.0 against
+        # 7029.9999, never blanks the story's figures); where they are over it by no more than that, the floor is
+        # taken as theirs (`inside`), the larger, so every figure from it is the more people, never fewer
+        fits = gross is not None and net_in + gross_in <= gross + FITS_SLACK
+        inside = max(gross, net_in + gross_in) if fits else None
+        floor = (inside + sum(past.values())) if fits else None
+        base = ((inside - net_in + sum(v for k, v in past.items() if k not in counted)) if fits and gross_in > 0
                 and not outside and not lap and not nowhere else None)  # the floor the gross rooms share
         share = (base / gross_in) if base is not None else None
         no_load = {id(p) for p, e, _ in plan if e is None}          # exits, and support rooms with no function
@@ -1363,13 +1374,16 @@ def _story_law(own: float, gross_factors: list, gross: float | None, net_area: f
     room (corridors, stairs, walls) at the densest gross factor on the story (§1c: how two gross factors share it isn't
     said, so the share that gives the most people). A story of net-factor rooms only adds none (202 FLOOR AREA, NET
     leaves corridors, stairs and toilets out). None where the area outside the rooms can't be known: the story's gross
-    area not measured, or its rooms adding up to more than it. `gross` is the caller's floor: the gross floor area and
+    area not measured, or its rooms adding up to more than it (past
+    FITS_SLACK). `gross` is the caller's floor: the gross floor area and
     every room's sliver past the inner outline (GOD-174), so never under a room drawn up to the slack past it."""
     if not gross_factors:
         return own
-    if gross is None or gross < net_area + gross_area:
+    if gross is None or gross + FITS_SLACK < net_area + gross_area:
         return None
-    return own + (gross - net_area - gross_area) / min(gross_factors)
+    # within FITS_SLACK (the caller's floor is the rooms' there, give or take a rounding of its slivers' sum: GOD-205's
+    # review), the area outside the rooms is none, never less
+    return own + max(0.0, gross - net_area - gross_area) / min(gross_factors)
 
 
 def _give_both(part: dict, low: float, gross_up: float, high: float, increase: tuple) -> None:

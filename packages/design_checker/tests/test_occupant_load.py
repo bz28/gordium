@@ -3363,3 +3363,65 @@ def test_a_doors_other_story_whose_outline_cant_be_read_says_so_never_that_rooms
     said = _door_beside(story)
     assert f"(Level 2: {occupant_load._outside_words(OUTSIDE_UNREAD)})" in said, said
     assert "lie partly or wholly outside" not in said and occupant_load.DOOR_OTHER_ROOF not in said, said
+
+
+def _fits_run(gross: float, functions=("business", "business")):
+    parts, desc = _story(gross=gross, areas=(3515.0, 3515.0), functions=functions)
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    story = parts["story"][0]
+    return (_values(story, "story_occupant_load"), [_values(p, "space_occupant_load") for p in parts["space"]],
+            " ".join(str(w) for p in parts["story"] + parts["space"] for w in (p.get("not_measured") or {}).values()))
+
+
+@pytest.mark.parametrize("functions", [("business", "business"), ("business", "classroom")])
+def test_rooms_over_the_floor_by_float_noise_still_fit_and_count_as_the_rooms_floor(functions):
+    """GOD-205 (from #665's `fits`, debdfe383): rooms of 7,030 sq ft on a floor measured 7,029.9999 (the noise of their
+    outlines and the inner outline read apart) fit it, within FITS_SLACK (1/256 sq ft): every figure is
+    given, never "add up to more", and each is the one the rooms' own 7,030 sq ft floor gives (the larger), never
+    fewer people than the floor as measured would; a floor of exactly 7,030 gives the same."""
+    noisy, exact = _fits_run(7030.0 - 1e-4, functions), _fits_run(7030.0, functions)
+    assert noisy[0] and all(noisy[1]), noisy
+    assert occupant_load.AREAS_OVER not in noisy[2], noisy[2]
+    assert noisy[:2] == exact[:2], (noisy, exact)
+    at_edge = _fits_run(7030.0 - occupant_load.FITS_SLACK, functions)       # over by the slack itself: fits
+    assert at_edge[:2] == exact[:2] and occupant_load.AREAS_OVER not in at_edge[2], at_edge
+
+
+@pytest.mark.parametrize("over", [0.01, 1.0, 2 * (1 / 256)])
+def test_rooms_truly_over_the_floor_still_give_no_share(over):
+    """GOD-205, the other way: rooms over the floor by more than FITS_SLACK (two of its strips, a hundredth of a
+    square foot, a square foot) are rooms overflowing it (an outline over another's or the walls): no share of the floor
+    is given, the story says the rooms add up to more, as before the slack."""
+    story, rooms, said = _fits_run(7030.0 - over)
+    assert occupant_load.AREAS_OVER in said, said
+    assert not all(rooms), rooms
+    assert occupant_load.FITS_SLACK == 1 / 256 and over > occupant_load.FITS_SLACK
+
+
+def test_rooms_with_slivers_over_the_floor_within_the_slack_still_give_the_storys_count():
+    """GOD-205 review: rooms with slivers past the inner outline (ROOMS_BEYOND), the rest within FITS_SLACK over the
+    floor: the floor taken is the rooms' give or take a rounding of the slivers' sum, so the story's own count is given
+    (the area outside the rooms none) beside its rooms' shares, never "add up to more" while its rooms are counted."""
+    import random
+    from model_measurement.routes import ROOMS_BEYOND
+    rng, said = random.Random(3), []
+    for _ in range(200):
+        areas = tuple(round(rng.uniform(100, 900), 3) for _ in range(3))
+        slivers = [rng.uniform(0.01, 0.4) for _ in areas]
+        gross = sum(a - s for a, s in zip(areas, slivers)) - 1e-4
+        parts, desc = _story(gross=gross, areas=areas, functions=("business", "business", "classroom"))
+        parts["story"][0]["more"] = {ROOMS_BEYOND: {f"r{k}": s for k, s in enumerate(slivers)}}
+        occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+        story = parts["story"][0]
+        assert all(_values(p, "space_occupant_load") for p in parts["space"])
+        said.append(bool(_values(story, "story_occupant_load"))
+                    and occupant_load.AREAS_OVER not in str(story["not_measured"].get("story_occupant_load", "")))
+    assert all(said), said.count(False)
+
+
+def test_a_storys_count_within_the_slack_is_never_fewer_than_its_rooms_own():
+    """GOD-205 review round 2: within FITS_SLACK the area outside the rooms is none, never a rounding below it (a count
+    a hair under the rooms' own could sit just under a limit)."""
+    for short in (1e-12, 1e-6, occupant_load.FITS_SLACK):
+        assert occupant_load._story_law(10.0, [100], 1000.0 - short, 0.0, 1000.0) == 10.0
+    assert occupant_load._story_law(10.0, [100], 1000.0 - 2 * occupant_load.FITS_SLACK, 0.0, 1000.0) is None
