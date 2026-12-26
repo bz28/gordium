@@ -1282,17 +1282,19 @@ def test_the_grounds_reason_names_every_story_whose_outline_isnt_read():
     desc, stories = building([[0], [10], [20], [30], [40]])
     stories["L0"].outer, stories["L0"].outline_why = None, "Revit's outline of the building is 2 separate pieces"
     stories["L2"].outer = None
-    for lid in ("L3", "L4"):                 # round 2: one cause said once, the stories it holds for named together
+    for lid in ("L3", "L4"):                 # round 2: one cause said once, the other stories it holds for named
         stories[lid].outer, stories[lid].outline_why = None, "a side isn't bounded by a wall, so how thick it is isn't known"
     ground = {"spots": [[x, y, 0] for x, y in WALL_SPOTS]}
     said = ("which spot grades are at the building's walls isn't known, since Level 0's outline isn't read: Revit's "
             "outline of the building is 2 separate pieces; and Level 2's outline isn't read: no outline is given for "
-            "it; and Level 3's and Level 4's outlines aren't read: a side isn't bounded by a wall, so how thick it is "
-            "isn't known")
+            "it; and Level 3's outline isn't read: a side isn't bounded by a wall, so how thick it is isn't known; and "
+            "the same for Level 4")
     got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
     assert got["L1"]["not_measured"][SECOND] == said, got
     assert set(level_facts(desc, Reader("ft"), stories, ground)["not_measured"].values()) == {said}
-    stories["L2"].outline_why = stories["L3"].outline_why                       # three stories: commas, then "and"
-    assert "since Level 0's outline isn't read: Revit's outline of the building is 2 separate pieces; and Level 2's, " \
-           "Level 3's and Level 4's outlines aren't read: a side" in places(
-               desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)["L1"]["not_measured"][SECOND]
+    # Gordium's own words, which say "it", for four stories (round 3): the cause said once, never after "outlines"
+    for lid in ("L0", "L3", "L4"):
+        stories[lid].outline_why = None
+    got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)["L1"]["not_measured"]
+    assert got[SECOND] == ("which spot grades are at the building's walls isn't known, since Level 0's outline isn't "
+                           "read: no outline is given for it; and the same for Level 2, Level 3 and Level 4"), got

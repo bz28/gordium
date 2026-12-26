@@ -36,7 +36,7 @@ public static class StoryOutlines
         if (gross is null)
             return new(null, null, "the building's outline of the level wasn't read");
         if (gross.Why is { } why)
-            return new(null, null, "the building's outline: " + why);
+            return new(null, null, "Revit's outline of the building couldn't be traced, as " + why);   // never "...: ...: ..." in the ground's reason (GOD-266)
         if (gross.Loops is not { Count: > 0 } loops)
             return new(null, null, "the building's outline has no boundary");
         if (loops.Any(l => l.Any(s => !s.IsLine)))

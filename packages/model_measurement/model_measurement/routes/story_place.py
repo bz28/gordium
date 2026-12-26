@@ -666,8 +666,11 @@ def _no_outline(stories) -> str:
     for lid, s in stories.items():
         if s.outer is None:
             by_why.setdefault(s.outline_why or "no outline is given for it", []).append(s.name or lid)
-    missing = [f"{names[0]}'s outline isn't read: {why}" if len(names) == 1 else
-               f"{', '.join(n + chr(39) + 's' for n in names[:-1])} and {names[-1]}'s outlines aren't read: {why}"
+    def others(names):                                   # "Level 3", "Level 3 and Level 4", "A, B and C"
+        return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    # each cause said once, for its first story (its words may say "it": never after a plural subject, round 3)
+    missing = [f"{names[0]}'s outline isn't read: {why}" + (f"; and the same for {others(names[1:])}"
+                                                              if len(names) > 1 else "")
                for why, names in by_why.items()]
     return Stop("ground_no_outline", missing="; and ".join(missing)).reason
 
