@@ -20,6 +20,11 @@ from model_measurement.interior.stops import Stop, given_as, said
 from model_measurement.interior.read import INCHES, flights_given
 
 KEY = "has_none"
+# the statements a host held back (GOD-223): {kind, why} each, words only, never a claim (held)
+HELD_KEY = "has_none_held"
+HELD_ENTRY_KEYS = {"kind", "why"}
+# how a kind's rows say its statement wasn't used (each_part.unused_words): words only, never a card of its own
+NOT_USED = "isn't used"
 # every kind a description may say the house has none of:
 #   words     the plural, as the panel says it ("the description says the house has no <words>")
 #   list      the description's list of parts of that kind, which a claim must not contradict (None: there is none)
@@ -412,4 +417,69 @@ def not_taken(description: dict) -> dict:
     return out
 
 
-__all__ = ["KEY", "KINDS", "LISTED", "below_entrance", "not_taken", "read", "words"]
+def held(description: dict) -> tuple[dict, list[str]]:
+    """({kind: why} for each "has none" statement the host made but held back from `has_none`, in its words, [the
+    problem with each entry that can't be read]) (GOD-223). Words only, never a claim: a kind held back stays not read
+    and its rules need review exactly as they would without it; only their reasons say the statement wasn't used, and
+    why. Optional: no `has_none_held` is none held, as before. A kind held back that is also claimed in `has_none`
+    contradicts it: a problem, and the hold isn't said (the claim is read as `read` reads it, unchanged)."""
+    given = description.get(HELD_KEY) if isinstance(description, dict) else None
+    if given is None:
+        return {}, []
+    if not isinstance(given, list):
+        return {}, [Stop("has_none_held_not_a_list").reason]
+    problems, seen = [], {}
+    for n, entry in enumerate(given, 1):
+        if (not isinstance(entry, dict) or set(entry) != HELD_ENTRY_KEYS or not isinstance(entry.get("kind"), str)
+                or not isinstance(entry.get("why"), str) or not entry["why"].strip(" .;:,\t\n")):   # a why with words
+            problems.append(Stop("has_none_held_entry", n=n).reason)
+            continue
+        kind = entry["kind"]
+        if kind not in KINDS:
+            problems.append(Stop("has_none_held_kind", kind=kind,
+                                 kinds=", ".join(k.replace("_", " ") for k in KINDS)).reason)
+            continue
+        seen.setdefault(kind, []).append(" ".join(entry["why"].split()))
+    claimed = {e.get("kind") for e in description.get(KEY) or [] if isinstance(e, dict) and isinstance(e.get("kind"), str)} \
+        if isinstance(description.get(KEY), list) else set()
+    out = {}
+    for kind, whys in seen.items():
+        if len(whys) > 1:
+            problems.append(Stop("has_none_held_twice", words=KINDS[kind]["words"], count=len(whys)).reason)
+        elif kind in claimed:
+            problems.append(Stop("has_none_held_claimed", words=KINDS[kind]["words"]).reason)
+        else:
+            out[kind] = whys[0]
+    return out, problems
+
+
+def unused(description: dict) -> dict:
+    """{part kind: why its "has none" statement isn't used} (GOD-223): each kind held back by the host (`held`, in its
+    words) and each claim the measuring refuses (`not_taken`), by the part kinds the claim would have set aside
+    (KINDS' `parts`), for the rows of a kind not read to say so. Words only: no row reads it for a verdict."""
+    if not isinstance(description, dict):
+        return {}
+    got = {**{k: short(w) for k, w in not_taken(description).items()}, **held(description)[0]}
+    # a kind with no part rows of its own (patio covers, porches over an escape opening: KINDS' `openings`) has no row
+    # to say it on: it is said in the host's own words only (the Revit pane's "You changed" line)
+    return {part: why for kind, why in got.items() if kind in KINDS for part in KINDS[kind].get("parts", ())}
+
+
+# the tail every refusal's words end with (stops.py has_none_*): the rows say the statement isn't used, so only what
+# is wrong is repeated after it
+TAKEN_TAIL = ": it isn't taken, so their rules need review"
+
+
+def statement_words(part: str) -> str:
+    """The plural a part kind's "has none" statement names (KINDS' `words`: a loft room's is "sleeping lofts", the
+    tick's own), for its rows; the part kind's own words where no kind sets it aside."""
+    return next((v["words"] for v in KINDS.values() if part in (v.get("parts") or ())), part.replace("_", " ") + "s")
+
+
+def short(why: str) -> str:
+    """A refusal's words without TAKEN_TAIL: what is wrong with the claim, for a row that already says it isn't used."""
+    return why[:-len(TAKEN_TAIL)] if isinstance(why, str) and why.endswith(TAKEN_TAIL) else why
+
+
+__all__ = ["HELD_KEY", "KEY", "KINDS", "LISTED", "NOT_USED", "TAKEN_TAIL", "below_entrance", "held", "not_taken",
+           "read", "short", "statement_words", "unused", "words"]

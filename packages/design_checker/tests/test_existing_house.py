@@ -168,6 +168,104 @@ def test_a_house_stated_new_beside_facts_only_existing_work_has_is_not_read_as_n
     assert out[0]["id"] == existing_work.QUESTION_ID and out[1]["status"] == present.REVIEW
 
 
+@pytest.mark.parametrize("law", ["house", "building"])
+def test_a_project_stated_new_asks_each_fact_its_contradiction_rests_on_and_changes_no_outcome(law):
+    """GOD-232 (found live on the twelve-unit): stated new beside a method and a change of occupancy, the guard asked
+    only Gordium: Project work, so the facts the contradiction rests on (in a topic Setup folds last under New) were
+    reached only by search. Every item that asks Project work now asks each such fact too, by its own field, with how
+    to settle it either way; every status, reason and result is as before, and nothing is asked twice. Fails on revert
+    (the items' causes held Project work's alone)."""
+    given = {"existing_building_work": False, "existing_building_method": "work_area", "change_of_occupancy": True}
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    if law == "house":
+        items, rows, results = _checked()
+        rulebook = LAW
+    else:
+        rulebook = {"scope": "building_code", "rules": [{"id": "general.bc_x", "kind": "rule", "title": "X"}]}
+        items = [{"id": "x@1", "rule": "general.bc_x", "status": present.COMPLIES, "reason": "ok", "detail": {}}]
+        rows, results = [], {}
+    rows_before, results_before = copy.deepcopy(rows), copy.deepcopy(results)
+    after = existing_work.apply(rulebook, copy.deepcopy(items), rows, results, given, own)
+    # the same answer, causes aside: the outcome of the guard before GOD-232
+    orig = existing_work.sign_causes
+    try:
+        existing_work.sign_causes = lambda b, v: []
+        r2, res2 = copy.deepcopy(rows_before), copy.deepcopy(results_before)
+        plain = existing_work.apply(rulebook, copy.deepcopy(items), r2, res2, given, own)
+    finally:
+        existing_work.sign_causes = orig
+    strip = lambda xs: [{k: v for k, v in i.items() if k != "causes"} for i in xs]   # noqa: E731
+    assert strip(after) == strip(plain) and rows == r2 and results == res2
+    asking = [i for i in after if any(c.get("key") == "fact:existing_building_work" for c in i.get("causes") or [])]
+    assert asking and asking[0]["id"] in (existing_work.HOUSE_QUESTION_ID, existing_work.QUESTION_ID)
+    for i in asking:
+        keys = [c["key"] for c in i["causes"]]
+        assert keys == ["fact:existing_building_work", "fact:existing_building_method", "fact:change_of_occupancy"], keys
+        method, change = i["causes"][1], i["causes"][2]
+        assert method["field"] == "building.existing_building_method" and method["kind"] == "mark"
+        assert change["field"] == "building.change_of_occupancy"
+        assert "Gordium: Existing building method" in method["words"] and "choose Not stated" in method["words"]
+        assert "choose No" in change["words"] and "choose Existing building work" in change["words"]
+    # the items that don't ask Project work ask nothing new
+    for a, p in zip(after, plain):
+        if a not in asking:
+            assert a.get("causes") == p.get("causes")
+    # stated new with no sign, or stated existing: nothing added
+    for clean in ({"existing_building_work": False}, {"existing_building_work": True, "change_of_occupancy": True}):
+        out = existing_work.apply(rulebook, copy.deepcopy(items), copy.deepcopy(rows_before),
+                                  copy.deepcopy(results_before), clean, own)
+        assert not [c for i in out for c in i.get("causes") or [] if c.get("key") in
+                    ("fact:existing_building_method", "fact:change_of_occupancy") and c.get("words", "").startswith(
+                        "Stated a new building")], clean
+
+
+def test_the_signs_named_and_asked_are_the_same_facts():
+    """GOD-232: the contradiction's words (new_but_existing) and its asks (sign_causes) read one list (sign_keys),
+    each WORK_SIGNS fact asked with words of its own; a sign stated in the check's values counts as in the block."""
+    assert set(existing_work.SIGN_ASK_PARTS) == set(existing_work.WORK_SIGNS)
+    every = {k: True for k in existing_work.WORK_SIGNS}
+    assert [c["measure"] for c in existing_work.sign_causes({}, every)] == list(existing_work.WORK_SIGNS)
+    assert existing_work.sign_causes({"change_of_occupancy": False, "alteration_level": ""}, None) == []
+
+
+def test_the_pane_asks_every_fact_of_the_contradiction_at_once_each_saying_how_to_settle_it():
+    """GOD-232, review round 1: the pane's asks (ui_data.asks_of) of the guard's line, stated new beside every fact
+    only existing work has: Project work and each fact, by its own field, each card's headline how a new building
+    settles it (never the field's "Say which method the work follows"); the alteration level asked beside the method
+    (ui_data._method_first leaves a level out under an unsettled method, but this one is part of the contradiction: both
+    settled in one check). Fails on revert of either ui_data change, or of the asks."""
+    from design_checker import ui_data
+    given = {"existing_building_work": False, "existing_building_method": "prescriptive", "alteration_level": 2,
+             "change_of_occupancy": True, "bed_and_breakfast": True, "previous_occupancy_groups": ["R-3"]}
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    bc = {"scope": "building_code", "rules": [{"id": "general.bc_x", "kind": "rule", "title": "X"}]}
+    item = {"id": "x@1", "rule": "general.bc_x", "status": present.COMPLIES, "reason": "ok", "detail": {}}
+    out = existing_work.apply(bc, [item], [], {}, given, own)
+    asks = ui_data.asks_of({**out[0], "group": present.LAW_GROUP}, {"rule_kinds": {}})
+    by = {a["field"]: a for a in asks}
+    assert set(by) == {"building.existing_building_work", "building.existing_building_method",
+                       "building.alteration_level", "building.change_of_occupancy", "building.bed_and_breakfast",
+                       "building.previous_occupancy_groups"}, list(by)
+    assert by["building.existing_building_method"]["headline"] == \
+        "Choose Not stated for the existing building method, or say the work is on an existing building"
+    assert by["building.alteration_level"]["headline"].startswith("Choose Not stated for the alteration level")
+    assert by["building.change_of_occupancy"]["headline"].startswith("Answer No to the change of occupancy")
+    assert by["building.previous_occupancy_groups"]["headline"].startswith("Clear the previous occupancy groups")
+    assert "in Revit's Project Information" in by["building.previous_occupancy_groups"]["why"]
+    bb = by["building.bed_and_breakfast"]["why"]
+    assert bb.count("which") == 1 and "the house" not in bb and "is stated" not in bb, bb
+    assert by["building.bed_and_breakfast"]["headline"].startswith("Answer No to Bed and breakfast,")
+    assert all(a["kind"] == "mark" for a in asks)
+    # the level's own rule stands where nothing contradicts: an unstated project asks the method first, never the level
+    rows = [{"kind": "mark", "key": "fact:existing_building_method", "words": "x", "elements": [],
+             "measure": "existing_building_method", "field": "building.existing_building_method"},
+            {"kind": "mark", "key": "fact:alteration_level", "words": "y", "elements": [],
+             "measure": "alteration_level", "field": "building.alteration_level"}]
+    plain = ui_data.asks_of({"status": present.REVIEW, "group": present.LAW_GROUP, "causes": rows}, {"rule_kinds": {}})
+    assert [a["field"] for a in plain] == ["building.existing_building_method"]
+    assert plain[0]["headline"] == ui_data.FIELD_HEADLINES["building.existing_building_method"]
+
+
 def test_the_walk_holds_the_skeptics_stricter_verdicts():
     """Skeptic 1: a bed and breakfast conversion's BO108.4 (an escape opening's sill within 14 ft of grade with a
     ladder, or a sprinkler system, or an exterior stair) is stricter than R319.1 and R319.2.3; an exterior door's

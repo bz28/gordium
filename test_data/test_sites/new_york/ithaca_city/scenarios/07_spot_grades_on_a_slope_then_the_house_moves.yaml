@@ -13,6 +13,9 @@ buildings:
     floors: [10, 10, 10]
 grade:
   points: [[30, 29, 1.0], [30, 71, 3.0], [14, 50, 2.0], [46, 50, 2.0]]
+# the architect states the spots are the finished ground (§325-3B GRADE PLANE: "the average of finished ground level";
+# spots with nothing stated are the ground as it is, which can't decide height: GOD-206)
+stated: {grade_is: finished}
 expected:
   R-1b.height:
     status: complies

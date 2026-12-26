@@ -112,7 +112,8 @@ def ground_of(facts: dict | None, unsafe_flat: str | None = None) -> dict:
         # architect states finished (Rhino's "No regrading near the house"); Revit's plain "Spot grades" are Rhino's
         # Grade layer's, the existing ground
         if facts.get("grade_from") != "finished_spots" and facts.get("grade_is") != "finished":
-            return {"none": Stop("ground_spots_not_finished").reason}
+            spots = facts.get("grade_from") == "spot"      # the words follow the source (routes/stops.py)
+            return {"none": Stop("ground_spots_not_finished" if spots else "ground_given_not_finished").reason}
         return {"spots": [list(p) for p in points]}
     if facts.get("ground_is_flat") is True and _number(facts.get("grade_elevation")):
         if facts.get("ground_assumed") is not None:          # the host's assumption, never the architect's word

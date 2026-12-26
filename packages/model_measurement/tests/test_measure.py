@@ -970,7 +970,7 @@ def test_the_grade_plane_is_the_main_buildings_own_walls_never_a_detached_garage
     garage = box(40, 75, 48, 90, 12, 22, id="garage")
     at_house = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 45, 0]]
     at_garage = [[44, 74, 12], [44, 91, 12], [39, 82, 12], [49, 82, 12]]
-    facts = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "main_building": "house"}
+    facts = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "grade_is": "finished", "main_building": "house"}
     h = measure(site(RECT, house, garage), {**facts, "grade_points": at_house + at_garage})["building_height"]
     alone = {r["value"] for r in h["readings"] if r["reading"].startswith("the main building only")}
     assert alone == {41.0}                                       # its own walls: was 35 with the garage averaged in
@@ -986,7 +986,7 @@ def test_a_wing_on_lower_ground_lowers_the_grade_plane_of_the_reading_that_inclu
     wing = box(35, 30, 45, 50, -6, 20, id="wing")                 # touching, stepping down 6 ft
     spots = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 55, 0], [36, 28, 0],
              [40, 29, -6], [40, 51, -6], [46, 40, -6]]
-    facts = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "main_building": "house", "grade_points": spots}
+    facts = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "grade_is": "finished", "main_building": "house", "grade_points": spots}
     h = measure(site(RECT, house, wing), facts)["building_height"]
     # (#18: a solid touching the main building is part of it, §325-18A: read together, the highest roof counts): the grade plane is
     # the ground at the walls of both, lower at the wing's: the height is over 35 under every reading (was 34 under
@@ -1003,7 +1003,7 @@ def test_terrain_samples_under_an_attached_wing_are_ground_beneath_not_off_the_w
     house_walls = [[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 40, 0]]         # (36, 40) is under the wing
     wing_walls = [[40, 29, 0], [40, 51, 0], [46, 40, 0], [34, 40, 0]]         # (34, 40) is under the house
     extra = [[36, 27.5, 0], [36, 57.5, 0]]                                     # the house's east wall around the wing
-    facts = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "main_building": "house",
+    facts = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "grade_is": "finished", "main_building": "house",
              "grade_points": house_walls + wing_walls + extra}
     h = measure(site(RECT, house, wing), facts)["building_height"]
     assert h["value"] == 30.0, h                       # was "with the other solids … needs spot grades": never checked
@@ -1525,7 +1525,7 @@ def test_a_detached_garage_on_higher_ground_never_lowers_the_houses_height():
     house, wing = box(10, 25, 35, 65, 0, 37, id="house"), box(35, 30, 45, 50, 0, 20, id="wing")
     garage = box(30, 78, 45, 95, 12, 22, id="garage")
     spots = _ring_points(10, 25, 35, 65, 0) + _ring_points(35, 30, 45, 50, 0) + _ring_points(30, 78, 45, 95, 12)
-    facts = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "main_building": "house", "grade_points": spots}
+    facts = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "grade_is": "finished", "main_building": "house", "grade_points": spots}
     h = measure(site(RECT, house, wing, garage), facts)["building_height"]
     assert h["value"] is None or h["value"] >= 37.0, h
     first = [r["value"] for r in h["readings"] if r["reading"].startswith("the main building and the solids touching")]
@@ -1924,7 +1924,7 @@ def test_an_assumed_starting_house_never_passes_a_height_the_other_buildings_pic
     other = box(40, 70, 48, 90, -8, 32, id="other")
     points = [[22, 24, 0], [22, 56, 0], [9, 40, 0], [36, 40, 0],
               [44, 69, -8], [44, 91, -8], [39, 80, -8], [49, 80, -8]]
-    facts = {**FACTS, "stories": 3, "ground_is_flat": None, "grade_elevation": None, "grade_points": points}
+    facts = {**FACTS, "stories": 3, "ground_is_flat": None, "grade_elevation": None, "grade_is": "finished", "grade_points": points}
     m = measure(site(RECT, *house, other), facts)
     h = m["building_height"]
     assert h["value"] is None and h.get("main_assumed"), h
@@ -2462,7 +2462,9 @@ def test_a_ground_fall_must_be_feet():
 
 
 # ---- S-12: how the grade plane averages the walls (§325-3 GRADE PLANE; open question grade_plane#1) ----------------
-SLOPED = {**FACTS, "ground_is_flat": None, "grade_elevation": None}
+# spot grades the architect states are the finished ground: the grade plane is measured from them (GOD-206: spots
+# with nothing stated are the ground as it is, and leave height and stories to review)
+SLOPED = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "grade_is": "finished"}
 GRADE_TAG = "grade_plane#1"
 
 
