@@ -267,6 +267,10 @@ def main(argv):
                 sys.stderr.write("Traceback: ImportError: no module named shapely\n")
                 sys.stderr.flush()
                 return 7
+            if mode == "hello_crash_unicode":              # a log line past ASCII (GOD-239): a project path's name
+                sys.stderr.write("FileNotFoundError: C:\\Projets\\Café 3½ \u2192 Façade\n")
+                sys.stderr.flush()
+                return 7
             if mode == "hello_hang":
                 time.sleep(3600)
             out.write((ok(i, about, about) + "\n").encode("utf-8"))
