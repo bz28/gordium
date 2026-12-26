@@ -144,7 +144,7 @@ public sealed class FlatTicksTests
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         var zoom = flow[flow.IndexOf("private static void Zoom(IReadOnlyList<string> uids)", StringComparison.Ordinal)..];
         var plan = zoom.IndexOf("ResultsPane.OpenViewShowing(uidoc, doc, ids);", StringComparison.Ordinal);
-        var show = zoom.IndexOf("uidoc.ShowElements(ids);", StringComparison.Ordinal);
+        var show = zoom.IndexOf("SelectLast(uidoc, ids, show: true)", StringComparison.Ordinal);   // selected, then ShowElements (GOD-265)
         Assert.True(plan > 0 && plan < show, "the plan opened before ShowElements");
     }
 

@@ -200,13 +200,70 @@ public sealed class EuropaSetupTests
 
     // ---- 2: Select N keeps the Setup form in view ---------------------------------------------------------------------
 
+    /// <summary>GOD-265 (live sessions 13 to 15): on a model just opened, a Setup selection as the first action was set in
+    /// the model but not taken up by Revit's window (no count, no Modify tab) until a click in the view; the results'
+    /// Show selected at once. Only a zoom to the elements (ShowElements) got it taken up; a redraw or a zoom to the view's
+    /// own corners didn't. Every Setup selection goes through one helper that marks it the pane's own, sets it and, for
+    /// an action that shows (Show, "Show in model"), zooms to it, as the results' Show; any pane is shown before it.
+    /// "Select N" (a pure select, for Properties) and the rooms' Show (its own zoom) select without ShowElements.</summary>
+    [Fact]
+    public void Setup_selects_last_after_any_pane_is_shown_as_the_results_show_does()
+    {
+        var flow = Read("SetupFlow.cs");
+        // one way to select elements: marked the pane's own, then set, then zoomed to when asked; the only other call
+        // clears (the rooms' Show with no room left), never marked the pane's own, as before
+        Assert.Equal(2, flow.Split("Selection.SetElementIds(").Length - 1);
+        Assert.Equal(1, flow.Split("uidoc.Selection.SetElementIds(new List<ElementId>());").Length - 1);
+        Assert.Equal(1, flow.Split("uidoc.ShowElements(").Length - 1);          // only in the helper
+        Assert.DoesNotContain("RefreshActiveView", flow, StringComparison.Ordinal);   // session 15: a redraw didn't do it
+        var last = Method(flow, "private static bool SelectLast(UIDocument uidoc, List<ElementId> ids, bool show)");
+        var own = last.IndexOf("PaneExtras.OwnSelection(ids);", StringComparison.Ordinal);
+        var set = last.IndexOf("uidoc.Selection.SetElementIds(ids);", StringComparison.Ordinal);
+        var zoomed = System.Text.RegularExpressions.Regex.Match(last, @"\n\s+uidoc\.ShowElements\(ids\);");
+        Assert.True(own > 0 && own < set && zoomed.Success && set < zoomed.Index, "marked the pane's own, set, then zoomed to");
+        Assert.Contains("if (!show)\n            return true;", last, StringComparison.Ordinal);
+        // who shows: Show and "Show in model" zoom; Select N and the rooms' Show don't
+        Assert.Contains("SelectHere = (uids, done) => Select(uids, say: false, done, show: true),", flow, StringComparison.Ordinal);
+        Assert.Contains("private static void Select(IReadOnlyList<string> uids) => Select(uids, say: true, done: null, show: false);", flow, StringComparison.Ordinal);
+        var shows = new[] { "ResultsPane.Reveal(ui)", "PropertiesShown(ui)", "ResultsPane.BringToFront(ui)" };
+        foreach (var (signature, call) in new[]
+                 {
+                     ("private static void Zoom(IReadOnlyList<string> uids)", "SelectLast(uidoc, ids, show: true)"),
+                     ("private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done, bool show)", "SelectLast(uidoc, ids, show: show && ids.Count > 0)"),
+                     ("private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done)", "tags.Select(t => t.Id)], show: false)"),
+                 })
+        {
+            var body = Method(flow, signature);
+            var selected = body.LastIndexOf(call, StringComparison.Ordinal);
+            Assert.True(selected > 0, $"{signature} selects through SelectLast");
+            Assert.All(shows, show => Assert.DoesNotContain(show, body[selected..], StringComparison.Ordinal));
+        }
+        // Show: the form in view, the plan opened, then selected and zoomed to; "Show in model": the plan opened first too
+        var zoom = Method(flow, "private static void Zoom(IReadOnlyList<string> uids)");
+        var reveal = zoom.IndexOf("ResultsPane.Reveal(ui);", StringComparison.Ordinal);
+        var plan = zoom.IndexOf("ResultsPane.OpenViewShowing(uidoc, doc, ids);", StringComparison.Ordinal);
+        Assert.True(reveal > 0 && reveal < plan && plan < zoom.IndexOf("SelectLast(uidoc, ids, show: true)", StringComparison.Ordinal),
+                    "the form in view, the plan opened, then selected and zoomed to");
+        var select = Method(flow, "private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done, bool show)");
+        var opens = select.IndexOf("ResultsPane.OpenViewShowing(uidoc, doc, ids);", StringComparison.Ordinal);
+        Assert.True(opens > 0 && opens < select.IndexOf("SelectLast(", StringComparison.Ordinal), "Show in model opens the plan before it selects");
+        // "Show in model" says it zooms
+        var rooms = Read("RoomsStep.cs");
+        Assert.DoesNotContain("in Revit\"", rooms, StringComparison.Ordinal);
+        Assert.DoesNotContain("in Revit: set them", rooms, StringComparison.Ordinal);
+        Assert.Contains("and zooms to them: set it once per type", rooms, StringComparison.Ordinal);
+        // no other Setup file selects by itself
+        foreach (var file in Directory.GetFiles(Addin, "Setup*.cs").Where(f => !f.EndsWith("SetupFlow.cs", StringComparison.Ordinal)))
+            Assert.DoesNotContain("Selection.SetElementIds(", File.ReadAllText(file), StringComparison.Ordinal);
+    }
+
     /// <summary>"Select 23": Properties is opened only when closed, and the Gordium pane is brought back to the front
     /// after, so the form is never left behind Properties' tab; the line says where Properties is.</summary>
     [Fact]
     public void Select_keeps_the_setup_form_in_view()
     {
         var flow = Read("SetupFlow.cs");
-        var select = Method(flow, "private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done)");
+        var select = Method(flow, "private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done, bool show)");
         // Properties shown, then the form brought back: one helper, used by Select and the rooms' Show (GOD-236)
         var properties = Method(flow, "private static bool PropertiesShown(UIApplication ui)");
         Assert.Contains("var opened = PropertiesShown(ui);", select, StringComparison.Ordinal);
@@ -218,7 +275,7 @@ public sealed class EuropaSetupTests
         // the plan is zoomed to them, the margin named
         Assert.Contains("bool Draws(ViewPlan v) => here.Any(r => SamePhase(r, v) != false);", rooms, StringComparison.Ordinal);
         Assert.Contains("ResultsPane.OpenPlanOf(uidoc, doc, on, Draws)", rooms, StringComparison.Ordinal);
-        Assert.Contains("uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);", rooms, StringComparison.Ordinal);
+        Assert.Contains("SelectLast(uidoc, [.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)], show: false);", rooms, StringComparison.Ordinal);
         Assert.Contains("var m = RoomsZoomMargin;", rooms, StringComparison.Ordinal);
         // zoomed is said only once read back from the view on a later idle pass: a plan opened in the same call takes its
         // own saved zoom after Gordium's (live eval of #719, session 7); never claimed where it can't be read

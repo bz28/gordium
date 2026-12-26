@@ -576,7 +576,7 @@ internal static class SetupRun
         ProjectInformation: ResultsPane.OpenProjectInformation,
         Redraw: Redraw)
     {
-        SelectHere = (uids, done) => Select(uids, say: false, done),
+        SelectHere = (uids, done) => Select(uids, say: false, done, show: true),   // "Show in model": shown, as its name says
         PlaceSpots = PlaceSpots,
         ShowRoomsHere = ShowRooms,
         // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
@@ -1004,12 +1004,19 @@ internal static class SetupRun
     /// a time (its API can't show two), so the form stays and the line says Properties is the tab beside it. Revit
     /// reported Properties in a tab of the form's own dock as not shown (Europa's live check, 2026-12-07), so it was
     /// put in front, and the pane's own Show does nothing to a pane in a tab: it is hidden and shown again
-    /// (BringToFront), and the form came back in front.</summary>
-    private static void Select(IReadOnlyList<string> uids) => Select(uids, say: true, done: null);
+    /// (BringToFront), and the form came back in front.
+    /// <para>"Select N" alone is never zoomed (GOD-265): it selects every element not set, often on several levels, to
+    /// set together in Properties; a zoom would move the view, or open another level's plan, which the architect didn't
+    /// ask for. So on a model just opened, as its first action, Revit may not take its selection up until a click in the
+    /// view (live sessions 14 and 15: only a zoom, ShowElements, drives it; a redraw or a zoom to the view's own
+    /// corners didn't).</para></summary>
+    private static void Select(IReadOnlyList<string> uids) => Select(uids, say: true, done: null, show: false);
 
     /// <summary>Select, said at the pane's top only when <paramref name="say"/> (the rooms step says it under the card,
-    /// through <paramref name="done"/>, given the count selected once the selection is made).</summary>
-    private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done) => ResultsPane.Post("Select them", ui =>
+    /// through <paramref name="done"/>, given the count selected once the selection is made). With
+    /// <paramref name="show"/> (the rooms step's "Show in model"), the level plan that shows them opened first, as Show,
+    /// and they are zoomed to once selected (<see cref="SelectLast"/>).</summary>
+    private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done, bool show) => ResultsPane.Post("Select them", ui =>
     {
         if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
         {
@@ -1017,15 +1024,44 @@ internal static class SetupRun
             return;
         }
         var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
-        uidoc.Selection.SetElementIds(ids);
-        var opened = PropertiesShown(ui);
+        var opened = PropertiesShown(ui);                        // the panes first, the selection last (GOD-265)
+        if (show && ids.Count > 0)
+            ResultsPane.OpenViewShowing(uidoc, doc, ids);         // the level plan first, as Show
+        SelectLast(uidoc, ids, show: show && ids.Count > 0);
         if (say)
             ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
         done?.Invoke(ids.Count);
     });
 
+    /// <summary>The pane's own selection made, as the last thing Gordium does to Revit's window in that call, marked the
+    /// pane's own first (PaneExtras.OwnSelection), then, with <paramref name="show"/>, zoomed to (UIDocument.ShowElements):
+    /// the results' Show, step for step. Whether they were shown (true when not asked to be; false when Revit found no
+    /// view that shows them, the selection standing).
+    /// <para>GOD-265 (live sessions 13 to 15): on a model just opened, a Setup selection as the first action was set in
+    /// the model but not taken up by Revit's window (temporary dimensions drawn, no count, no Modify tab, Properties on
+    /// the view) until a click in the view. Selecting after any pane is shown fixed nothing alone for a selection never
+    /// zoomed; a zoom to the elements did, every time (Show, and the results' Show); a redraw, or a zoom to the view's
+    /// own corners, didn't. So every Setup action that shows elements selects and zooms here; a pure select (Select N)
+    /// and the rooms' Show (its own zoom, to rooms with no outline) don't, each with its note.</para></summary>
+    private static bool SelectLast(UIDocument uidoc, List<ElementId> ids, bool show)
+    {
+        PaneExtras.OwnSelection(ids);
+        uidoc.Selection.SetElementIds(ids);
+        if (!show)
+            return true;
+        try
+        {
+            uidoc.ShowElements(ids);
+            return true;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException)
+        {
+            return false;                                         // no view shows them: the selection stands
+        }
+    }
+
     /// <summary>Properties opened when it is reported closed, and the form kept in front (as <see cref="Select(IReadOnlyList{string})"/>
-    /// says why): whether it was opened.</summary>
+    /// says why): whether it was opened. Called before the selection is made (<see cref="SelectLast"/>).</summary>
     private static bool PropertiesShown(UIApplication ui)
     {
         var opened = false;
@@ -1076,7 +1112,7 @@ internal static class SetupRun
         var rooms = uids.Select(u => doc.GetElement(u)).OfType<Autodesk.Revit.DB.Architecture.Room>().ToList();
         if (rooms.Count == 0)
         {
-            uidoc.Selection.SetElementIds(new List<ElementId>());
+            uidoc.Selection.SetElementIds(new List<ElementId>());   // nothing to show: cleared, as before (never marked the pane's own)
             done(new RoomsShown(0, 0, 0, null, false, false, false, true));
             return;
         }
@@ -1093,10 +1129,12 @@ internal static class SetupRun
             tags = [.. new FilteredElementCollector(doc, plan.Id).OfCategory(BuiltInCategory.OST_RoomTags).WhereElementIsNotElementType()
                 .OfType<Autodesk.Revit.DB.Architecture.RoomTag>().Where(t => t.TaggedLocalRoomId is { } id && mine.Contains(id))];
         }
-        uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);
+        var opened = PropertiesShown(ui);                        // the panes first, the selection last (GOD-265)
+        // never ShowElements here: the rooms are zoomed to their own way, a box round their points and tags (a room with
+        // no outline gives ShowElements nothing to zoom to), on a later idle pass (ZoomThenSay)
+        SelectLast(uidoc, [.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)], show: false);
         var points = here.Select(r => (r.Location as LocationPoint)?.Point)
             .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
-        var opened = PropertiesShown(ui);
         var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
         var drawn = plan is not null && Draws(plan);
         var tagged = here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id));
@@ -1204,21 +1242,10 @@ internal static class SetupRun
             ResultsPane.Say(RoomsMarks.NoneFound);
             return;
         }
+        ResultsPane.Reveal(ui);                                    // the form in view first, the selection last (GOD-265)
         ResultsPane.OpenViewShowing(uidoc, doc, ids);              // the element's level plan first, as the results' Show
-        uidoc.Selection.SetElementIds(ids);
-        try
-        {
-            uidoc.ShowElements(ids);
-        }
-        catch (Autodesk.Revit.Exceptions.ApplicationException)
-        {
+        if (!SelectLast(uidoc, ids, show: true))                   // selected, then zoomed to
             ResultsPane.Say("Selected; Revit found no view that shows them.");
-        }
-        catch (InvalidOperationException)
-        {
-            ResultsPane.Say("Selected; Revit found no view that shows them.");
-        }
-        ResultsPane.Reveal(ui);
     });
 
     /// <summary>The Ground row's Place (GOD-218): Revit's pick of the ground (a Toposolid or an older topography surface,
