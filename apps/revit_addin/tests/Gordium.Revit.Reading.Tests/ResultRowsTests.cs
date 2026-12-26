@@ -26,6 +26,25 @@ public sealed class ResultRowsTests(RealWorker worker) : IClassFixture<RealWorke
         ["key"] = key, ["title"] = title, ["items"] = new JsonArray(ids.Select(i => (JsonNode)i).ToArray()),
     };
 
+    /// <summary>GOD-241: the grade the check measured from is the checker's own line (view.header.grade), carried word
+    /// for word to the pane's Details; an answer without one, or with one that isn't words, gives no line (never the
+    /// pane's own words in its place).</summary>
+    [Fact]
+    public void The_grade_line_is_the_checkers_own_or_none()
+    {
+        var view = View(new JsonArray(Zoning("R-1b.front", "complies", null)), new JsonArray(Group("building", "Building", "R-1b.front")));
+        Assert.Null(ResultRows.Build(Answer(view), null, [], null).Grade);
+        const string said = "Grade: 4 spot grades (not stated as finished)";
+        view["header"] = new JsonObject { ["grade"] = said };
+        Assert.Equal(said, ResultRows.Build(Answer(view), null, [], null).Grade);
+        Assert.Equal(said, ResultRows.Stale(ResultRows.Build(Answer(view), null, [], null), DateTime.Now).Grade);
+        foreach (var odd in new JsonNode?[] { null, " ", 3 })
+        {
+            view["header"] = new JsonObject { ["grade"] = odd?.DeepClone() };
+            Assert.Null(ResultRows.Build(Answer(view), null, [], null).Grade);
+        }
+    }
+
     /// <summary>A zoning row as the worker sends it (present.py): its figures, margin, delta, citation and quotes.</summary>
     private static JsonObject Zoning(string id, string status, string? delta, string margin = "−2'-6\"", string? reason = null) => new()
     {
