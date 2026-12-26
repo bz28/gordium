@@ -1096,10 +1096,9 @@ def test_the_bare_walls_reason_names_each_wall_as_the_architect_finds_it():
         box = [[-1, -1, 0], [2 * radius + 1, -1, 0], [2 * radius + 1, 31, 0], [-1, 31, 0]]
         count, words = bare_said(_reason(_stacked([end, end], {"spots": box})))
         assert count == 1 and words.startswith("Level 0's south-facing curved wall: along "), (radius, words)
-    # spots at the curve's middle split it in two stretches: two curved walls named, each by the way it faces
+    # a spot at the curve's middle: still one curved wall (round 4), its bare stretch shorter
     count, words = bare_said(_reason(_stacked([round_end, round_end], {"spots": square + [[15, -16, 0]]})))
-    assert count == 2 and words.count("curved wall: along ") == 2, words
-    assert "south-west-facing curved wall" in words and "south-east-facing curved wall" in words, words
+    assert count == 1 and words.startswith("Level 0's south-facing curved wall: along ") and "44 ft" not in words, words
     # a round story (a circle of 15 ft radius, no spot near): faces by its middle piece, never an arbitrary way
     circle = Point(0, 0).buffer(15 * FT, 32)
     count, words = bare_said(_reason(_stacked([circle, circle], {"spots": [[0, -16, 0]]})))
@@ -1146,3 +1145,30 @@ def test_a_curved_wall_with_the_cards_spots_every_3_ft_from_each_end_is_placed(r
     straight = [[w + 1, 31, 0], [-1, 31, 0], [w + 1, 15, 0], [radius, 31, 0], [-1, 15, 0]]
     got = _stacked([outline, outline], {"spots": along + straight})
     assert got["L1"]["measures"][SECOND] is True, got["L1"]["not_measured"]
+
+
+def test_a_curve_is_found_on_the_whole_outline_whatever_spots_stand_along_it():
+    """Round 4: a curve was found among its bare pieces only, so spots along it (about every 5 ft), or a short
+    return wall beside it, broke it into dozens of walls named one by one; a straight wall drawn wobbling 0.01 in was
+    called curved; a wall's facing was taken at a joint (a V notch) and came out wrong."""
+    radius, n = 20, 47                                    # pieces of 16 in
+    arc = [((radius + radius * math.cos(math.pi + math.pi * i / n)) * FT, -radius * math.sin(math.pi * i / n) * FT)
+           for i in range(n + 1)]
+    end = Polygon(arc + [(2 * radius * FT, 30 * FT), (0, 30 * FT)])
+    box = [[-1, -1, 0], [2 * radius + 1, -1, 0], [2 * radius + 1, 31, 0], [-1, 31, 0]]
+    every_4th = [[radius + (radius + 1) * math.cos(math.pi + math.pi * i / n), -(radius + 1) * math.sin(math.pi * i / n), 0]
+                 for i in range(0, n + 1, 4)]
+    count, words = bare_said(_reason(_stacked([end, end], {"spots": box + every_4th})))
+    assert count == 1 and words.startswith("Level 0's south-facing curved wall: along "), words
+    # a 2 ft return wall at the curve's west end (a bay with short straight returns)
+    bay = Polygon([(0, 30 * FT), (-2 * FT, 30 * FT), (-2 * FT, 0)] + arc + [(2 * radius * FT, 30 * FT)])
+    count, words = bare_said(_reason(_stacked([bay, bay], {"spots": box + [[-3, -1, 0], [-3, 31, 0]]})))
+    assert words.count("curved wall: along ") == 1 and count <= 4, words
+    # a 10 ft south wall drawn as 4 sides of 30 in, wobbling 0.01 in: straight
+    wobble = Polygon([(0, 0), (30, 0.01), (60, 0), (90, 0.01), (120, 0), (120, 360), (0, 360)])
+    count, words = bare_said(_reason(placed([[0], [10]], {"spots": [[-1, 31, 0], [11, 31, 0]]}, outline=wobble)))
+    assert "curved" not in words, words
+    # a V notch 6 in deep into the south wall: its two sides face south-east and south-west, out of the building
+    notch = Polygon([(0, 0), (100, 0), (106, 6), (112, 0), (40 * FT, 0), (40 * FT, 30 * FT), (0, 30 * FT)])
+    v = _reason(placed([[0], [10]], {"spots": [[-1, -1, 0], [41, -1, 0], [41, 31, 0], [-1, 31, 0]]}, outline=notch))
+    assert "north" not in (bare_said(v) or (0, ""))[1], v

@@ -711,70 +711,93 @@ def _toward(dx, dy) -> str:
 
 
 CURVE_PIECE = 36.0          # in: a wall this short may be one piece of a curve Revit drew in short straight pieces
-CURVE_TURN = 30.0           # degrees: a chain of such pieces turning less than this at every joint is a curved wall
+CURVE_TURN = 30.0           # degrees: pieces meeting at a turn less than this may be one curve; a corner turns more
+CURVE_LEAST = 10.0          # degrees: a curve turns at least this much in all (a straight wall drawn wobbling doesn't)
 
 
 def _bare_words(bare, stories) -> tuple:
     """(how many walls lack their spots, which), as the architect finds them in plan: each straight wall by its
     story, the way it faces (out from that story), its length (and the stretch of it past the story below, where only
-    that needs spots) and the ends with no spot within 2 ft; each curved wall once, however many of its stretches lack
-    spots and however long the pieces Revit drew it in (a chain of pieces under CURVE_PIECE, at least 3 segments,
-    turning less than CURVE_TURN at every joint), with how often a spot is needed along it (GOD-258: the reason says
-    what to add). Up to MOST_NAMED walls, then how many more."""
-    said, short = [], {}
+    that needs spots) and the ends with no spot within 2 ft; each curved wall (_curves: found on the story's whole
+    outline, however many of its pieces have spots) once, with how much of it lacks spots and how often a spot is
+    needed along it (GOD-258: the reason says what to add). Up to MOST_NAMED walls, then how many more."""
+    said, along = [], {}
+    curves = {lid: _curves(stories[lid].outer) for lid in {b[0] for b in bare if b[1] is not None}}
     for lid, wall, ends, whole in bare:
-        if wall is not None and wall.length < CURVE_PIECE:
-            short.setdefault(lid, []).append((wall, ends, whole))
-    pieces_of_curves = set()
-    curves = []
-    for lid, items in short.items():
-        joined = unary_union([w for w, _, _ in items])
-        merged = linemerge(joined) if joined.geom_type == "MultiLineString" else joined
-        for chain in getattr(merged, "geoms", [merged]):
-            if _is_curve(chain):
-                near = chain.buffer(SAME)
-                pieces_of_curves.update(id(w) for w, _, _ in items if near.contains(w))
-                curves.append((lid, chain))
-    for lid, wall, ends, whole in bare:
-        name = stories[lid].name if lid in stories and stories[lid].name else lid
+        name = stories[lid].name if stories[lid].name else lid
         if wall is None:
             said.append(f"{name}'s walls, each shorter than 1 ft")
-        elif id(wall) not in pieces_of_curves:
-            said.append(f"{name}'s {_facing(wall, stories[lid].outer)} wall ({_length(wall.length, whole)}), at its "
-                        f"{' and '.join(sorted({_toward(x - wall.centroid.x, y - wall.centroid.y) for x, y in ends}))} "
-                        f"end{'s' if len(ends) == 2 else ''}")
-    for lid, chain in curves:
+            continue
+        curve = next((k for k, c in enumerate(curves[lid]) if c.buffer(SAME).contains(wall)), None)
+        if curve is not None:
+            along[(lid, curve)] = along.get((lid, curve), 0.0) + wall.length
+            continue
+        said.append(f"{name}'s {_facing(wall, stories[lid].outer)} wall ({_length(wall.length, whole)}), at its "
+                    f"{' and '.join(sorted({_toward(x - wall.centroid.x, y - wall.centroid.y) for x, y in ends}))} "
+                    f"end{'s' if len(ends) == 2 else ''}")
+    for (lid, k), length in along.items():
         name = stories[lid].name if stories[lid].name else lid
-        said.append(f"{name}'s {_facing(chain, stories[lid].outer)} curved wall: along {round(chain.length / FT):g} "
-                    "ft of it, place one every 3 ft, starting at each end, 1 ft out")
+        said.append(f"{name}'s {_facing(curves[lid][k], stories[lid].outer)} curved wall: along "
+                    f"{max(1, round(length / FT)):g} ft of it, place one every 3 ft, starting at each end, 1 ft out")
     more = len(said) - MOST_NAMED
     return len(said), "; ".join(said[:MOST_NAMED]) + (f"; and {more} more" if more > 0 else "")
 
 
-def _is_curve(chain) -> bool:
-    """Whether a chain of short wall pieces is a curved wall: at least 3 segments, each joint turning less than
-    CURVE_TURN (a jog or a bump-out turns 90 degrees at its corners: walls of its own)."""
-    pts = [p for k, p in enumerate(chain.coords) if k == 0 or math.dist(p, chain.coords[k - 1]) > SAME]
-    if len(pts) < 4:
-        return False
-    for a, b, c in zip(pts, pts[1:], pts[2:]):
-        turn = abs(math.degrees(math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0])))
-        if min(turn, 360 - turn) >= CURVE_TURN:
-            return False
-    return True
+def _turn(a, b, c) -> float:
+    """The turn in degrees, either way, from a to b on to c."""
+    t = abs(math.degrees(math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0]))) % 360
+    return min(t, 360 - t)
+
+
+def _curves(outline) -> list:
+    """An outline's curved walls, each a line: its runs of walls (_walls) each under CURVE_PIECE, one after another
+    on a ring, every joint within and between them turning less than CURVE_TURN, at least 3 segments and turning
+    CURVE_LEAST or more in all. Found on the whole outline, so spots along a curve never split it into walls of its
+    own, and a jog or a return wall beside it (a corner's turn) ends the curve, never undoes it."""
+    whole = outline.buffer(0)
+    out = []
+    for poly in getattr(whole, "geoms", [whole]):
+        walls = _walls(poly)
+        for ring in [poly.exterior, *poly.interiors]:
+            mine = [w for w in walls if ring.distance(w.interpolate(0.5, normalized=True)) < SAME]
+            chains, chain = [], []
+            for w in mine + mine[:1]:                    # once round, so a chain over the ring's start joins up
+                pts = list(w.coords)
+                gentle = w.length < CURVE_PIECE and all(_turn(a, b, c) < CURVE_TURN
+                                                        for a, b, c in zip(pts, pts[1:], pts[2:]))
+                if gentle and chain and math.dist(chain[-1].coords[-1], pts[0]) < SAME \
+                        and _turn(chain[-1].coords[-2], pts[0], pts[1]) < CURVE_TURN:
+                    chain.append(w)
+                else:
+                    if chain:
+                        chains.append(chain)
+                    chain = [w] if gentle else []
+            if chain:
+                chains.append(chain)
+            for c in chains:
+                line = linemerge(unary_union(c)) if len(c) > 1 else c[0]
+                if line.geom_type != "LineString":
+                    continue
+                pts = list(line.coords)
+                turns = [_turn(a, b, c3) for a, b, c3 in zip(pts, pts[1:], pts[2:])]
+                if len(pts) >= 4 and sum(turns) >= CURVE_LEAST and not any(o.equals(line) for o in out):
+                    out.append(line)
+    return out
 
 
 def _facing(wall, outer) -> str:
     """The way a wall faces, out of its story's outline (a courtyard's wall into the courtyard): square to the piece
-    of it at its middle (a closed curve's ends meet), a point 1/8 in either side saying which side is the building's
-    (never 1 ft, which crosses a narrow notch)."""
+    of it at its middle (a closed curve's ends meet), a point 1/8 in either side of that piece's own middle saying
+    which side is the building's (never 1 ft, which crosses a narrow notch; never at a joint, which may lie on the
+    building's edge both ways)."""
     mid = wall.interpolate(0.5, normalized=True)
     pts = list(wall.coords)
     (ax, ay), (bx, by) = min(zip(pts, pts[1:]), key=lambda ab: LineString(ab).distance(mid))
+    cx, cy = (ax + bx) / 2, (ay + by) / 2
     nx, ny = ay - by, bx - ax
     size = math.hypot(nx, ny) or 1.0
     outer = outer.buffer(0)
-    if outer.contains(Point(mid.x + nx / size * 2 * SAME, mid.y + ny / size * 2 * SAME)):
+    if outer.contains(Point(cx + nx / size * 2 * SAME, cy + ny / size * 2 * SAME)):
         nx, ny = -nx, -ny
     court = any(r.distance(mid) < SAME for o in getattr(outer, "geoms", [outer]) for r in o.interiors)
     return f"{_toward(nx, ny)}-facing" + (" courtyard" if court else "")
