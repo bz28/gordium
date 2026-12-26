@@ -179,6 +179,8 @@ public sealed class FoundBesideTicksTests
         Assert.Contains("var opened = ResultsPane.OpenViewShowing(uidoc, doc, ids);", flow, StringComparison.Ordinal);
         Assert.Contains("uidoc.ShowElements(ids);\n            if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Say(NoViewShows);", flow, StringComparison.Ordinal);
         // each doc comment sits on its own member
+        Assert.Contains("Revit's own search. Never changes the model.</summary>\n    internal static bool OpenViewShowing(", pane, StringComparison.Ordinal);
+        Assert.Contains("whether anything was shown).</summary>\n    internal static bool ShowsAny(", pane, StringComparison.Ordinal);
         Assert.Contains("the form says the list couldn't be made (GOD-82).</summary>\n    private static List<DrawnFeature>? ReadStairsAndRailings(Document doc)", marks, StringComparison.Ordinal);
         // each named as Setup names an element, by its Mark, else its type and id: never four stairs all "Stair" (live check)
         Assert.Contains("FoundName(e), e.Category?.Name", marks, StringComparison.Ordinal);

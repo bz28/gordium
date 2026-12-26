@@ -758,21 +758,21 @@ internal sealed class ResultsPane : IDockablePaneProvider
         view is { IsTemplate: false } && doc.GetElement(id) is { } e && !e.IsHidden(view)
         && new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType().WherePasses(new ElementIdSetFilter([id])).Any();
 
+    /// <summary>Whether the active view shows one of <paramref name="ids"/> (after Show: whether anything was shown).</summary>
+    internal static bool ShowsAny(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids) =>
+        ids.Any(id => Shows(doc, uidoc.ActiveView, id));
+
     /// <summary>Opens a view that shows one of <paramref name="ids"/> when the active view shows none (ShowView.Order: the
     /// floor plans of the level most of them are on, then the 3D views, the first one that shows an element), so Revit's
     /// ShowElements zooms there at once instead of asking to search its closed views. The active view kept when it shows
     /// one, or when no view does (Revit's own search then, as before). True when the active view shows one now (kept or
     /// opened); false when none of the views tried does, or one couldn't be opened: the caller's ShowElements then runs
     /// Revit's own search. Never changes the model.</summary>
-    /// <summary>Whether the active view shows one of <paramref name="ids"/> (after Show: whether anything was shown).</summary>
-    internal static bool ShowsAny(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids) =>
-        ids.Any(id => Shows(doc, uidoc.ActiveView, id));
-
     internal static bool OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
     {
         try
         {
-            if (ids.Any(id => Shows(doc, uidoc.ActiveView, id)))
+            if (ShowsAny(uidoc, doc, ids))
                 return true;
             // the level as Setup reads it (a stair's base level: its LevelId is invalid), so its plan is tried first
             var level = ShowView.LevelOf(ids.Select(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) is { } l
