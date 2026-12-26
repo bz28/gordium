@@ -1356,11 +1356,11 @@ internal static class Program
                             // GOD-220 meeting GOD-72: the bedroom's only window has a room that isn't known: still named, to review,
                             // its words say the window may be its (never "no window beside this room")
                             {
-                                var (unsure, unsureSides) = God6Data.FlatsModelUnlinkedUnsure();
+                                var (usModel, usSides) = God6Data.FlatsModelUnlinkedUnsure();
                                 var usDraft = new SetupDraft();
                                 usDraft.Choose(Marks.Use, "multiple_family");
                                 usDraft.Choose(Marks.OccupancyGroups, "R-2");
-                                var usScreen = SetupScreen.Build(unsure, unsureSides, real, usDraft);
+                                var usScreen = SetupScreen.Build(usModel, usSides, real, usDraft);
                                 var usEscape = usScreen.Lines.Single(l => l.Key == "escape_opening");
                                 Step(make(theme, []), "05j3_setup_escape_bedroom_window_room_not_known_flats", 1200, dark, p =>
                                 {
