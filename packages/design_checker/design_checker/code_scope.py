@@ -268,6 +268,7 @@ CITES = {
     "310.4.1": (BCNYS, 80, "Care facilities for five or fewer persons receiving care that are within a single-family "
                 "dwelling are permitted to comply with the Residential Code of New York State provided an automatic "
                 "sprinkler system is installed"),
+    "202 TOWNHOUSE": (BCNYS, 65, "A building that contains three or more attached townhouse units."),
     "508.5.2": (BCNYS, 149, "Live/work units shall be classified as a Group R-2 occupancy."),
     "310.4.2": (BCNYS, 80, "Owner-occupied lodging houses with five or fewer guest rooms shall be constructed in "
                 "accordance with this code or the Residential Code of New York State"),
@@ -1421,6 +1422,41 @@ BNB_CONFLICT = "Correct the bed and breakfast or the facts it disagrees with: th
 EGRESS_CONFLICT = "Correct the separate means of egress or the townhouse units: they disagree"
 # the stated occupancy groups or use against the dwelling units the rooms' unit marks name (GOD-259)
 UNITS_GROUP_CONFLICT = "Correct the occupancy groups, the use or the rooms' unit marks: they disagree"
+UNITS_ASK = "correct Gordium: Occupancy groups or Gordium: Use, or the rooms' unit marks (Gordium: Unit)"
+# Group R-3 stated beside more than two dwelling units in one building, as the stated facts give them (review round 2
+# of GOD-259: decided the Building Code, its rules read the stated R-3)
+GROUP_UNITS_CONFLICT = "Correct the occupancy groups or the dwelling units: they disagree"
+# the decisions held because stated facts contradict the stated groups or what they rest on, the building's use and its
+# count of dwelling units (GOD-259): no rule reads the stated groups then (egress.check), since the group the building
+# is (BCNYS 310.3: R-2 "more than two dwelling units"; 310.4: R-3 "not more than two") isn't known. Each, with what
+# disagrees:
+# - UNITS_GROUP_CONFLICT: the groups or the use against the rooms' unit marks (310.3, 310.4, R202 DWELLING);
+# - USE_GROUP_CONFLICT: a dwelling use beside groups other than R-3, or a use people sleep in beside no Group R
+#   (R101.2, 101.2, BCNYS 310);
+# - USE_UNITS_CONFLICT: a dwelling use against the units stated in the whole attached building (R202 DWELLING,
+#   R101.2, R202 TOWNHOUSE);
+# - USE_DWELLING_UNITS_CONFLICT: a dwelling use against the dwelling units stated on the lot (R202 DWELLING, R101.2);
+# - ADU_COUNT_CONFLICT: an accessory dwelling unit stated, and none on the parcel: one more of the building's
+#   dwelling units or not (R202 DWELLING);
+# - GROUP_UNITS_CONFLICT: Group R-3 stated beside more than two dwelling units in one building as stated (the dwelling
+#   units of a multiple-family use, a two-family dwelling and its attached ADU, attached units not townhouse
+#   units) (310.3, 310.4).
+# Not here: holds with nothing against the groups (a fact not stated, stories, care, egress, townhouse units, a bed
+# and breakfast's own facts), which keep the groups as stated.
+GROUP_CONFLICTS = frozenset({UNITS_GROUP_CONFLICT, USE_GROUP_CONFLICT, USE_UNITS_CONFLICT, USE_DWELLING_UNITS_CONFLICT,
+                             ADU_COUNT_CONFLICT, GROUP_UNITS_CONFLICT})
+
+
+def _r3_beside(groups, units: int, said: str, used: dict) -> dict | None:
+    """Needs review where Group R-3 is stated (no Group R-2 with it) beside `units` dwelling units in one building,
+    more than two (BCNYS 310.3: Group R-2; 310.4: R-3 "Buildings that do not contain more than two dwelling units"),
+    `said` saying where the count comes from; None otherwise."""
+    if units < 3 or "R-3" not in groups or "R-2" in groups:
+        return None
+    return _answer(None, f"{_groups_words(groups)} {'is' if len(groups) == 1 else 'are'} stated, but {said}: a building "
+                   "with more than two dwelling units is Group R-2 (BCNYS 310.3); Group R-3 holds at most two (BCNYS "
+                   "310.4)", ["310.3", "310.4"], used,
+                   f"correct {MARK['occupancy_groups']} or {MARK['dwelling_units']}", headline=GROUP_UNITS_CONFLICT)
 
 
 def unit_marks(interior) -> dict | None:
@@ -1458,7 +1494,8 @@ def unit_marks(interior) -> dict | None:
             known = False                         # several units in one mark, or a mark that can't be read
             continue
         raw.setdefault(text, set())
-        levels.setdefault(text, set()).add(room.get("level"))
+        level = room.get("level")
+        levels.setdefault(text, set()).add(level if isinstance(level, (str, int, float, type(None))) else repr(level))
         if not plainly_not:
             lived.add(text)
     if not raw:
@@ -1477,7 +1514,7 @@ def _groups_words(groups) -> str:
     return ("Group " if len(groups) == 1 else "Groups ") + _joined(list(groups))
 
 
-def units_contradiction(values: dict | None, building, interior) -> str | None:
+def units_contradiction(values: dict | None, building, interior, exempt: bool = True) -> str | None:
     """Why the stated occupancy groups or use can't be taken, where the rooms' unit marks (unit_marks) contradict
     them, or None. In the law's words: Group R-2 is "occupancies containing sleeping units or more than two dwelling
     units" (BCNYS 310.3), Group R-3 "Buildings that do not contain more than two dwelling units" (310.4), and the
@@ -1488,7 +1525,11 @@ def units_contradiction(values: dict | None, building, interior) -> str | None:
       units stated townhouse units: three or more "attached townhouse units", R202 TOWNHOUSE, R101.2 item 3, their
       count read against the units in the attached building), nor where the lot may hold another building the marks
       may count (a detached accessory dwelling unit, one not stated attached, or two or more primary buildings: 310.4
-      and R202 count a building's units, not the lot's).
+      and R202 count a building's units, not the lot's). Those two are left out only with `exempt` (decide: only where
+      the Residential Code governs, which reads no group; under the Building Code, whose rules read it, a townhouse is
+      "A building that contains three or more attached townhouse units" (BCNYS 202 TOWNHOUSE), more than two dwelling
+      units in one building (310.3; fire walls make separate buildings only for height, area and construction type,
+      503.1), and which building each mark is in isn't known: held, review round 2).
     - Group R-2 stated (and no Group R-3), its units stated dwelling units, not sleeping units (r2_sleeping_units No)
       and no home occupation stated (a live/work unit is Group R-2 whatever the count, 508.5.2), beside marks naming
       two or fewer dwelling units at the most (every room marked or plainly no unit's, no name on two levels).
@@ -1508,7 +1549,7 @@ def units_contradiction(values: dict | None, building, interior) -> str | None:
         type(values.get("primary_buildings")) in (int, float) and values["primary_buildings"] > 1)
     shown = "the rooms' unit marks (Gordium: Unit) name " + (
         f"{marks['fewest']} dwelling unit{'s' if marks['fewest'] != 1 else ''} ({_joined(marks['names'])})")
-    if marks["fewest"] >= 3 and not townhouse and not others and ("R-3" in groups and "R-2" not in groups or use in HOUSES or use == BED_AND_BREAKFAST):
+    if marks["fewest"] >= 3 and not (exempt and (townhouse or others)) and ("R-3" in groups and "R-2" not in groups or use in HOUSES or use == BED_AND_BREAKFAST):
         said = [f"{_groups_words(groups)} is stated" if len(groups) == 1 else f"{_groups_words(groups)} are stated"] \
             if "R-3" in groups and "R-2" not in groups else []
         if use in HOUSES or use == BED_AND_BREAKFAST:
@@ -1574,6 +1615,57 @@ def stories_bound(values: dict, facts: dict) -> tuple[int | None, str]:
 
 
 def decide(values: dict, building: dict | None, uses=None, place=None, interior=None) -> dict:
+    """Which book governs the building's egress (_decide), held at review wherever the rooms' unit marks contradict the
+    stated groups or use (units_contradiction) and the answer isn't the Residential Code, which reads no group: a
+    townhouse, or a lot that may hold another building, is left out of the contradiction only there (GOD-259, review
+    round 2). Under the Building Code, or undecided, the marks' hold comes first, whatever else held the decision."""
+    got = _decide(values, building, uses, place, interior)
+    if got["code"] == RESIDENTIAL or got.get("ask_headline") == UNITS_GROUP_CONFLICT:
+        return got
+    block = building if isinstance(building, dict) else None
+    if why := units_contradiction(values, block, interior, exempt=False):
+        return _units_held(why, dict(got["facts"]), interior)
+    # the architect's choice of the Building Code (R101.2's exception) never passes over the stated facts' own
+    # contradiction of the groups: its rules read them (review round 2: R-3 beside 12 stated units, chosen the
+    # Building Code, passed Group R-3's risers)
+    merged = {**{k: v for k, v in (values or {}).items() if k in FACTS}, **(block or {})}
+    if merged.get("follows_building_code") is True:
+        alt = _decide({k: v for k, v in (values or {}).items() if k != "follows_building_code"},
+                      {k: v for k, v in (block or {}).items() if k != "follows_building_code"}, uses, place, interior)
+        if alt.get("ask_headline") in GROUP_CONFLICTS:
+            return alt
+    # the dwelling units stated on a lot of one primary building, more than two, beside a stated Group R-3 (no R-2),
+    # whatever decided the book (the use, the groups beside a Group B part, which holds no dwelling unit: review round
+    # 2); an ADU isn't among them (Gordium: Dwelling units leaves it out)
+    facts, _ = _given(merged)
+    groups = [g for g in facts.get("occupancy_groups") or [] if isinstance(g, str)]
+    stated = (values or {}).get("dwelling_units")
+    many = (values or {}).get("primary_buildings")
+    if got.get("ask_headline") not in GROUP_CONFLICTS and type(stated) in (int, float) and stated >= 3 and not (
+            type(many) in (int, float) and many > 1):
+        if held := _r3_beside(groups, stated, f"{value_words(stated)} dwelling units are stated on the lot, its only "
+                              "primary building", {**got["facts"], "dwelling_units": stated}):
+            return held
+    # a townhouse under the Building Code: one building of three or more dwelling units, more than Group R-3 holds
+    # (review round 2, as the marks are read: units_contradiction)
+    units = (values or {}).get("attached_units_in_building")
+    if got["code"] == BUILDING and (values or {}).get("use") == ATTACHED and facts.get("townhouse_units") is True \
+            and type(units) is int:
+        if held := _r3_beside(groups, units, f"{units} attached townhouse units are stated, under the Building Code "
+                              "one building (BCNYS 202 TOWNHOUSE: \"A building that contains three or more attached "
+                              "townhouse units\")", dict(got["facts"])):
+            held["cites"] = held["cites"] + [_answer(None, "", ["202 TOWNHOUSE"], {})["cites"][0]]
+            return held
+    return got
+
+
+def _units_held(why, used, interior) -> dict:
+    used["unit_marks"] = unit_marks(interior)["names"]
+    return _answer(None, why, ["310.3", "310.4", "R202 DWELLING"] + (["508.5.2"] if "508.5.2" in why else []),
+                   used, UNITS_ASK, headline=UNITS_GROUP_CONFLICT)
+
+
+def _decide(values: dict, building: dict | None, uses=None, place=None, interior=None) -> dict:
     """Which book governs the building's egress (module docstring), with why and the sections behind it. `uses`: the
     place's listed uses (its allowed values), as they are: an empty one is a place that lists none, where every use
     needs review; None (a direct caller giving no list) is every place's (use_names). A use not among them is one
@@ -1601,10 +1693,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
     # the stated groups or use against the dwelling units the rooms' unit marks name (GOD-259): before the architect's
     # choice of the Building Code too, whose rules read the groups
     if why := units_contradiction(values, block if isinstance(block, dict) else None, interior):
-        used["unit_marks"] = unit_marks(interior)["names"]
-        return _answer(None, why, ["310.3", "310.4", "R202 DWELLING"] + (["508.5.2"] if "508.5.2" in why else []),
-                       used, f"correct {MARK['occupancy_groups']} or {MARK['use']}, or the rooms' unit marks "
-                       "(Gordium: Unit)", headline=UNITS_GROUP_CONFLICT)
+        return _units_held(why, used, interior)
     if facts.get("follows_building_code") is True:
         return _answer(BUILDING, "the architect applies the Building Code to it, as R101.2's exception permits",
                        ["R101.2 exception"], used)
@@ -1824,10 +1913,16 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                            ["R101.2 item 3", "R202 TOWNHOUSE UNIT"], used,
                            f"say whether every unit is a townhouse unit ({MARK['townhouse_units']})")
         if facts["townhouse_units"] is False:
+            if held := _r3_beside(groups, units, f"{units} attached units that are not townhouse units are stated, one "
+                                  "building", used):
+                return held
             return _answer(BUILDING, f"{units} attached units that are not townhouse units (R202), so none of the "
                            "dwellings R101.2 lists", ["R101.2 item 3", "R202 TOWNHOUSE UNIT", "101.2"], used)
         what, item, n = f"a townhouse of {units} townhouse units", "R101.2 item 3", None
     elif building_units >= 3:
+        if held := _r3_beside(groups, building_units, f"the facts stated give {building_units} dwelling units in one "
+                              "building" + (" (an accessory dwelling unit among them)" if attached_adu else ""), used):
+            return held
         return _answer(BUILDING, f"{building_units} dwelling units in one building"
                        f"{' (an accessory dwelling unit among them)' if attached_adu else ''}: more than the one or two "
                        "of a dwelling (R202) and not a townhouse, so a Group R-2 building (310.3)",

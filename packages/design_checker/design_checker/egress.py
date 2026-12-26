@@ -363,11 +363,19 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
              and existing_work.runs(law, building, values, scope)]
     run = [law for law in would if chosen is None or law["key"] in chosen]
     undecided = scope is not None and scope["code"] is None
-    # stated groups the rooms' unit marks contradict (GOD-259): no law's rules read them, so every row resting on them
-    # needs review, a fail as much as a pass (the true group isn't known: principle 4); the facts as stated still say
-    # what is stated (Setup never asks for groups already given)
-    held = code_scope.units_contradiction(values, building, interior) if scope is not None else None
-    law_building, law_given = (_without_groups(building), _without_groups(values)) if held else (building, values)
+    # stated groups contradicted (GOD-259): by the rooms' unit marks (code_scope.units_contradiction: decide holds on
+    # it whatever else held it, the Residential Code aside, which reads no group), or by the stated use or units
+    # (code_scope.GROUP_CONFLICTS: what held the decision). No law's rules read them then, so every row resting on them needs review, a fail as much as a
+    # pass (the true group isn't known: principle 4); the facts as stated still say what is stated (Setup never asks
+    # for groups already given). `held`: (why, what settles it), or None
+    held = (scope["why"], scope["ask"]) if scope is not None and scope["code"] is None and \
+        scope.get("ask_headline") in code_scope.GROUP_CONFLICTS else None
+    if held:
+        groups = code_scope._given({**{k: v for k, v in (values or {}).items() if k in code_scope.FACTS},
+                                    **(building if isinstance(building, dict) else {})})[0].get("occupancy_groups")
+        law_building, law_given = _without_groups(building, groups), _without_groups(values, groups)
+    else:
+        law_building, law_given = building, values
     # and the description as the laws read it: its building block without them, for every reader of the block (the
     # routes' facts, the occupant loads, the escape openings' links), the fingerprint still the description's own
     law_interior = {**interior, "building": law_building} if held and isinstance(building, dict) else interior
@@ -410,7 +418,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             mine += _scope_items(law, scope)
         elif held and law.get("runs_for"):
             mine.append(_own_item(law, f"{law['short'].lower()}.{UNITS_HELD_ID}", UNITS_HELD_NAME, present.REVIEW,
-                                  UNITS_HELD_WHY.format(why=held)))
+                                  UNITS_HELD_WHY.format(why=held[0], ask=held[1])))
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
             mine += existing_work.level_items(law, building, interior,
                                               lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
@@ -618,13 +626,13 @@ SCOPE_OPEN_NAME = "Which code governs this building: can't tell yet"
 SCOPE_OPEN_WHY = ("Gordium can't tell whether the Residential Code or the Building Code of New York State covers this "
                   "building: {why} ({cites}). To settle it, {ask}. Both are shown; neither is the answer until then")
 SCOPE_NAME = "This building is under the {book}"
-# the stated occupancy groups set aside where the rooms' unit marks contradict them (code_scope.units_contradiction,
+# the stated occupancy groups set aside where the rooms' unit marks or the stated use or units contradict them (check,
 # GOD-259): the Existing Building Code's own line (the Building Code's and the Residential Code's say it in their code
 # decision line)
-UNITS_HELD_ID = "unit_marks_groups"
-UNITS_HELD_NAME = "The occupancy groups disagree with the rooms' unit marks"
-UNITS_HELD_WHY = ("{why}. Gordium doesn't read the stated groups, so every rule resting on them needs review: correct "
-                  "Gordium: Occupancy groups or Gordium: Use, or the rooms' unit marks (Gordium: Unit)")
+UNITS_HELD_ID = "groups_contradicted"
+UNITS_HELD_NAME = "The occupancy groups disagree with what else is stated"
+UNITS_HELD_WHY = ("Gordium doesn't read the stated occupancy groups: {why}. So every rule resting on the groups needs "
+                  "review. To settle it, {ask}")
 SCOPE_WHY = "The {book} covers this building: {why} ({cites})"
 
 
@@ -1116,13 +1124,20 @@ def _measured_building(measured) -> dict:
     return got
 
 
-def _without_groups(facts):
+def _without_groups(facts, groups=None):
     """The building block or the check's values without the stated occupancy groups, nor any measure worked out from
-    them (code_scope.DERIVED): unknown to every rule (GOD-259)."""
+    them (code_scope.DERIVED): unknown to every rule (GOD-259). What the stated `groups` show stays unread too: a
+    stated No beside them (special rooms or uses beside Group R-1 or I-3, code_scope.GROUPS_SHOW; care beside I-1,
+    I-2 or R-4, CARE_GROUPS) is left out, never read once the groups that set it aside are (review round 2: the No read
+    took 128 whole-building flags from needs review to not applicable)."""
     if not isinstance(facts, dict):
         return facts
     derived = {m for m, (fact, _) in code_scope.DERIVED.items() if fact == "occupancy_groups"}
-    return {k: v for k, v in facts.items() if k != "occupancy_groups" and k not in derived}
+    groups = set(g for g in groups or [] if isinstance(g, str))
+    shown = ({"special_rooms_or_uses"} if groups & set(code_scope.GROUPS_SHOW) else set()) | (
+        {"care_facility"} if groups & set(code_scope.CARE_GROUPS) else set())
+    return {k: v for k, v in facts.items() if k != "occupancy_groups" and k not in derived
+            and not (k in shown and v is not True)}
 
 
 def _scope_items(law: dict, scope: dict) -> list[dict]:

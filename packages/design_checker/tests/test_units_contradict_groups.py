@@ -127,26 +127,69 @@ def test_a_townhouse_of_marked_units_is_unchanged():
            {**R3, "townhouse_units": True})
     assert decide(*row, _units(4)) == decide(*row, _interior())
     assert decide(*row, _units(4))["code"] == code_scope.RESIDENTIAL
-    # attached units stated not townhouse units are a Building Code building: Group R-3 beside 4 marked units is held
+    # attached units stated not townhouse units are one Building Code building: Group R-3 beside 4 units is held, by
+    # the marks or, with none, by the units stated (GROUP_UNITS_CONFLICT, review round 2)
     row = (row[0], {**R3, "townhouse_units": False})
-    assert decide(*row, _interior())["code"] == code_scope.BUILDING
-    assert decide(*row, _units(4))["code"] is None
+    assert decide(*row, _interior())["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT
+    assert decide(*row, _units(4))["ask_headline"] == code_scope.UNITS_GROUP_CONFLICT
 
 
-@pytest.mark.parametrize("lot", [{"accessory_dwelling_unit": True, "adu_detached": True},
-                                 {"accessory_dwelling_unit": True},          # not stated attached: may be detached
-                                 {"primary_buildings": 2}])
+@pytest.mark.parametrize("lot", [{"accessory_dwelling_unit": True, "adu_detached": True}, {"primary_buildings": 2}])
 def test_marks_that_may_count_another_building_on_the_lot_hold_nothing(lot):
     # 310.4 and R202 DWELLING count a building's dwelling units, not the lot's: a two-family house and its detached
-    # ADU marked Unit 1, Unit 2 and ADU are two buildings (review round 1)
+    # ADU marked Unit 1, Unit 2 and ADU are two buildings (review round 1), under the Residential Code
     values = {"use": "two_family", "stories": 2, **lot}
     marked = _units(2)
     marked["rooms"].append(_room("adu", "L1", "ADU"))
     assert decide(values, R3, marked) == decide(values, R3, _interior())
+    assert decide(values, R3, marked)["code"] == code_scope.RESIDENTIAL
+
+
+def test_an_adu_not_stated_attached_holds_on_the_marks_until_its_place_is_stated():
+    # undecided (whether it is detached isn't stated), both codes run, the Building Code's rules reading the groups:
+    # the marks' hold, which stating the ADU detached clears (the Residential Code: the exemption)
+    values = {"use": "two_family", "stories": 2, "accessory_dwelling_unit": True}
+    marked = _units(2)
+    marked["rooms"].append(_room("adu", "L1", "ADU"))
+    assert decide(values, R3, _interior())["code"] is None
+    assert decide(values, R3, marked)["ask_headline"] == code_scope.UNITS_GROUP_CONFLICT
+    assert decide({**values, "adu_detached": True}, R3, marked)["code"] == code_scope.RESIDENTIAL
     # an ADU stated attached is the building's own third unit: held
     attached = {"use": "two_family", "stories": 2, "accessory_dwelling_unit": True, "adu_detached": False}
     assert decide(attached, R3, marked)["code"] is None
     assert decide(attached, R3, marked)["ask_headline"] == code_scope.UNITS_GROUP_CONFLICT
+
+
+@pytest.mark.parametrize("bc", [{"follows_building_code": True}, {"stories_above_grade_plane": 4}])
+@pytest.mark.parametrize("case", ["townhouse", "detached_adu", "adu_not_stated_attached", "two_primary"])
+def test_under_the_building_code_the_exemptions_hold_beside_twelve_marks(case, bc):
+    """Review round 2 (a skeptic's confirmed false pass): a townhouse, or a lot that may hold another building, is
+    left out only where the Residential Code governs, which reads no group. Under the Building Code its rules read
+    Group R-3 (one exit from a story, 7 3/4 in risers): a townhouse is "A building that contains three or more
+    attached townhouse units" (BCNYS 202 TOWNHOUSE), and which building each mark is in isn't known. Held."""
+    values, building = {"stories": 2 if "follows_building_code" in bc else 4}, {**R3, **bc}
+    if case == "townhouse":
+        values.update(use="one_family_attached", attached_units_in_building=12)
+        building["townhouse_units"] = True
+    else:
+        values["use"] = "two_family"
+        values.update({"detached_adu": {"accessory_dwelling_unit": True, "adu_detached": True},
+                       "adu_not_stated_attached": {"accessory_dwelling_unit": True},
+                       "two_primary": {"primary_buildings": 2}}[case])
+    unmarked = decide(values, building, _interior())
+    # not the Residential Code (a townhouse under the Building Code is held without marks too: its stated units)
+    assert unmarked["code"] != code_scope.RESIDENTIAL, unmarked["why"]
+    if case == "townhouse":
+        assert unmarked["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT
+    got = decide(values, building, _units(12))
+    assert got["code"] is None and got["ask_headline"] == code_scope.UNITS_GROUP_CONFLICT
+    assert "name 12 dwelling units" in got["why"]
+
+
+def test_a_marks_hold_comes_before_any_other_hold_but_the_residential_codes():
+    # a use not stated holds the decision too: the marks' hold names what contradicts the group
+    got = decide({}, R3, _units(3))
+    assert got["code"] is None and got["ask_headline"] == code_scope.UNITS_GROUP_CONFLICT
 
 
 def test_r3_beside_r2_or_three_units_with_group_r2_stated_is_unchanged():
@@ -203,7 +246,11 @@ def _twelve(groups=None):
 
 
 def _outcomes(result):
-    return {(r["rule"], r["part"], r["id"]): r["outcome"] for r in result["egress"]["rows"]}
+    """Every row's outcome, and every whole-building result's (results: the flags, which aren't rows; review round
+    2)."""
+    got = {(r["rule"], r["part"], r["id"]): r["outcome"] for r in result["egress"]["rows"]}
+    got.update({(rule, "result", None): o for rule, o in result["egress"]["results"].items()})
+    return got
 
 
 @pytest.fixture(scope="module")
@@ -211,12 +258,13 @@ def twelve():
     """The twelve-unit apartment as saved (Group R-2, 12 units marked), restated Group R-3, and restated Group R-3 with
     the check taken away (code_scope.units_contradiction answering None: the code before GOD-259)."""
     saved, restated = _twelve(), _twelve(["R-3"])
-    real = code_scope.units_contradiction
-    code_scope.units_contradiction = lambda *a, **k: None
+    from design_checker import egress
+    real = egress._without_groups
+    egress._without_groups = lambda facts, groups=None: facts      # the rows read the groups as stated, as before
     try:
         unheld = _twelve(["R-3"])
     finally:
-        code_scope.units_contradiction = real
+        egress._without_groups = real
     return {"saved": saved, "restated": restated, "unheld": unheld}
 
 
@@ -231,7 +279,6 @@ def test_before_the_check_a_stated_r3_passed_rows_that_r2_doesnt(twelve):
     saved, unheld = _outcomes(twelve["saved"]), _outcomes(twelve["unheld"])
     kinder = {k[0] for k, o in unheld.items() if o == "pass" and saved.get(k) != "pass"}
     assert kinder == set(KINDER_FOR_R3)
-    assert twelve["unheld"]["which_code"]["code"] == code_scope.BUILDING
 
 
 def test_the_twelve_unit_restated_group_r3_needs_review_naming_both(twelve):
@@ -263,3 +310,153 @@ def test_the_twelve_unit_as_saved_still_reads_group_r2(twelve):
     assert got["which_code"]["code"] == code_scope.BUILDING
     assert any(k[0] == "general.bc_table_1006_3_4_1__r2_dwelling_units" and o != "not_applicable"
                for k, o in _outcomes(got).items())
+
+
+# ---- the stated use or units against the stated group: held the same way --------------------------------------------
+
+def _unmarked_twelve(groups, **facts):
+    """The twelve-unit apartment with its unit marks taken off, its groups and lot facts restated."""
+    r = json.loads(TWELVE.read_text(encoding="utf-8"))
+    for room in r["interior"]["rooms"]:
+        room.pop("unit", None)
+    r["interior"]["building"]["occupancy_groups"] = groups
+    for k, v in facts.items():
+        if v is None:
+            r["facts"].pop(k, None)
+            r["interior"]["building"].pop(k, None)
+        else:
+            r["facts"][k] = v
+    return r
+
+
+def _answer(request, strip=True):
+    from design_checker import egress
+    from design_checker.__main__ import answer
+    real = egress._without_groups
+    if not strip:
+        egress._without_groups = lambda facts, groups=None: facts   # the code before GOD-259: the groups read as stated
+    try:
+        a = answer(copy.deepcopy(request))
+    finally:
+        egress._without_groups = real
+    assert a["ok"], a.get("error")
+    return a["result"]
+
+
+@pytest.fixture(scope="module")
+def two_family():
+    """Restated Group R-3 and a two-family use beside its 12 stated dwelling units (no marks): held, the groups
+    stripped and not; and Group R-2 (as saved, no marks)."""
+    held = _unmarked_twelve(["R-3"], use="two_family")
+    return {"held": _answer(held), "unheld": _answer(held, strip=False),
+            "r2": _answer(_unmarked_twelve(["R-2"]))}
+
+
+def test_a_use_and_units_that_contradict_the_group_hold_the_groups_too(two_family):
+    scope = two_family["held"]["which_code"]
+    assert scope["code"] is None and scope["why"].startswith(
+        "the use is a two-family dwelling (2 dwelling units on the lot) but 12 dwelling units are stated")
+    r2, unheld, held = (_outcomes(two_family[k]) for k in ("r2", "unheld", "held"))
+    # before GOD-259 the decision was held, yet the rows read Group R-3: rules passed that Group R-2 doesn't
+    kinder = {k[0] for k, o in unheld.items() if o == "pass" and r2.get(k) != "pass"}
+    assert kinder >= {"general.bc_table_1006_3_4_2__h_i_r", "general.bc_table_504_4_r3"}
+    assert not {k[0] for k, o in held.items() if o == "pass" and r2.get(k) != "pass"}
+    for k in (k for k in held if k in r2 and k in unheld):
+        if held[k] in ("pass", "fail", "not_applicable"):
+            assert r2[k] == unheld[k] == held[k], (k, r2[k], unheld[k], held[k])
+
+
+def test_the_conflicts_that_hold_the_groups_are_those_about_the_group_use_and_units():
+    assert code_scope.GROUP_CONFLICTS == {code_scope.UNITS_GROUP_CONFLICT, code_scope.USE_GROUP_CONFLICT,
+                                          code_scope.USE_UNITS_CONFLICT, code_scope.USE_DWELLING_UNITS_CONFLICT,
+                                          code_scope.ADU_COUNT_CONFLICT, code_scope.GROUP_UNITS_CONFLICT}
+    # each is what decide says where those facts disagree
+    house = {"use": "two_family", "stories": 2}
+    for values, building, headline in (
+            ({**house, "dwelling_units": 5}, R3, code_scope.USE_DWELLING_UNITS_CONFLICT),
+            ({**house, "attached_units_in_building": 5}, R3, code_scope.USE_UNITS_CONFLICT),
+            (house, {**R3, "occupancy_groups": ["R-2"]}, code_scope.USE_GROUP_CONFLICT),
+            ({**house, "accessory_dwelling_unit": True, "adus_on_parcel": 0}, R3, code_scope.ADU_COUNT_CONFLICT)):
+        got = decide(values, building, _interior())
+        assert got["code"] is None and got["ask_headline"] == headline, (values, got)
+
+
+def test_a_hold_with_nothing_against_the_group_keeps_the_groups():
+    # stories not stated: the decision needs review, but nothing stated disagrees with Group R-3, so the rows read it
+    # exactly as before (stripping the groups or not gives the same answer)
+    request = _unmarked_twelve(["R-3"], use="two_family", dwelling_units=2, stories=None, stories_above_grade_plane=None)
+    request["interior"]["building"]["separate_means_of_egress"] = True
+    got = _answer(request)
+    assert got["which_code"]["code"] is None
+    assert code_scope.decide({**request["facts"]}, request["interior"]["building"],
+                             interior=request["interior"]).get("ask_headline") not in code_scope.GROUP_CONFLICTS
+    assert _outcomes(got) == _outcomes(_answer(request, strip=False))
+
+
+# ---- review round 2 ---------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("values, building, said", [
+    ({"use": "multiple_family", "dwelling_units": 12}, R3, "12 dwelling units are stated on the lot"),
+    ({"use": "two_family", "stories": 2, "dwelling_units": 2, "accessory_dwelling_unit": True, "adu_detached": False},
+     R3, "the facts stated give 3 dwelling units in one building (an accessory dwelling unit among them)"),
+    ({"use": "one_family_attached", "attached_units_in_building": 4, "stories": 2}, {**R3, "townhouse_units": False},
+     "4 attached units that are not townhouse units are stated")])
+def test_group_r3_beside_more_than_two_stated_dwelling_units_is_held(values, building, said):
+    """Decided the Building Code before, its rules reading the stated R-3 (a cold reviewer's finding, round 2)."""
+    got = decide(values, building, _interior())
+    assert got["code"] is None and got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT
+    assert got["why"].startswith(f"Group R-3 is stated, but {said}")
+    assert code_scope.GROUP_UNITS_CONFLICT in code_scope.GROUP_CONFLICTS
+    # with no groups stated, as before: the Building Code
+    unstated = {k: v for k, v in building.items() if k != "occupancy_groups"}
+    assert decide(values, unstated, _interior())["code"] == code_scope.BUILDING
+
+
+def test_stated_units_over_two_primary_buildings_hold_nothing():
+    values = {"use": "multiple_family", "dwelling_units": 4, "primary_buildings": 2}
+    assert decide(values, R3, _interior())["code"] == code_scope.BUILDING
+
+
+def test_what_the_stated_groups_show_stays_unread_with_them():
+    from design_checker.egress import _without_groups
+    facts = {"occupancy_groups": ["R-3", "R-1"], "special_rooms_or_uses": False, "care_facility": False,
+             "occupancy_group": "mixed", "elevators": False}
+    got = _without_groups(facts, facts["occupancy_groups"])
+    assert got == {"care_facility": False, "elevators": False}       # R-1 shows special uses: its No not read
+    got = _without_groups({**facts, "occupancy_groups": ["R-3", "I-2"]}, ["R-3", "I-2"])
+    assert got == {"special_rooms_or_uses": False, "elevators": False}   # I-2 shows care
+    assert _without_groups({"special_rooms_or_uses": True}, ["R-1"]) == {"special_rooms_or_uses": True}
+
+
+def test_a_level_that_isnt_text_never_crashes_the_count():
+    got = code_scope.unit_marks(_interior({**_room("a", "L1", "1"), "level": ["L1"]}, _room("b", "L1", "2")))
+    assert got["fewest"] == 2
+
+
+def test_the_architects_choice_of_the_building_code_never_passes_over_stated_units_against_r3():
+    # review round 2 (a skeptic's confirmed false pass): chosen the Building Code, R-3 beside 12 stated units read R-3
+    values = {"use": "multiple_family", "dwelling_units": 12}
+    got = decide(values, {**R3, "follows_building_code": True}, _interior())
+    assert got["code"] is None and got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT
+    # with Group R-2 stated, the choice stands
+    assert decide(values, {**R3, "occupancy_groups": ["R-2"], "follows_building_code": True},
+                  _interior())["code"] == code_scope.BUILDING
+
+
+def test_a_townhouse_under_the_building_code_with_r3_is_held_and_under_the_residential_code_isnt():
+    row = {"use": "one_family_attached", "attached_units_in_building": 12}
+    town = {**R3, "townhouse_units": True}
+    got = decide({**row, "stories": 4}, {**town, "stories_above_grade_plane": 4}, _interior())
+    assert got["code"] is None and got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT
+    assert "BCNYS 202 TOWNHOUSE" in [c["section"] for c in got["cites"]]
+    assert decide({**row, "stories": 2}, town, _interior())["code"] == code_scope.RESIDENTIAL
+
+
+@pytest.mark.parametrize("groups", [["R-3", "B"], ["R-3", "S-2"]])
+def test_r3_beside_another_group_and_more_than_two_stated_units_is_held(groups):
+    # review round 2 (a skeptic's confirmed false pass): decided from the groups, R-3 read; B or S-2 holds no dwelling
+    # unit, so the R-3 part would hold all 12
+    got = decide({"use": "multiple_family", "dwelling_units": 12}, {**R3, "occupancy_groups": groups}, _interior())
+    assert got["code"] is None and got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT
+    assert decide({"use": "multiple_family", "dwelling_units": 12}, {**R3, "occupancy_groups": ["R-2", "B"]},
+                  _interior())["code"] == code_scope.BUILDING
