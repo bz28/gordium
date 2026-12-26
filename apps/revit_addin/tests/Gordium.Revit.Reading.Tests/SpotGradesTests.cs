@@ -39,7 +39,7 @@ public sealed class SpotGradesTests
         Assert.Equal("Place spot grades", SpotGrades.Button(SpotKind.Plain, SpotCounts.None));
         Assert.Equal("Place finished spot grades", SpotGrades.Button(SpotKind.Finished, new SpotCounts(4, 0)));
         Assert.Equal("Place more", SpotGrades.Button(SpotKind.Finished, new SpotCounts(0, 3)));
-        Assert.StartsWith("None placed yet: height and stories need review", SpotGrades.State(SpotKind.Finished, SpotCounts.None));
+        Assert.StartsWith("None placed yet: building height and the zoning story count (\"Gordium: Stories\", typed or not) need review", SpotGrades.State(SpotKind.Finished, SpotCounts.None));
         // review round 4: never "one at each wall", which the live Building Code height doesn't read (it needs the
         // ground round the building, 6 ft out: building_height._sides_bare)
         Assert.DoesNotContain("each wall", SpotGrades.State(SpotKind.Finished, SpotCounts.None), StringComparison.Ordinal);
@@ -67,7 +67,7 @@ public sealed class SpotGradesTests
         Assert.DoesNotContain("Tab", SpotGrades.NotChecked, StringComparison.Ordinal);
         Assert.Equal("4 placed", SpotGrades.State(SpotKind.Finished, new SpotCounts(0, 4)));
         // the plain markers placed under Finished spot grades are said, and said not read (never mixed: SiteReader.Grade)
-        Assert.Equal("None placed yet: height and stories need review until they surround the building. 4 spot grades also placed, not read with Finished spot grades",
+        Assert.Equal("None placed yet: building height and the zoning story count (\"Gordium: Stories\", typed or not) need review until they surround the building. A count typed in \"Gordium: Stories above grade plane\" still stands for the State's codes. 4 spot grades also placed, not read with Finished spot grades",
                      SpotGrades.State(SpotKind.Finished, new SpotCounts(4, 0)));
         Assert.Equal("3 placed" + SpotGrades.PlainNote + ". 1 finished spot grade also placed, not read with Spot grades",
                      SpotGrades.State(SpotKind.Plain, new SpotCounts(3, 1)));
@@ -78,20 +78,25 @@ public sealed class SpotGradesTests
     [Fact]
     public void ThePlainNoteSaysTheCheckersWords()
     {
-        Assert.Equal(": the ground as it is, so height and stories need review until you answer \"Spot grades are the " +
+        Assert.Equal(": the ground as it is, so building height and the zoning story count (\"Gordium: Stories\", typed or not) need review until you answer \"Spot grades are the " +
                      "finished ground (no regrading near the house)\" Yes, or choose \"Finished spot grades\" for " +
                      "\"Ground from\" and place them (\"Place finished spot grades\") on the finished ground near the " +
-                     "building, as it will be when the work is done, or as it is where nothing changes", SpotGrades.PlainNote);
+                     "building, as it will be when the work is done, or as it is where nothing changes. A count typed in \"Gordium: Stories above grade plane\" still stands for the State's codes", SpotGrades.PlainNote);
         var outside = System.Text.RegularExpressions.Regex.Replace(SpotGrades.PlainNote, "\"[^\"]*\"", "");
         Assert.DoesNotContain("regrad", outside, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("regrad", Marks.ToposolidFinished.Description, StringComparison.OrdinalIgnoreCase);
-        // never narrowed to "stories worked out from the ground": with no finished ground a story count typed in
-        // "Gordium: Stories" is dropped too (measure.py _stories_whole returns missing on why_grade before it reads the
-        // typed count), so the whole "height and stories need review" stands (GOD-260's skeptic)
+        // which count waits, said exactly (GOD-260): the zoning count "Gordium: Stories", typed or not (measure.py
+        // _stories_whole returns missing on no grade before it reads a typed count; ground_not_finished replaces a typed
+        // value), never "stories worked out from the ground" (a typed one waits too); the State's "Gordium: Stories
+        // above grade plane" still stands (code_scope.stories_bound takes it as stated)
         foreach (var said in new[] { SpotGrades.PlainNote, SpotGrades.ExistingNote, SpotGrades.State(SpotKind.Finished, SpotCounts.None),
                                      Marks.GroundFrom.Description, Marks.SpotGradesFinished.Description })
         {
-            Assert.Contains("height and stories need review", said, StringComparison.Ordinal);
+            Assert.Contains("the zoning story count", said, StringComparison.Ordinal);
+            Assert.Contains("typed or not", said, StringComparison.Ordinal);
+            Assert.Contains("Gordium: Stories above grade plane", said, StringComparison.Ordinal);
+            Assert.Contains("still stands for the State's codes", said, StringComparison.Ordinal);
+            Assert.DoesNotContain("height and stories need review", said, StringComparison.Ordinal);
             Assert.DoesNotContain("worked out from the ground", said, StringComparison.Ordinal);
         }
     }
@@ -105,7 +110,7 @@ public sealed class SpotGradesTests
     public void Plain_spot_grades_never_say_placing_them_settles_height(int n)
     {
         var said = SpotGrades.State(SpotKind.Plain, new SpotCounts(n, 0));
-        Assert.Contains("height and stories need review", said, StringComparison.Ordinal);
+        Assert.Contains("building height and the zoning story count (\"Gordium: Stories\", typed or not) need review", said, StringComparison.Ordinal);
         Assert.Contains("Finished spot grades", said, StringComparison.Ordinal);
         Assert.DoesNotContain("until there is one at each wall", said, StringComparison.Ordinal);
         // a way on for a lot not being regraded too (§325-3B: the natural surface is the finished grade where nothing

@@ -394,12 +394,12 @@ public static class Marks
         "around the building: one beyond each corner, at least 6 ft out both ways from the building's outermost edge, " +
         "roof overhangs and balconies included, and one within 2 ft of every wall of every story, measured in plan " +
         "(where an upper story overhangs: outside its walls, and under it beside the walls below). Spot grades are the ground as it is; say whether they are the finished ground with " +
-        "“Gordium: Spot grades are finished ground”. Blank: no ground is sent, so building height and stories need review " +
-        "(a Toposolid isn't read for zoning yet).");
+        "“Gordium: Spot grades are finished ground”. Blank: no ground is sent, so building height and the zoning story count (“Gordium: Stories”, typed or not) need review " +
+        "(a Toposolid isn't read for zoning yet); a count typed in “Gordium: Stories above grade plane” still stands for the State's codes.");
 
     /// <summary>Whether the plain spot grades (Ground from: Spot grades) are the finished ground, nothing near the house
     /// regraded (<c>grade_is</c>: Rhino's "No regrading near the house"; GOD-218 PR 2). Yes: finished; No: existing;
-    /// blank: not stated (height and stories need review). Not sent with Finished spot grades, which are finished
+    /// blank: not stated (building height and the zoning story count need review; SpotGrades.Waits). Not sent with Finished spot grades, which are finished
     /// already (a No there would make them existing ground).</summary>
     public static readonly MarkDefinition SpotGradesFinished = new(
         "Gordium: Spot grades are finished ground", new("ebee472a-ad89-492b-9060-9b2e2d240fc7"), MarkValueKind.YesNo,
@@ -410,9 +410,9 @@ public static class Marks
         "from a wall, its lowest point between the building and the lot line, or within 6 ft of the building where the " +
         "lot line is more than 6 ft away. Yes: height and stories are measured from them, where the Toposolid under each is read as the " +
         "finished ground (“Gordium: Toposolid is finished ground” Yes, or the phases show it; else the check is refused, " +
-        "naming the markers). No: they are the existing ground, and height " +
-        "and stories need review until the finished ground is given (“Finished spot grades”). Blank: not stated, and " +
-        "height and stories need review. Not read with “Finished spot grades”.");
+        "naming the markers). No: they are the existing ground, and " +
+        "building height and the zoning story count (“Gordium: Stories”, typed or not) need review until the finished ground is given (“Finished spot grades”). Blank: not stated, and " +
+        "the same need review. Either way, a count typed in “Gordium: Stories above grade plane” still stands for the State's codes. Not read with “Finished spot grades”.");
 
     /// <summary>The number of stories the architect states for the whole building (<c>facts.stories</c>): optional,
     /// never required, a whole number 1 or more, sent as the architect's statement. The measuring keeps it only within
