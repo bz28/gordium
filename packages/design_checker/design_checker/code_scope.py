@@ -1447,7 +1447,7 @@ GROUP_CONFLICTS = frozenset({UNITS_GROUP_CONFLICT, USE_GROUP_CONFLICT, USE_UNITS
                              ADU_COUNT_CONFLICT, GROUP_UNITS_CONFLICT})
 
 
-def _r3_beside(groups, units: int, said: str, used: dict) -> dict | None:
+def _r3_beside(groups, units: int, said: str, used: dict, source=("dwelling_units",)) -> dict | None:
     """Needs review where Group R-3 is stated (no Group R-2 with it) beside `units` dwelling units in one building,
     more than two (BCNYS 310.3: Group R-2; 310.4: R-3 "Buildings that do not contain more than two dwelling units"),
     `said` saying where the count comes from; None otherwise."""
@@ -1456,7 +1456,8 @@ def _r3_beside(groups, units: int, said: str, used: dict) -> dict | None:
     return _answer(None, f"{_groups_words(groups)} {'is' if len(groups) == 1 else 'are'} stated, but {said}: a building "
                    "with more than two dwelling units is Group R-2 (BCNYS 310.3); Group R-3 holds at most two (BCNYS "
                    "310.4)", ["310.3", "310.4"], used,
-                   f"correct {MARK['occupancy_groups']} or {MARK['dwelling_units']}", headline=GROUP_UNITS_CONFLICT)
+                   f"correct {MARK['occupancy_groups']} or " + " or ".join(MARK[k] for k in source),
+                   headline=GROUP_UNITS_CONFLICT)
 
 
 def unit_marks(interior) -> dict | None:
@@ -1633,15 +1634,15 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         facts, _ = _given({**{k: v for k, v in (values or {}).items() if k in FACTS}, **(block or {})})
         groups = [g for g in facts.get("occupancy_groups") or [] if isinstance(g, str)]
         if counted := stated_building_units(values or {}):
-            n, said = counted
-            if held := _r3_beside(groups, n, said, dict(got["facts"])):
+            n, said, source = counted
+            if held := _r3_beside(groups, n, said, dict(got["facts"]), source):
                 if (values or {}).get("use") == ATTACHED and facts.get("townhouse_units") is True:
                     held["cites"] = held["cites"] + [_answer(None, "", ["202 TOWNHOUSE"], {})["cites"][0]]
                 return held
     return got
 
 
-def stated_building_units(values: dict) -> tuple[int, str] | None:
+def stated_building_units(values: dict) -> tuple[int, str, tuple] | None:
     """The most dwelling units the stated facts put in one building, with words saying where the count comes from, or
     None where they put none: the units of the whole attached building, the dwelling units of a lot of one primary
     building (Gordium: Dwelling units leaves an ADU out; a lot of more primary buildings may share them), or the use's
@@ -1651,18 +1652,23 @@ def stated_building_units(values: dict) -> tuple[int, str] | None:
     type, 503.1)."""
     attached_adu = values.get("accessory_dwelling_unit") is True and values.get("adu_detached") is False
     more = " and an attached accessory dwelling unit" if attached_adu else ""
+    adu = ("accessory_dwelling_unit", "adu_detached") if attached_adu else ()
     found = []
+    # a count is any number (12.0 as 12: _decide reads floats too; review round 3)
+    def value_words(v):
+        return str(int(v)) if type(v) is float and v.is_integer() else globals()["value_words"](v)
     units = values.get("attached_units_in_building")
-    if type(units) is int and units >= 1:
-        found.append((units + attached_adu, f"{units} units in the whole attached building are stated{more}"))
+    if type(units) in (int, float) and units >= 1:
+        found.append((units + attached_adu, f"{value_words(units)} units in the whole attached building are "
+                      f"stated{more}", ("attached_units_in_building",) + adu))
     stated, many = values.get("dwelling_units"), values.get("primary_buildings")
-    if type(stated) is int and not (type(many) in (int, float) and many > 1):
+    if type(stated) in (int, float) and not (type(many) in (int, float) and many > 1):
         found.append((stated + attached_adu, f"{value_words(stated)} dwelling units are stated on the lot, its only "
-                      f"primary building{more}"))
+                      f"primary building{more}", ("dwelling_units",) + adu))
     use = values.get("use")
     if use in HOUSES or use == BED_AND_BREAKFAST:
         own = (HOUSES[use] if use in HOUSES else BNB_DWELLING)[2]
-        found.append((own + attached_adu, f"the use is {use_words(use)}{more}"))
+        found.append((own + attached_adu, f"the use is {use_words(use)}{more}", ("use",) + adu))
     return max(found, key=lambda f: f[0]) if found else None
 
 
@@ -1731,8 +1737,13 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
         return _answer(None, f"the use {value_words(use)} isn't one Gordium knows: correct {MARK['use']}",
                        ["R101.2"], used, f"correct the use ({MARK['use']})")
     groups = facts.get("occupancy_groups") or []
+    counted = stated_building_units(values)
+    r2_agrees = "R-2" in groups and counted is not None and counted[0] >= 3
     if any(g != "R-3" for g in groups):
-        if use in HOUSES or use == ATTACHED:
+        # Group R-2 beside a house use whose stated units put 3 or more in one building (attached units that are not
+        # townhouse units, a two-family dwelling and its attached ADU) is what BCNYS 310.3 asks: no conflict (review
+        # round 3); the decision goes on to read those units
+        if (use in HOUSES or use == ATTACHED) and not r2_agrees:
             return _answer(None, f"the use is a dwelling the Residential Code can cover, but the occupancy groups "
                            f"stated ({', '.join(groups)}) are the Building Code's", ["R101.2", "101.2"], used,
                            f"correct the use ({MARK['use']}) or the occupancy groups ({MARK['occupancy_groups']})",
@@ -1921,14 +1932,16 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
                            f"say whether every unit is a townhouse unit ({MARK['townhouse_units']})")
         if facts["townhouse_units"] is False:
             if held := _r3_beside(groups, units, f"{units} attached units that are not townhouse units are stated, one "
-                                  "building", used):
+                                  "building", used, ("attached_units_in_building",)):
                 return held
             return _answer(BUILDING, f"{units} attached units that are not townhouse units (R202), so none of the "
                            "dwellings R101.2 lists", ["R101.2 item 3", "R202 TOWNHOUSE UNIT", "101.2"], used)
         what, item, n = f"a townhouse of {units} townhouse units", "R101.2 item 3", None
     elif building_units >= 3:
         if held := _r3_beside(groups, building_units, f"the facts stated give {building_units} dwelling units in one "
-                              "building" + (" (an accessory dwelling unit among them)" if attached_adu else ""), used):
+                              "building" + (" (an accessory dwelling unit among them)" if attached_adu else ""), used,
+                              ("use", "accessory_dwelling_unit", "adu_detached") if attached_adu else
+                              ("use", "attached_units_in_building")):
             return held
         return _answer(BUILDING, f"{building_units} dwelling units in one building"
                        f"{' (an accessory dwelling unit among them)' if attached_adu else ''}: more than the one or two "

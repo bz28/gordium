@@ -518,3 +518,48 @@ def test_every_hold_reached_first_still_reads_the_stated_units():
         if got["code"] == code_scope.RESIDENTIAL:
             continue  # reads no group (a townhouse)
         assert got["ask_headline"] in code_scope.GROUP_CONFLICTS, (values, fbc, got["why"])
+
+
+def test_a_count_sent_as_a_whole_float_is_read():
+    # review round 3 (cold reviewer): 12.0 escaped the hold where 12 was held
+    for building in (R3, {**R3, "follows_building_code": True}, {**R3, "occupancy_groups": ["R-3", "B"]}):
+        got = decide({"use": "multiple_family", "dwelling_units": 12.0}, building, _interior())
+        assert got["ask_headline"] == code_scope.GROUP_UNITS_CONFLICT, got["why"]
+        assert "12 dwelling units" in got["why"]
+
+
+def test_the_ask_names_the_mark_the_count_came_from():
+    # review round 3: the count from the attached building or an attached ADU asks for those marks, never only
+    # Gordium: Dwelling units (which leaves an ADU out, so correcting it couldn't clear the hold)
+    four = decide({"use": "one_family_attached", "attached_units_in_building": 4},
+                  {**R3, "follows_building_code": True}, _interior())
+    assert "Gordium: Units in the attached building" in four["ask"]
+    adu = decide({"use": "two_family", "separate_means_of_egress": True, **ADU_ATTACHED, "home_occupation": True},
+                 {**R3, "follows_building_code": True}, _interior())
+    assert "Gordium: Accessory dwelling unit" in adu["ask"] and "Gordium: Dwelling units" not in adu["ask"]
+
+
+def test_r2_beside_a_house_use_with_three_or_more_units_in_one_building_is_not_a_conflict():
+    # review round 3 (a false hold the stripping made worse): R-2 is what BCNYS 310.3 asks for these
+    rows = [({"use": "one_family_attached", "attached_units_in_building": 4}, {"townhouse_units": False}),
+            ({"use": "two_family", "separate_means_of_egress": True, **ADU_ATTACHED}, {})]
+    for values, more in rows:
+        got = decide(values, {**R3, **more, "occupancy_groups": ["R-2"]}, _interior())
+        assert got["code"] == code_scope.BUILDING, got["why"]
+    # a one-family dwelling stated R-2 is still the use against the group
+    got = decide({"use": "one_family_detached"}, {**R3, "occupancy_groups": ["R-2"]}, _interior())
+    assert got["ask_headline"] == code_scope.USE_GROUP_CONFLICT
+
+
+def test_the_existing_building_code_says_why_the_groups_are_held():
+    # review round 3 (cold reviewer): the Existing Building Code's own line was in no test
+    from design_checker import egress
+    r = json.loads(TWELVE.read_text(encoding="utf-8"))
+    r["interior"]["building"].update({"occupancy_groups": ["R-3"], "existing_building_work": True,
+                                      "change_of_occupancy": True, "previous_occupancy_groups": ["R-3"],
+                                      "existing_building_method": "work_area"})
+    result = _answer(r)
+    key = f"egress.{egress.UNITS_HELD_ID}"
+    assert result["egress"]["results"][key] == "needs_review"
+    text = json.dumps(result)
+    assert "Gordium doesn't read the stated occupancy groups: Group R-3 is stated, but the rooms' unit marks" in text
