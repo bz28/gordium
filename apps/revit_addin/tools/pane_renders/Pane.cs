@@ -43,6 +43,9 @@ internal sealed class Pane
     /// <summary>How many times the live form asked Revit to show (zoom to) elements.</summary>
     public int Zooms { get; private set; }
 
+    /// <summary>What Revit is taken to have done when the live form's rooms Gordium can't read are shown (GOD-236).</summary>
+    public RoomsShown ShowsRooms { get; set; } = new(0, 0, 0, null, false, false, false, true);
+
     public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null) =>
         Setup(title, screen, draft, open, key, live: false);
 
@@ -59,6 +62,7 @@ internal sealed class Pane
             {
                 ZoningOnly = () => SaveAndChecks++,
                 Zoom = ids => Zooms++,
+                ShowRoomsHere = (_, done) => done(ShowsRooms),
                 AcceptList = (list, _, words) =>
                 {
                     ListPages.Forget(screen, draft, list);          // as the flow does once written (its own answers with it)

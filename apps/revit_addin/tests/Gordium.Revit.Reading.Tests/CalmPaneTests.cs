@@ -541,6 +541,13 @@ public sealed class CalmPaneTests
         // its book's line says why, never "1 rule not checked yet" (review round 1)
         Assert.Equal("Gordium has no zoning rulebook for this address's town or city",
                      Assert.Single(m.Views.Code, n => n.Title == ResultViews.LocalZoningTitle).Line);
+        // out of date, Details' book lines under the count line say the same, never "1 rule not checked yet" (#723:
+        // the count line names the book, so the line under it does too)
+        var stale = ResultRows.Stale(m, At);
+        var lines = CalmPane.Coverage(stale.Views!);
+        Assert.Contains($"{ResultViews.LocalZoningTitle}: Gordium has no zoning rulebook for this address's town or city", lines);
+        Assert.DoesNotContain(lines, l => l.StartsWith(ResultViews.LocalZoningTitle, StringComparison.Ordinal)
+                                          && (l.Contains("1 rule", StringComparison.Ordinal) || l.Contains("not checked yet", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -794,6 +801,62 @@ public sealed class CalmPaneTests
         PaneTree.Choose(fail, PaneFilter.Fail);
         var line = Assert.Single(CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false)!.OfType<HiddenBookEntry>());
         Assert.Equal("BCNYS: no fails · 1 rule under other filters · 1 law didn't run", line.Words);
+    }
+
+    /// <summary>GOD-213 (#657's live check: "– Hidden  gov.ny.building.2025.pdf: not checked" while the law re-validated):
+    /// a book whose law didn't run and holds nothing checked is said "Not checked" with why, by its own name, under a
+    /// filter; never "Hidden" (nothing of it is hidden), its spoken line never "Hidden by the filter".</summary>
+    [Theory]
+    [InlineData("down", "its rules are being re-validated, run the check again in a few minutes")]
+    [InlineData("waiting", "no rooms drawn yet")]
+    [InlineData(null, CodeBookRun.RulesNotUsed)]
+    public void A_book_whose_law_didnt_run_is_said_not_checked_with_why_never_hidden(string? field, string why)
+    {
+        const string Bc = "2025 Building Code of New York State (BCNYS)";
+        var rules = UxAnswers.Item("egress.rules", "needs_review");
+        rules["law_key"] = "new_york/new_york_state_building";
+        rules["rule"] = null;
+        if (field is not null)
+            rules[field] = why;
+        var zoned = UxAnswers.Item("z1", "does_not_comply");
+        zoned["in_code"] = new JsonObject { ["document"] = "City of Ithaca Zoning Ordinance", ["chapter"] = "325", ["chapter_title"] = "Zoning", ["section"] = "325-8" };
+        var items = new[] { In(null, rules), In("zoning", zoned) };
+        var r = UxAnswers.Parse(new JsonObject
+        {
+            ["view"] = new JsonObject
+            {
+                ["items"] = new JsonArray(items.Select(i => (JsonNode)i).ToArray()), ["summary"] = "s", ["state"] = "does_not_comply",
+                ["groups"] = new JsonArray(UxAnswers.Group("fails", ["z1"]), UxAnswers.Group("review", ["egress.rules"])), ["check_sets"] = Catalog(),
+                ["contents"] = new JsonArray(new JsonObject { ["key"] = "new_york/new_york_state_building", ["document"] = Bc,
+                                                              ["file"] = "gov.ny.building.2025.pdf", ["chapters"] = new JsonArray() }),
+            },
+            ["report_error"] = null,
+        });
+        var m = Model(r, CheckSetChoice.All);
+        Assert.Equal(why, Assert.Single(m.Views!.Work.LawsDownWhy).Value);
+        var fail = new HashSet<string>();
+        PaneTree.Choose(fail, PaneFilter.Fail);
+        var line = Assert.Single(CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false)!.OfType<HiddenBookEntry>());
+        Assert.True(line.LawDown);
+        Assert.Equal("BCNYS", line.Book);
+        Assert.Equal($"BCNYS: not checked · {why}", line.Words);
+        Assert.Equal(line.Words, ResultViewList.Spoken(line));
+        Assert.Equal($"BCNYS · {why}", FailLetter.DrawnWords(line));       // beside its "Not checked" chip
+        // its chip says not checked, as its words, and no filter counts its rules (GOD-121 merged with GOD-213): the row
+        // and the buttons say the same; under each filter it is one law-down line, never "Hidden by this filter"
+        Assert.Equal(PaneTree.NotCheckedMark + " " + FailLetter.NotCheckedChip, FailLetter.Chip(line));
+        var buttons = PaneTree.Buttons(m.Views!.Work);
+        Assert.Equal(1, PaneTree.FilterCount(PaneFilter.Fail, buttons));               // z1 alone
+        foreach (var f in new[] { PaneFilter.NeedsInput, PaneFilter.Review, PaneFilter.Pass })
+        {
+            Assert.Equal(0, PaneTree.FilterCount(f, buttons));
+            var chosen = new HashSet<string>();
+            PaneTree.Choose(chosen, f);
+            var under = CalmPane.Layout(m.Views!, ResultList.Place(m), chosen, null, null, false)!.OfType<HiddenBookEntry>()
+                .Single(e => e.Book == "BCNYS");
+            Assert.True(under.LawDown);
+            Assert.Equal(PaneTree.NotCheckedMark + " " + FailLetter.NotCheckedChip, FailLetter.Chip(under));
+        }
     }
 
     /// <summary>GOD-109, Revit check of #626: with zoning off, a filter that shows nothing of zoning says its one plain

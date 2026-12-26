@@ -311,6 +311,24 @@ public sealed class FakeWorkerTests
         Assert.Contains("no module named shapely", e.Message);
     }
 
+    /// <summary>GOD-239: the worker's log (stderr) reaches the message as written, past ASCII too, even where the
+    /// machine's Python would write it in another code page (cp1252, Western Windows' ANSI code page): the client asks for
+    /// UTF-8.</summary>
+    [Fact]
+    public async Task A_worker_log_past_ascii_reaches_the_message_as_written()
+    {
+        var fake = Env.Fake("hello_crash_unicode");
+        var options = new WorkerOptions
+        {
+            PythonPath = fake.PythonPath, WorkingDirectory = fake.WorkingDirectory, Arguments = fake.Arguments,
+            StartTimeout = fake.StartTimeout, RequestTimeout = fake.RequestTimeout,
+            Environment = new Dictionary<string, string> { ["PYTHONIOENCODING"] = "cp1252" },   // Western Windows' ANSI code page
+        };
+        var e = await Assert.ThrowsAsync<WorkerExitedException>(() => WorkerClient.StartAsync(options));
+        Assert.Contains("C:\\Projets\\Café 3½ \u2192 Façade", e.Message);
+        Assert.DoesNotContain("\uFFFD", e.Message);
+    }
+
     [Fact]
     public async Task A_worker_that_never_says_hello_times_out()
     {

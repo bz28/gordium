@@ -158,7 +158,7 @@ public static class ComplianceSummary
         else
             h.Append("<p><b>").Append(E(model.Headline)).Append("</b></p>\n");
         if (model.Checked.Length > 0)
-            h.Append("<p class=\"muted\">").Append(E(model.Checked)).Append("</p>\n");
+            h.Append("<p class=\"muted\">").Append(E(model.Checked).Replace("\n", "<br>", StringComparison.Ordinal)).Append("</p>\n");
         if (notStated is { Count: > 0 })
         {
             // checked anyway: what was left out, each making its rules need review (the pane says it first)
