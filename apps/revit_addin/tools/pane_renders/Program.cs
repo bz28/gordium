@@ -1782,6 +1782,22 @@ internal static class Program
                             Check(!said.Any(t => t.Contains("All answered", StringComparison.Ordinal) || t.Contains("check by hand", StringComparison.OrdinalIgnoreCase)),
                                   "05v: never \"All answered\", never \"check by hand\"");
                         });
+                        // GOD-236: Show in model on that page, its line drawn as Revit's answer gives it (the selection, the tags
+                        // and the zoom are Revit's: a live check); here, the button's wiring and the line it says
+                        Step(make(theme, []), "05y_setup_rooms_not_read_shown_house", 900, dark, p =>
+                        {
+                            p.ShowsRooms = new RoomsShown(1, 1, 1, "Level 2", true, true, false, true);
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsNotRead.Key)], null, live: true);
+                            Settle(p.View);
+                            var show = FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && (b.Content as string) == RoomsStep.ShowInModel);
+                            show?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, show));
+                            Settle(p.View);
+                            var line = RoomsNotRead.ShownLine(p.ShowsRooms, 1);
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == line),
+                                  $"05y: Show in model says it is zoomed to and its tag shows where it is ({line})");
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check by hand", StringComparison.OrdinalIgnoreCase)),
+                                  "05y: never \"check by hand\" on the page");
+                        });
                         Step(make(theme, []), "05w_setup_sleeping_rooms_not_read_note_house", 900, dark, p =>
                         {
                             p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
