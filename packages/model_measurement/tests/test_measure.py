@@ -2572,13 +2572,13 @@ def test_a_geometry_error_never_lets_a_typed_story_count_stand(monkeypatch, grou
     def broken(building):
         raise shapely.errors.GEOSException("TopologyException: side location conflict at 1 2")
     monkeypatch.setattr(m, "_projection_now", broken)
-    facts = {**{k: v for k, v in FACTS.items()}, **ground, "stories": 2, "dwelling_units": 1}
+    facts = {**FACTS, **ground, "stories": 2, "dwelling_units": 1}
     facts = {k: v for k, v in facts.items() if v is not None}
     got = measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house")), facts)
     assert got["stories"]["value"] is None
     assert got["stories"]["geometry_error"] and "geometry couldn't be worked out" in got["stories"]["reason"]
     assert got["dwelling_units"]["value"] == 1           # a stated fact no drawing bounds still stands
-    # without the geometry error, the same flat-ground facts read the count from the drawing (the guard alone held it)
+    # without the geometry error, the typed count stands within what the drawing allows (the guard alone held it)
     if not ground:
         monkeypatch.undo()
         assert measure(site(RECT, box(10, 25, 35, 65, 0, 30, id="house")), facts)["stories"]["value"] == 2

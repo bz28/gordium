@@ -2071,7 +2071,7 @@ def measure(site: dict, facts: dict) -> dict[str, dict]:
             for name, unit in STATED.items():           # what the architect stated still stands
                 # but never a count the drawing and the ground bound: a typed story count stands only within what the
                 # drawing allows and only once the ground is known (_stories_whole: missing on no grade, before it
-                # reads the count; ground_not_finished replaces it), neither of which a geometry error can show, so
+                # reads the count; ground_not_finished and flat_assumption_unsafe replace it), neither of which a geometry error can show, so
                 # it keeps the geometry error's review, never a bare stated value (a ground bypass otherwise)
                 if name in DRAWING_BOUND:
                     continue
