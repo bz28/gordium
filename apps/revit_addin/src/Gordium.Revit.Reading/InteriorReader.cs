@@ -235,7 +235,7 @@ public static class InteriorReader
                 openings.Add(ReadOpening(model, records, marked[o.Id], o, notes, evidence, plans, ground));
         }
         if (openingsNotRead.Count == 0 && openings.Count == 0)
-            openingsNotRead = ["No windows or doors are drawn: no escape opening is read (never read as a house with none)"];
+            openingsNotRead = ["No windows or doors are drawn: no escape opening is read (never read as having none)"];
         if (openingsNotRead.Count == 0)
             interior["openings"] = openings;
         // Table 601 (Chapters 5 and 6's B4): the walls' and floors' ratings, the walls' from the read the doors use
@@ -266,7 +266,7 @@ public static class InteriorReader
             use = new StairReader.RailingUse();
             var flights = StairReader.Flights(model, notes, stairEvidence, use);
             if (flights.Count == 0)
-                stairsNotRead = ["No stairs are drawn: no stair is read for egress (never read as a house with none)"];
+                stairsNotRead = ["No stairs are drawn: no stair is read for egress (never read as having none)"];
             else
                 interior["stairs"] = flights;
         }
@@ -306,7 +306,7 @@ public static class InteriorReader
             foreach (var d in MarkReading.Doors(model))
                 doors.Add(ReadDoor(records, marked[d.Id], d, notes, evidence));
             if (doors.Count == 0)
-                doorsNotRead = ["No doors are drawn: no exit door is read (never read as a house with none)"];
+                doorsNotRead = ["No doors are drawn: no exit door is read (never read as having none)"];
             else
                 interior["doors"] = doors;
         }
@@ -324,7 +324,7 @@ public static class InteriorReader
         {
             var guards = GuardReader.Guards(model, notes, guardEvidence);
             if (guards.Count == 0)
-                guardsNotRead = ["No guards are drawn as railings off a stair: no guard is read for egress (never read as a house with none)"];
+                guardsNotRead = ["No guards are drawn as railings off a stair: no guard is read for egress (never read as having none)"];
             else
                 interior["guards"] = guards;
         }
@@ -414,7 +414,7 @@ public static class InteriorReader
             : null;
 
     /// <summary>Why no room is read where none is drawn, as the marking list and the pane say it.</summary>
-    public const string NoRoomsRead = MarkingListResult.NoRooms + ": no room is read for egress (never read as a house with none)";
+    public const string NoRoomsRead = MarkingListResult.NoRooms + ": no room is read for egress (never read as having none)";
 
     /// <summary>The same, as the checker says it inside its reason on every rule over the building's spaces.</summary>
     public const string NoRoomsSent = "no Rooms are drawn in the model";

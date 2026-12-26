@@ -1013,7 +1013,7 @@ MEASURE_NAMES = {
     "special_door_hardware": "special door hardware (whether any door has hardware its mark lists)",
     "alternative_systems": "alternative systems or exit signs (whether the building uses any its mark lists)",
     "accessory_occupancies": "accessory occupancies (whether the building has one, per 508.2)",
-    "building_has_ramps": "ramps (whether the building has one: the tick This house has no ramps)",
+    "building_has_ramps": "ramps (whether the building has one: the tick \"Gordium: This house has no ramps\")",
     # the model's levels (model_measurement/routes/story_place.py building): measured, never stated
     "stories_above_lowest_at_most": "stories above the lowest (the most any story can stand above another, as every level of the model shows)",
     "no_intermediate_level": "no level with stories both above and below it (as the model's levels show)",

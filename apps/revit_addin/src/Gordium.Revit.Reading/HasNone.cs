@@ -30,9 +30,9 @@ public sealed record NoneTick(NoneKind Kind, bool? Ticked, IReadOnlyList<string>
     /// <summary>Why the kind isn't sent as none, in the architect's words (empty when it is sent).</summary>
     public IReadOnlyList<string> WhyNot =>
         Sent ? []
-        : Ticked is not true ? [$"{Kind.Mark.Name} is {(Ticked is false ? "No" : "not set")} on Project Information"]
-        : [.. Conflicts.Select(c => $"{Kind.Mark.Name} is Yes, but {c}: they disagree, so neither is read as none"),
-           .. Blockers.Select(b => $"{Kind.Mark.Name} is Yes, but isn't sent while this could hide one: {b}")];
+        : Ticked is not true ? [$"{Marks.Said(Kind.Mark)} is {(Ticked is false ? "No" : "not set")} on Project Information"]
+        : [.. Conflicts.Select(c => $"{Marks.Said(Kind.Mark)} is Yes, but {c}: they disagree, so neither is read as none"),
+           .. Blockers.Select(b => $"{Marks.Said(Kind.Mark)} is Yes, but isn't sent while this could hide one: {b}")];
 }
 
 /// <summary>
