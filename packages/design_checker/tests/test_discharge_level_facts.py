@@ -22,7 +22,7 @@ def test_the_routes_get_the_sprinklers_as_they_count_and_the_stated_construction
     r13 = egress._route_facts({"building": {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r"}}, {})
     assert r13.get("sprinklered_903_3_1_2") is not True                         # its limits not stated: not counted
     assert egress._route_facts(None, {"discharge_vestibule_fire_partition": True}) == {
-        "discharge_vestibule_fire_partition": True}                             # a fact sent in the check's values
+        "discharge_vestibule_fire_partition": True, "r3_decided": False}                             # a fact sent in the check's values
     # GOD-249: the stated groups as given, every one, for the landing's length (routes._short_landing)
     assert got["occupancy_groups"] == ["R-2"]
     mixed = egress._route_facts({"building": {"occupancy_groups": ["R-3", "B"]}}, {})
@@ -33,31 +33,30 @@ def test_the_routes_get_the_sprinklers_as_they_count_and_the_stated_construction
 
 
 
-def test_the_units_the_statements_give_read_the_44_in_landing():
-    """GOD-249 round 3, a skeptic: a two-family house with an attached ADU, or a multiple family use, is Group R-2
-    (310.3, as code_scope.decide reads it), whatever groups are stated: the routes read the 44 in landing."""
+def test_the_36_in_landing_only_where_the_code_decision_settles_the_building():
+    """GOD-249 (the coordinator: one source of truth): the routes read the 36 in landing only where code_scope.decide's
+    own answer settles the building as at most two dwelling units and not Group R-2. Every case the skeptics found is
+    here: a two-family house with an attached ADU (decide: R-2, 310.3), a multiple family use (none of R101.2's
+    dwellings), 4 units stated in a two-family's building, two ADUs, an infinite count, units not stated (each held at
+    review), and the one decide settles as R-3 (a two-family dwelling without separate means of egress, 310.4)."""
+    from design_checker import code_scope
     from model_measurement.routes import _short_landing
-    r3 = {"building": {"occupancy_groups": ["R-3"]}}
-    for values, units, short in [
-        ({"use": "two_family", "accessory_dwelling_unit": True, "adu_detached": False}, 3, False),
-        ({"use": "two_family", "accessory_dwelling_unit": True}, 3, False),          # detached not stated
-        ({"use": "multiple_family"}, 3, False),
-        ({"use": "one_family_detached", "dwelling_units": 4}, 4, False),
-        ({"use": "one_family_detached", "dwelling_units": 3.0}, 3, False),
-        ({"use": "one_family_attached"}, 3, False),
-        ({"use": "two_family"}, 2, True),
-        ({"use": "two_family", "accessory_dwelling_unit": True, "adu_detached": True}, 2, True),
-        ({"use": "one_family_detached", "accessory_dwelling_unit": True, "adu_detached": False}, 2, True),
-        ({}, None, True),                                                          # not stated: the groups stand
-        ({"use": "two_family", "attached_units_in_building": 4}, 4, False),      # round 4: any use's building count
-        ({"use": "one_family_detached", "attached_units_in_building": 3}, 3, False),
-        ({"use": "two_family", "accessory_dwelling_unit": True, "adu_detached": True, "adus_on_parcel": 2}, 3, False),
-        ({"use": "one_family_detached", "dwelling_units": float("inf")}, 3, False),   # never a crash
-        ({"use": "one_family_detached", "dwelling_units": float("nan")}, 1, True),
+    for values, block, short in [
+        ({"use": "two_family", "accessory_dwelling_unit": True, "adu_detached": False}, {}, False),
+        ({"use": "multiple_family"}, {}, False),
+        ({"use": "two_family", "attached_units_in_building": 4}, {}, False),
+        ({"use": "two_family", "accessory_dwelling_unit": True, "adu_detached": True, "adus_on_parcel": 2}, {}, False),
+        ({"use": "one_family_detached", "dwelling_units": float("inf")}, {}, False),     # never a crash
+        ({"use": "two_family"}, {}, False),                                            # held at review
+        ({}, {}, False),
+        ({"use": "two_family"}, {"separate_means_of_egress": False}, True),             # R-3 (310.4), 2 units
     ]:
-        got = egress._route_facts(r3, values)
-        assert got.get("stated_units") == units, values
-        assert _short_landing(got) is short, values
+        building = {"occupancy_groups": ["R-3"], **block}
+        scope = code_scope.decide(values, building)
+        got = egress._route_facts({"building": building}, values, scope)
+        assert got["r3_decided"] is short and _short_landing(got) is short, (values, scope["code"], scope["why"])
+        assert got["decided_why"] == scope["why"]
+    assert egress._route_facts({"building": {"occupancy_groups": ["R-3"]}}, {})["r3_decided"] is False   # no answer
 
 
 def test_a_row_passing_on_a_stair_through_the_level_says_the_reading_1031_2_too():

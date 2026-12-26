@@ -51,21 +51,21 @@ SHORT_ONLY = (-0.5, 0.0)
     (["R-3", 3], False),
 ])
 def test_36_in_only_where_every_group_is_r3_or_u(groups, short):
-    facts = {} if groups is None else {"occupancy_groups": groups}
+    facts = {"r3_decided": True} if groups is None else {"r3_decided": True, "occupancy_groups": groups}
     assert _short_landing(facts) is short
     got = _door(*SHORT_ONLY, facts)
     assert (WEST in got and EAST in got) is short
 
 
 def test_without_facts_44_in():
-    assert _short_landing(None) is False and _short_landing({"occupancy_group": "R-3"}) is False   # never the tag
+    assert _short_landing(None) is False and _short_landing({"r3_decided": True, "occupancy_group": "R-3"}) is False   # never the tag
     assert WEST not in _door(*SHORT_ONLY, None)
 
 
 def test_a_mixed_building_tagged_by_its_one_group_measure_is_still_mixed():
     # code_scope.building_measures gives occupancy_group "mixed" for R-3 with U; the groups decide, not the tag
-    assert _short_landing({"occupancy_group": "mixed", "occupancy_groups": ["R-3", "U"]}) is True
-    assert _short_landing({"occupancy_group": "R-3", "occupancy_groups": ["R-3", "B"]}) is False
+    assert _short_landing({"occupancy_group": "mixed", "r3_decided": True, "occupancy_groups": ["R-3", "U"]}) is True
+    assert _short_landing({"occupancy_group": "R-3", "r3_decided": True, "occupancy_groups": ["R-3", "B"]}) is False
 
 
 @pytest.mark.parametrize("l44, l36, short, derived, why", [
@@ -80,7 +80,7 @@ def test_a_mixed_building_tagged_by_its_one_group_measure_is_still_mixed():
     (-1.28 / 12, -1.05 / 12, True, False, "a lawn at RCNYS R401.3's 5 percent: under either by more than 1/2 in"),
 ])
 def test_which_landing_decides(l44, l36, short, derived, why):
-    facts = {"occupancy_groups": ["R-3"] if short else ["R-3", "R-2"]}
+    facts = {"r3_decided": True, "occupancy_groups": ["R-3"] if short else ["R-3", "R-2"]}
     got = _door(l44, l36, facts)
     assert (WEST in got and EAST in got) is derived, why
 
@@ -92,7 +92,7 @@ def test_never_derived_where_44_in_refuses_and_the_building_is_not_all_r3_or_u()
     values = [None, 0.0, -0.04, -0.045, -0.2, -1.0]
     sets = [["R-3"], ["U"], ["R-3", "U"], ["R-3", "R-2"], ["R-2"], ["B", "U"], [], None]
     for l44, l36, groups in itertools.product(values, values, sets):
-        facts = {} if groups is None else {"occupancy_groups": groups}
+        facts = {"r3_decided": True} if groups is None else {"r3_decided": True, "occupancy_groups": groups}
         short = groups is not None and bool(groups) and set(groups) <= {"R-3", "U"}
         got = _door(l44, l36, facts)
         derived = WEST in got and EAST in got
@@ -109,13 +109,13 @@ def test_a_door_its_landing_refuses_says_why_and_the_length():
     for o in d["openings"]:
         o["landing_low"] = -1.28 / 12
         o["landing_low_36"] = -1.05 / 12
-    got = _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["R-3"]})
+    got = _discharging(read(d).stories, d, None, None, {"r3_decided": True, "occupancy_groups": ["R-3"]})
     said = list(got.through.values())
     assert any("36 in landing" in w and "R401.3's 5 percent" in w and "Draw the landing" in w for w in said), said
-    mixed = _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["R-3", "B"]})
+    mixed = _discharging(read(d).stories, d, None, None, {"r3_decided": True, "occupancy_groups": ["R-3", "B"]})
     assert any("44 in landing" in w for w in mixed.through.values())
     at_grade = _four_unit([0, 0, 0])
-    ok = _discharging(read(at_grade).stories, at_grade, None, None, {"occupancy_groups": ["R-3"]})
+    ok = _discharging(read(at_grade).stories, at_grade, None, None, {"r3_decided": True, "occupancy_groups": ["R-3"]})
     assert not any("landing" in w for w in ok.through.values())
 
 
@@ -125,8 +125,8 @@ def test_the_ground_words_say_the_length_read():
     d = _four_unit([0, 0, 0])
     for o in d["openings"]:
         o["landing_low_36"] = 0
-    assert "36 in landing" in _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["U"]}).ground
-    assert "44 in landing" in _discharging(read(d).stories, d, None, None, {"occupancy_groups": ["U", "B"]}).ground
+    assert "36 in landing" in _discharging(read(d).stories, d, None, None, {"r3_decided": True, "occupancy_groups": ["U"]}).ground
+    assert "44 in landing" in _discharging(read(d).stories, d, None, None, {"r3_decided": True, "occupancy_groups": ["U", "B"]}).ground
 
 
 def _said(ground, bottom, l44, l36, groups):
@@ -138,7 +138,7 @@ def _said(ground, bottom, l44, l36, groups):
             o["landing_low"] = l44
         if l36 is not None:
             o["landing_low_36"] = l36
-    got = _discharging(read(d).stories, d, None, None, {"occupancy_groups": groups})
+    got = _discharging(read(d).stories, d, None, None, {"r3_decided": True, "occupancy_groups": groups})
     return [w for w in got.through.values() if "landing" in w]
 
 
@@ -167,7 +167,7 @@ def _stoop(groups, **building):
     d = _four_unit([0, 0, 0])
     for o in d["openings"]:
         o["landing_low"], o["landing_low_36"] = -0.5, 0.0
-    return d, {"occupancy_groups": groups, **building}
+    return d, {"r3_decided": True, "occupancy_groups": groups, **building}
 
 
 def test_r3_stated_but_the_model_shows_3_or_more_units_reads_44_in():
@@ -206,7 +206,7 @@ def test_accessory_occupancies_stated_read_44_in():
     for no in ({"accessory_occupancies": False}, {}):
         d, facts = _stoop(["R-3"], **no)
         assert WEST in _discharging(read(d).stories, d, None, None, facts)
-    assert _short_landing({"occupancy_groups": ["U"], "accessory_occupancies": True}) is False
+    assert _short_landing({"r3_decided": True, "occupancy_groups": ["U"], "accessory_occupancies": True}) is False
 
 
 def test_a_unit_name_on_several_stories_reads_44_in():
@@ -253,6 +253,17 @@ def test_the_44_in_note_only_where_the_groups_alone_allow_36_in():
     got = _discharging(read(d).stories, d, None, None, facts)
     said = " ".join(got.through.values())
     assert "44 in landing" in said and work_area.LONG_ACCESSORY not in said, said
-    d, facts = _stoop(["R-3"], stated_units=3)
+    d, facts = _stoop(["R-3"], r3_decided=False, decided_why="3 dwelling units in one building")
     said = " ".join(_discharging(read(d).stories, d, None, None, facts).through.values())
-    assert work_area.LONG_STATED.format(n=3) in said, said
+    assert work_area.LONG_DECIDED.format(why="3 dwelling units in one building") in said, said
+
+
+def test_36_in_only_where_the_code_decision_settles_the_building():
+    """The coordinator (one source of truth): code_scope.decide's own answer, never a count worked out again; not
+    settled (no answer, or one held at review) reads 44 in and says so."""
+    for facts in ({"occupancy_groups": ["R-3"]}, {"occupancy_groups": ["R-3"], "r3_decided": False},
+                  {"occupancy_groups": ["R-3"], "r3_decided": "yes"}):
+        assert _short_landing(facts) is False, facts
+        d, _ = _stoop(["R-3"])
+        got = _discharging(read(d).stories, d, None, None, facts)
+        assert WEST not in got and any("Gordium's decision of which code governs" in w for w in got.through.values())

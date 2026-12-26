@@ -231,9 +231,8 @@ LONG_UNITS = ("44 in, not 36 in: Group {groups} is stated, but the model shows {
               "building with more than two is Group R-2 (BCNYS 310.3, 310.4), whose landings outside a unit are 44 in")
 LONG_MARKS = ("44 in, not 36 in: the model's unit marks may show more than two dwelling units (the same name on "
               "several stories), so the 44 in landing is read; mark each unit once if they are the same unit")
-LONG_STATED = ("44 in, not 36 in: Group R-3 or U is stated, but the use and dwelling unit facts stated may give {n} "
-               "or more dwelling units in the building (the lot's units, and an accessory dwelling unit not stated "
-               "detached, counted in), and a building with more than two is Group R-2 (BCNYS 310.3, 310.4)")
+LONG_DECIDED = ("44 in, not 36 in: Gordium's decision of which code governs the building doesn't settle it as one "
+                "of at most two dwelling units, not Group R-2 (BCNYS 310.3, 310.4): {why}")
 LONG_ACCESSORY = ("44 in, not 36 in: accessory occupancies are stated, and each is classified by its own group (BCNYS "
                   "508.2.1), which the occupancy groups listed may not name")
 

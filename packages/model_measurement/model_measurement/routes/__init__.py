@@ -2086,9 +2086,9 @@ def _long_landing(facts, units_shown: int = 0, units_unsure: bool = False) -> st
     "individually classified", and the list may not name its group). A count not known keeps the groups stated."""
     if isinstance(facts, dict) and facts.get("accessory_occupancies") is True:
         return work_area.LONG_ACCESSORY
-    stated = facts.get("stated_units") if isinstance(facts, dict) else None
-    if isinstance(stated, int) and not isinstance(stated, bool) and stated >= 3:   # the use, ADU and units stated
-        return work_area.LONG_STATED.format(n=stated)            # (round 3, a skeptic: code_scope's R-2, 310.3)
+    if not isinstance(facts, dict) or facts.get("r3_decided") is not True:   # code_scope.decide's own answer
+        why = facts.get("decided_why") if isinstance(facts, dict) else None  # (the coordinator: one source of truth)
+        return work_area.LONG_DECIDED.format(why=why if isinstance(why, str) and why else "no answer")
     if units_unsure:                                     # a unit mark's name on several stories (_units_shown)
         return work_area.LONG_MARKS
     if units_shown >= 3:
