@@ -1916,6 +1916,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// started no check cut it off).</summary>
     internal void Say(string words, bool whole) => Say(words, announce: true, whole: whole);
 
+    /// <summary>Clears the line under the header when it is one of <paramref name="lines"/>, keeping Save's warning after
+    /// it (ShowView.Without); any other line stays.</summary>
+    internal void Unsay(IReadOnlyList<string> lines)
+    {
+        if (ShowView.Without(_status.Text, lines) is { } rest)
+            Say(rest, announce: false);
+    }
+
     /// <summary>Save's warning for the project <paramref name="project"/> (its key), kept through the check the Save
     /// begins (<see cref="CheckAgainState.Notice"/>).</summary>
     internal void Notice(string? words, string? project) => _checkAgainState.Notice(words, project);

@@ -92,7 +92,7 @@ public sealed class ShowViewTests
         var open = pane.IndexOf("            OpenViewShowing(uidoc, doc, found);", StringComparison.Ordinal);
         var zoom = pane.IndexOf("            uidoc.ShowElements(found);", StringComparison.Ordinal);
         Assert.True(open > 0 && zoom > open, "OpenViewShowing runs before ShowElements");
-        Assert.Contains("foreach (var id in ShowView.Order(Candidates(doc), level))", pane, StringComparison.Ordinal);
+        Assert.Contains("ShowView.FirstOpened(ShowView.Order(Candidates(doc), level), id =>", pane, StringComparison.Ordinal);   // each view tried on its own (#659)
         Assert.Contains("uidoc.ActiveView = view;", pane, StringComparison.Ordinal);
     }
 }

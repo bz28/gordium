@@ -738,6 +738,72 @@ internal static class Program
                             scrollTo(p, fold);
                         });
                     }
+                    // GOD-82: beside "These are all the stairs" and "…all the guards and handrails", what Gordium found,
+                    // by level bottom up, each with Show; the railings on a stair apart from the others. The ticks stay blank: Show
+                    // selects in Revit and answers nothing
+                    {
+                        DrawnFeature F(string kind, string id, string name, string level, double z) =>
+                            new(kind, id, name, kind == NoneTicksDrawn.Stair ? "Stairs" : "Railings") { Level = level, LevelElevation = z };
+                        var foundModel = model with
+                        {
+                            StairsAndRailings =
+                            [
+                                F(NoneTicksDrawn.Stair, "st2", "Stair B - 7\" max riser", "Level 2", 10),
+                                F(NoneTicksDrawn.Stair, "st1", "Stair A - 7\" max riser", "Level 1", 0),
+                                F(NoneTicksDrawn.Stair, "st3", "Stair C - 7\" max riser", "Level 1", 0),
+                                F(NoneTicksDrawn.Guard, "gd1", "Guard - 42\"", "Level 3", 20),
+                                F(NoneTicksDrawn.StairRailing, "hr1", "Handrail - Pipe", "Level 1", 0),
+                                F(NoneTicksDrawn.StairRailing, "hr2", "Handrail - Pipe", "Level 2", 10),
+                            ],
+                        };
+                        var foundDraft = Filled(blank, "apartment");
+                        var foundScreen = SetupScreen.Build(foundModel, sides, options, foundDraft);
+                        Step(make(theme, []), "03p_setup_more_facts_found_stairs_railings_apartment", 1100, dark, p =>
+                        {
+                            p.Setup(title, foundScreen, foundDraft, [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Other)], null, live: true);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var lists = FindAll<Border>(form).Where(b => b.IsVisible && Equals(b.Tag, MoreFactsStep.FoundTag)).ToList();
+                            Check(lists.Count == 2, $"03p: a found list beside each of the two ticks ({lists.Count})");
+                            string Head(Border b) => FindAll<TextBlock>(b).Where(t => Equals(t.Tag, MoreFactsStep.FoundWordsTag)).Select(TextOf).FirstOrDefault() ?? "";
+                            var stairsList = lists.FirstOrDefault(b => Head(b).StartsWith("Gordium found 3 stairs", StringComparison.Ordinal));
+                            var railsList = lists.FirstOrDefault(b => Head(b) == "Gordium found 2 railings on a stair and 1 other railing.");
+                            Check(stairsList is not null && Head(stairsList) == "Gordium found 3 stairs: 2 on Level 1, 1 on Level 2.",
+                                  $"03p: the stairs' line says how many on each level ({string.Join(" | ", lists.Select(Head))})");
+                            Check(railsList is not null, "03p: the railings' line says those on a stair and the others apart");
+                            // each list sits under its own tick's row, which is still blank
+                            foreach (var (list, tick) in new[] { (stairsList, Marks.AllStairs), (railsList, Marks.AllGuards) })
+                            {
+                                var field = foundScreen.Fields.Single(f => f.Mark == tick);
+                                var holder = list is null ? null : VisualTreeHelper.GetParent(list) as StackPanel;
+                                var row = holder is null ? null : FindAll<DockPanel>(holder).FirstOrDefault(d => Equals(d.Tag, MoreFactsStep.MoreFactTag));
+                                var sw = row is null ? null : Switches.All(row).FirstOrDefault();
+                                Check(sw is not null && Switches.NeitherSelected(sw) && foundDraft.Chosen(tick) is null,
+                                      $"03p: \"{SetupSteps.Question(field) ?? field.Label}\" stays blank beside its list");
+                            }
+                            // the levels bottom up, each element with its own Show; a level of two with Show all
+                            var levels = stairsList is null ? [] : FindAll<DockPanel>(stairsList).Where(d => Equals(d.Tag, MoreFactsStep.FoundLevelTag))
+                                .Select(d => FindAll<TextBlock>(d).Select(TextOf).Where(t => t.StartsWith("Level", StringComparison.Ordinal)).FirstOrDefault()).ToList();
+                            Check(levels.SequenceEqual(["Level 1", "Level 2"]), $"03p: the stairs by level, bottom up ({string.Join(" | ", levels)})");
+                            var elements = stairsList is null ? [] : FindAll<DockPanel>(stairsList).Where(d => Equals(d.Tag, MoreFactsStep.FoundElementTag)).ToList();
+                            Check(elements.Count == 3 && elements.All(e => FindAll<Button>(e).Count(b => Equals(b.Tag, MoreFactsStep.FoundShowTag)) == 1),
+                                  $"03p: each of the 3 stairs with its own Show ({elements.Count})");
+                            var heads = railsList is null ? [] : FindAll<TextBlock>(railsList).Select(TextOf).Where(t => t.StartsWith("Railings on", StringComparison.Ordinal) || t.StartsWith("Other railings", StringComparison.Ordinal)).ToList();
+                            Check(heads.SequenceEqual([FoundBesideTicks.OnStairHeading + ": 2", FoundBesideTicks.OtherHeading + ": 1"]),
+                                  $"03p: the railings on a stair, then the others, apart ({string.Join(" | ", heads)})");
+                            Check(lists.All(l => FindAll<TextBlock>(l).Any(t => TextOf(t) == FoundBesideTicks.LinksWords)),
+                                  "03p: each list says linked models' stairs and railings aren't listed");
+                            // Show selects in Revit, answers nothing
+                            var zooms = p.Zooms;
+                            var show = elements.Count > 0 ? FindAll<Button>(elements[0]).First(b => Equals(b.Tag, MoreFactsStep.FoundShowTag)) : null;
+                            if (show is not null)
+                                Switches.Click(show);
+                            Settle(p.View);
+                            Check(p.Zooms == zooms + 1 && foundDraft.Chosen(Marks.AllStairs) is null && foundDraft.Chosen(Marks.AllGuards) is null,
+                                  "03p: Show shows the stair in Revit and leaves both ticks blank");
+                            scrollTo(p, stairsList);
+                        });
+                    }
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());

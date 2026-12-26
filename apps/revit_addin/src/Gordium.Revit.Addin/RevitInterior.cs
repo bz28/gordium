@@ -1137,7 +1137,7 @@ internal static class RevitInterior
     /// Revit says isn't made of components (<c>Stairs.IsByComponent</c> false). Its runs, landings and stringers are
     /// one element's geometry; its numbers are its own parameters (the permit models' 8 sketched stairs, Revit 2027.4:
     /// each a plain <c>Element</c>).</summary>
-    private static bool LegacySketched(Document doc, Element e)
+    internal static bool LegacySketched(Document doc, Element e)
     {
         if (e.GetType() != typeof(Element))
             return false;

@@ -81,4 +81,51 @@ public static class ShowView
                         .OrderBy(v => v.Name == Default3D ? 0 : 1).ThenBy(v => v.Name, StringComparer.Ordinal).ThenBy(v => v.Id);
         return [.. plans.Select(v => v.Id), .. threeD.Select(v => v.Id)];
     }
+
+    /// <summary>Said when Show ends with no view showing what it was asked to show (the element stays selected). It names
+    /// nothing as tried (orchestrator check of #659: Gordium tries only some views, of the most common level, and Revit's
+    /// search may have been cancelled), only what to do next; Revit's prompt's buttons are OK and Cancel (live eval of #659,
+    /// session 13).</summary>
+    public const string NoViewShows = "Selected, but Gordium found no view that shows it. If Revit asked to search its closed views and you chose Cancel, Show again and choose OK. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.";
+
+    /// <summary>The same, when its level wasn't read: that, said too, is what differs.</summary>
+    public const string NoViewShowsNoLevel = "Selected, but Gordium found no view that shows it, and couldn't read its level. If Revit asked to search its closed views and you chose Cancel, Show again and choose OK. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.";
+
+    /// <summary>Said when Revit's own Show fails outright.</summary>
+    public const string RevitShowedNone = "Selected; Revit found no view that shows them.";
+
+    /// <summary>Every line a Show says when nothing ended up shown: a later Show that shows it clears them.</summary>
+    public static readonly IReadOnlyList<string> NothingShownLines = [NoViewShows, NoViewShowsNoLevel, RevitShowedNone];
+
+    /// <summary>The pane's line <paramref name="line"/> without the one of <paramref name="lines"/> it starts with: what
+    /// followed it (Save's warning, which the pane adds after a line, so a Show that worked keeps it: focused review of
+    /// #659's live eval 13 fix), or "" when nothing did. Null when the line isn't one of them, so any other line stays.</summary>
+    public static string? Without(string? line, IEnumerable<string> lines) =>
+        line is { Length: > 0 } && lines.FirstOrDefault(l => l.Length > 0 && line.StartsWith(l, StringComparison.Ordinal)) is { } said
+            ? line[said.Length..].Trim()
+            : null;
+
+    /// <summary>The first view in <paramref name="order"/> that <paramref name="open"/> opens (true: it shows the elements
+    /// and is now the active view), each tried on its own: one that throws an exception <paramref name="skips"/> names (a
+    /// view Revit won't open from here) is passed over, and the next tried (orchestrator check of #659: one view's
+    /// exception stopped every view after it). Null when none opens; an exception skips doesn't name is thrown.</summary>
+    public static long? FirstOpened(IEnumerable<long> order, Func<long, bool> open, Func<Exception, bool> skips)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(open);
+        ArgumentNullException.ThrowIfNull(skips);
+        foreach (var id in order)
+        {
+            try
+            {
+                if (open(id))
+                    return id;
+            }
+            catch (Exception e) when (skips(e))
+            {
+                // passed over: the next view is tried
+            }
+        }
+        return null;
+    }
 }
