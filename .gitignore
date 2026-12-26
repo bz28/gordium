@@ -40,6 +40,12 @@ apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.four_unit_use_confli
 # and the four-unit building with its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_use_read_check_answer.json
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.four_unit_use_read_check_answer.json.*.tmp
+# and the twelve-unit building with spot grades round it, finished and plain (make_apartment_answer.py
+# twelve_unit_finished_spots, twelve_unit_plain_spots; GOD-241)
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_finished_spots_check_answer.json
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.twelve_unit_apartment_finished_spots_check_answer.json.*.tmp
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_plain_spots_check_answer.json
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.twelve_unit_apartment_plain_spots_check_answer.json.*.tmp
 # and the four-unit building with its "no ramps" tick held back, and refused (make_apartment_answer.py
 # four_unit_ramp_held four_unit_ramp_refused; GOD-223)
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_ramp_held_check_answer.json
