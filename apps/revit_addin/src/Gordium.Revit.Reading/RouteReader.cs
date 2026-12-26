@@ -485,16 +485,22 @@ public static class RouteReader
         if (levels is not null)
         {
             var outlines = new JsonArray();
+            var notRead = new JsonArray();             // why, for each level sent none: the ground's reason says it (GOD-266)
             foreach (var level in records.Levels!.Where(l => used.Contains(l.UniqueId)))
             {
                 var (outer, inner, why) = Outlines(model, level.UniqueId);
                 if (outer is not null && inner is not null)
                     outlines.Add(new JsonObject { ["level"] = level.UniqueId, ["outer"] = Outline(outer), ["inner"] = Outline(inner) });
                 else
+                {
                     notes.Add(new(level.UniqueId, "story_outlines", why! + ": the diagonal and the story's areas aren't measured"));
+                    notRead.Add(new JsonObject { ["level"] = level.UniqueId, ["why"] = why });
+                }
             }
             if (outlines.Count > 0)
                 interior["story_outlines"] = outlines;
+            if (notRead.Count > 0)
+                interior["story_outlines_not_read"] = notRead;
         }
 
         // every level of the model, a level with nothing drawn on it too (an open parking story, a roof, a datum): which

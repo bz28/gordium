@@ -36,7 +36,7 @@ public static class StoryOutlines
         if (gross is null)
             return new(null, null, "the building's outline of the level wasn't read");
         if (gross.Why is { } why)
-            return new(null, null, "the building's outline: " + why);
+            return new(null, null, "the building's outline couldn't be traced in Revit, as " + why);   // no colon of its own: the ground's reason puts one before it (GOD-266)
         if (gross.Loops is not { Count: > 0 } loops)
             return new(null, null, "the building's outline has no boundary");
         if (loops.Any(l => l.Any(s => !s.IsLine)))
@@ -67,7 +67,7 @@ public static class StoryOutlines
                 var last = merged[^1];
                 if (last.Width != width)
                     return new(null, null, "two walls of different thickness (or a side no wall bounds) run along one straight side " +
-                                           $"at {Xy(a)}: where the inside face steps isn't read");
+                                           $"at {Xy(a)}, so where the inside face steps isn't read");
                 merged[^1] = (last.A, b, last.Wall, last.Width);
             }
             else

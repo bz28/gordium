@@ -640,8 +640,10 @@ def _spots_round(ground, stories, floors) -> str | None:
     if not spots or len(spots) != len(ground.get("spots") or []):
         return Stop("ground_spots_not_read").reason
     built = {lid: s for lid, s in stories.items() if s.rooms}
-    if not built or any(s.outer is None for s in built.values()):
-        return Stop("ground_no_outline").reason
+    if not built:
+        return Stop("ground_no_outline", missing="no story's rooms are read").reason
+    if any(s.outer is None for s in built.values()):
+        return _no_outline(built)
     outlines = {lid: s.outer.buffer(0) for lid, s in built.items()}
     footprint = unary_union(list(outlines.values()))
     parts = list(getattr(footprint, "geoms", [footprint]))
@@ -654,6 +656,25 @@ def _spots_round(ground, stories, floors) -> str | None:
         return None
     count, walls = _bare_words(bare, built)
     return Stop("levels_ground_bare", count=count, walls=walls).reason
+
+
+def _no_outline(stories) -> str:
+    """The ground's reason where a story's outline isn't read: each such story by name, with why in the host's or
+    the reader's own words (Story.outline_why: Revit's outline in separate pieces, two outlines given, a ring that
+    touches itself), so the architect knows what to fix (GOD-266)."""
+    by_why = {}                                          # the stories with one cause said together, in order
+    for lid, s in stories.items():
+        if s.outer is None:
+            by_why.setdefault(s.outline_why or "no outline is given for it", []).append(s.name or lid)
+    def others(names):                                   # "Level 3", "Level 3 and Level 4", "A, B and C"
+        return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    # each cause said once, for its first story (its words may say "it": never after a plural subject, round 3)
+    # each cause a sentence of its own, never joined by "; ": the pane says a reason's repeated "; "-parts once each
+    # (ResultText.Once), and a reason split there would read as pieces (live session 17)
+    missing = [f"{names[0]}'s outline isn't read: {why}" + (f". The same goes for {others(names[1:])}"
+                                                              if len(names) > 1 else "")
+               for why, names in by_why.items()]
+    return Stop("ground_no_outline", missing=". Also, ".join(missing)).reason
 
 
 def _bare_walls(at, outlines, low) -> tuple:
@@ -671,7 +692,7 @@ def _bare_walls(at, outlines, low) -> tuple:
     `low`: each story's lowest floor, by level id, which says which stories are below which; None where the floors
     aren't known: then every story is held alone, every wall of it needing its own spots (the stricter reading). An
     outline with no wall at all (every side shorter than WALL_LEAST, run together) counts as one bare wall (its
-    wall None)."""
+    wall None); an outline in parts (a MultiPolygon) is held part by part, so no part is ever left out (GOD-266)."""
     bare, used = [], set()
     for lid, outline in outlines.items():
         if low is None:
@@ -686,9 +707,14 @@ def _bare_walls(at, outlines, low) -> tuple:
         # round 4: a spot under a lower story's floor stood in for an upper story's corner); one under a higher
         # story's overhang is the ground beside a lower wall
         inside = unary_union(below).buffer(-SAME)
-        walls = _walls(outline)
-        if not walls:
-            bare.append((lid, None, [], 0.0))
+        # each part of an outline in parts its own (GOD-266): a part with no wall of WALL_LEAST is one bare wall,
+        # never left out because another part has walls
+        walls = []                                       # (an empty outline: one part, with no wall: bare)
+        for part in [p for p in getattr(outline, "geoms", [outline]) if not p.is_empty] or [outline]:
+            got = _walls(part)
+            if not got:
+                bare.append((lid, None, [], 0.0))
+            walls += got
         for wall in walls:
             left = wall.difference(roof) if roof is not None else wall
             for w in [g for g in getattr(left, "geoms", [left]) if not g.is_empty and g.length >= WALL_LEAST]:
@@ -822,10 +848,12 @@ def _walls(outline) -> list:
     """An outline's walls (its outer ring and a courtyard's): each straight side WALL_LEAST or longer (sides in line one
     wall: simplify(0)), and each run of shorter sides one after another (a curved wall's pieces, as Revit tessellates
     it) cut into walls of WALL_LEAST or more, so no stretch of wall is left out for being drawn in short pieces. A
-    short side alone (a jog under WALL_LEAST) needs no spot of its own, as before."""
+    short side alone (a jog under WALL_LEAST) needs no spot of its own, as before. An outline in parts (a
+    MultiPolygon: two wings joined only by the floor above, GOD-266) gives every part's walls, none left out."""
     whole = outline.simplify(0)
     out = []
-    for ring in [whole.exterior, *whole.interiors]:
+    for ring in [r for part in getattr(whole, "geoms", [whole]) if not part.is_empty
+                 for r in [part.exterior, *part.interiors]]:
         pts = list(ring.coords)[:-1]
         # started at a long side, so a run of short ones is never cut where the ring happens to begin (round 3)
         first = next((i for i, (a, b) in enumerate(zip(pts, pts[1:] + pts[:1])) if math.dist(a, b) >= WALL_LEAST), 0)
@@ -871,7 +899,7 @@ def _plane(ground, stories, description=None, reader=None) -> tuple:
     if not spots or len(spots) != len(ground.get("spots") or []):
         return None, Stop("ground_spots_not_read").reason
     if any(s.outer is None for s in stories.values() if s.rooms):
-        return None, Stop("ground_no_outline").reason
+        return None, _no_outline({lid: s for lid, s in stories.items() if s.rooms})
     # the outlines are read in inches (the interior reader), the spots are in feet: both in inches here
     outlines = [s.outer.buffer(0) for s in stories.values() if s.rooms]
     footprint = unary_union(outlines)

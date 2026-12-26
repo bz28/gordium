@@ -1501,7 +1501,21 @@ public sealed class RouteTests
                              new Dictionary<string, double> { ["wall-s1"] = 0.5, ["wall-s2"] = 0.5, ["wall-e"] = 0.5, ["wall-n"] = northWidth, ["wall-w"] = 0.5 });
     }
 
-    private static string? OutlineNote(InteriorReadResult r) => r.RouteNotes.SingleOrDefault(n => n.Field == "story_outlines")?.Why;
+    private static string? OutlineNote(InteriorReadResult r)
+    {
+        var why = r.RouteNotes.SingleOrDefault(n => n.Field == "story_outlines")?.Why;
+        // GOD-266: the same words sent beside the outlines for the level, so the ground's reason names them
+        var sent = r.Interior["story_outlines_not_read"]?.AsArray();
+        if (why is null)
+            Assert.Null(sent);
+        else
+        {
+            var one = Assert.Single(sent!)!;
+            Assert.Equal(FakeFloor.Level, one["level"]!.GetValue<string>());
+            Assert.Equal(why, one["why"]!.GetValue<string>() + ": the diagonal and the story's areas aren't measured");
+        }
+        return why;
+    }
 
     [Fact]
     public void A_storys_outlines_are_revits_gross_area_and_its_walls_inside_faces()
@@ -1595,7 +1609,8 @@ public sealed class RouteTests
         floor.GrossAreas = [];
         Assert.Contains("wasn't read", OutlineNote(InteriorReader.Read(floor.Model())));                  // not for this level
         floor.GrossAreas = new() { [FakeFloor.Level] = new GrossArea(null, new Dictionary<string, double>(), "Revit closed no gross area on the level") };
-        Assert.Contains("closed no gross area", OutlineNote(InteriorReader.Read(floor.Model())));
+        Assert.Equal("the building's outline couldn't be traced in Revit, as Revit closed no gross area on the level: the diagonal "
+                     + "and the story's areas aren't measured", OutlineNote(InteriorReader.Read(floor.Model())));   // GOD-266: no "...: ...:"
         var g = Gross(floor);
         // a side bounded by an area boundary line, not a wall: its thickness unknown
         floor.GrossAreas = new() { [FakeFloor.Level] = g with { Loops = [[.. g.Loops![0].Take(4), g.Loops[0][4] with { Element = "area-line" }]] } };
@@ -1603,6 +1618,7 @@ public sealed class RouteTests
         // two walls of different thickness along one side
         floor.GrossAreas = new() { [FakeFloor.Level] = g with { WallWidths = new Dictionary<string, double>(g.WallWidths) { ["wall-s2"] = 1 } } };
         Assert.Contains("different thickness", OutlineNote(InteriorReader.Read(floor.Model())));
+        Assert.Contains(", so where the inside face steps isn't read:", OutlineNote(InteriorReader.Read(floor.Model())));   // GOD-266
         // a second building: the ring Room meets two outlines
         BoundarySegmentRecord S(double x0, double y0, double x1, double y1) => new(floor.Fake.Place(x0, y0, 0), floor.Fake.Place(x1, y1, 0), true, "wall-c");
         floor.GrossAreas = new() { [FakeFloor.Level] = g with { Loops = [g.Loops![0], [S(50, 5, 50, 8), S(50, 8, 53, 8), S(53, 8, 53, 5), S(53, 5, 50, 5)]] } };

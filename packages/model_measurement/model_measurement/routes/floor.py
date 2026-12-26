@@ -140,6 +140,8 @@ class Story:
     outer: Polygon | None = None                     # the exterior walls' outside faces
     inner: Polygon | None = None                     # and their inside faces
     outline_stop: str | None = None                  # why those aren't read (the diagonal and areas need review)
+    outline_why: str | None = None                   # the same in the host's or the reader's own words alone (no
+                                                     # "the story's outline isn't read"): the ground's reason names it
     exit_alias: dict = field(default_factory=dict)   # exit id -> the id of the one exit it is part of (joined exit
                                                      # rooms: counted and compared as one, _same_exit)
     exit_areas: list = field(default_factory=list)   # the story's areas, each the rooms joined without passing
@@ -284,7 +286,7 @@ def read(description, apart=None) -> Floor:
         _passage(n, item, reader, stories)
 
     outlines = description.get("story_outlines")
-    _outlines(outlines, reader, stories)
+    _outlines(outlines, reader, stories, _not_read(description))
 
     # floor on no slab where a route may walk: the story's routes aren't measured (review round 1: measuring again
     # with it taken out isn't enough, since any part of it may be floor and the rest an opening, and the farthest route
@@ -367,7 +369,8 @@ def without_left_out(story: Story) -> Story | None:
              if k not in story.left_out and all(s == OUTSIDE or s in rooms for s in d.sides)}
     passages = [(a, b, seg) for a, b, seg in story.passages if a in rooms and b in rooms]
     part = Story(story.level, story.name, rooms=rooms, doors=doors, passages=passages, outer=story.outer,
-                 inner=story.inner, outline_stop=story.outline_stop)
+                 inner=story.inner, outline_stop=story.outline_stop,
+                 outline_why=story.outline_why)
     if not rooms:
         part.stops.append(Stop("story_no_rooms", name=story.name).reason)
         return part
@@ -513,7 +516,8 @@ def solid(story: Story) -> Solid | None:
             return None                                  # it may join exit rooms as one exit
     rooms = {k: (None if k in gone else r) for k, r in story.rooms.items()}
     world = Story(story.level, story.name, rooms=rooms, doors=doors, passages=list(story.passages), outer=story.outer,
-                  inner=story.inner, outline_stop=story.outline_stop, left_out=dict(story.left_out),
+                  inner=story.inner, outline_stop=story.outline_stop, outline_why=story.outline_why,
+                  left_out=dict(story.left_out),
                   unread_items=dict(story.unread_items))
     _same_exit(world)
     if world.exit_alias != story.exit_alias:
@@ -1248,31 +1252,50 @@ def _passage(n, item, reader, stories) -> None:
     holder.passages.append((rooms[0], rooms[1], seg))
 
 
-def _outlines(outlines, reader, stories) -> None:
+def _not_read(description) -> dict:
+    """{level id: why the host sends no outline for it, in its words} (`story_outlines_not_read: [{level, why}]`,
+    GOD-266: Revit's add-in, for a building outline in separate pieces, a curved side...). An entry that isn't a level
+    id and words is passed over: that level's outline is still not read, said in Gordium's own words."""
+    got = description.get("story_outlines_not_read") if isinstance(description, dict) else None
+    return {e["level"]: e["why"].strip() for e in (got if isinstance(got, list) else [])
+            if isinstance(e, dict) and isinstance(e.get("level"), str) and isinstance(e.get("why"), str)
+            and e["why"].strip()}
+
+
+def _unread(story, why) -> None:
+    story.outline_stop, story.outline_why = Stop("outline_not_read", reason=why).reason, why
+
+
+def _outlines(outlines, reader, stories, whys=None) -> None:
+    whys = whys or {}
     if outlines is None:
-        for story in stories.values():
+        for level, story in stories.items():
+            if level in whys:
+                _unread(story, whys[level])
+                continue
             story.outline_stop = Stop("key_left_out", key="story outlines", words="the diagonal and the story's "
                                       "area aren't measured").reason
+            story.outline_why = "the model doesn't give the stories' outlines"
         return
     given = {}
     for n, item in enumerate(outlines if isinstance(outlines, list) else [None], 1):
         level = item.get("level") if isinstance(item, dict) else None
         if not isinstance(level, str) or level not in stories:
             for story in stories.values():
-                story.outline_stop = Stop("outline_not_read", reason=f"story outline #{n} isn't on one of the "
-                                          "model's levels").reason
+                _unread(story, f"story outline #{n} isn't on one of the model's levels")
             return
         given.setdefault(level, []).append(item)
     for level, story in stories.items():
         items = given.get(level, [])
         if len(items) != 1:
-            story.outline_stop = Stop("outline_not_read", reason=f"{len(items)} outlines are given for it").reason
+            _unread(story, whys[level] if not items and level in whys else
+                    "no outline is given for it" if not items else f"{len(items)} outlines are given for it")
             continue
         try:
             story.outer = reader.outline(items[0].get("outer"), "the story's outer outline")
             story.inner = reader.outline(items[0].get("inner"), "the story's inner outline")
         except InteriorStop as s:
-            story.outline_stop = Stop("outline_not_read", reason=s.reason).reason
+            _unread(story, s.reason)
 
 
 # --- zones (decision 1) --------------------------------------------------------------------------------------------

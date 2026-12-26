@@ -1190,3 +1190,115 @@ def test_a_curve_over_the_rings_start_is_one_curve(turn):
     lens = Polygon(ring[turn:] + ring[:turn])
     assert sorted(round(c.length) for c in _curves(lens)) == sorted(round(c.length) for c in _curves(Polygon(ring)))
     assert len(_curves(lens)) == 2
+
+
+# --- GOD-266: a story whose outline is in parts (two wings joined only by the floor above) --------------------------
+
+WING_A, WING_B = _box(0, 0, 15, 30), _box(25, 0, 40, 30)          # a 10 ft breezeway between them, under BOX
+TWO_WINGS = unary_union([WING_A, WING_B])                          # a MultiPolygon: the ground story's outline
+EIGHT = _corners(0, 0, 15, 30) + _corners(25, 0, 40, 30)           # 1 ft out from each wing's corners
+
+
+def _two_wings(spots, floors=None):
+    """(the story places, the building's level facts) of a two-story house: two ground-floor wings 15 by 30 ft, a
+    10 ft breezeway between them, under an upper floor 40 by 30 ft spanning both, on `spots`."""
+    from model_measurement.routes.story_place import building as level_facts
+    desc, stories = building(floors or [[0], [10]])
+    for s, outline in zip(stories.values(), (TWO_WINGS, BOX)):
+        s.outer = outline
+        s.rooms = {k: _Room(outline) for k in s.rooms}
+    ground = {"spots": spots}
+    place = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
+    return place, level_facts(desc, Reader("ft"), stories, ground)
+
+
+def test_an_outline_in_parts_gives_every_parts_walls():
+    """GOD-266: _walls read only a Polygon (its .exterior): a MultiPolygon raised AttributeError. Each part's walls
+    now, in full: the two wings' eight walls, none left out, the same as each wing read alone."""
+    from model_measurement.routes.story_place import _walls
+    got = _walls(TWO_WINGS)
+    alone = _walls(WING_A) + _walls(WING_B)
+    assert len(got) == 8 and sorted(round(w.length) for w in got) == sorted(round(w.length) for w in alone)
+    assert unary_union(got).equals(unary_union(alone))
+    # a courtyard in one part and a curved wall in the other: both kept
+    court = WING_A.difference(_box(5, 10, 10, 20))
+    round_b = unary_union([WING_B, Point(32.5 * FT, 30 * FT).buffer(7.5 * FT, 32)])
+    walls = _walls(unary_union([court, round_b]))
+    assert unary_union(walls).covers(court.interiors[0]) and unary_union(walls).length >= (
+        unary_union(_walls(court) + _walls(round_b)).length - 1e-6)
+
+
+@pytest.mark.parametrize("floors", [[[0], [10]], [[-1, 0], [10, 9.5]]], ids=["level", "sunken_rooms"])
+def test_two_wings_under_one_floor_are_placed_with_a_spot_by_every_corner(floors):
+    """GOD-266: a spot 1 ft out from each wing's four corners serves every wall: the wings' own, and the upper
+    floor's south and north walls across the breezeway (past the story below, standing over ground), whose ends meet
+    the wings' inner corners. Both readings read the ground; before, both crashed."""
+    place, facts = _two_wings(EIGHT, floors)
+    assert not any(bare_said(why, "levels_ground_bare") for why in facts["not_measured"].values()), facts
+    assert FIRST not in place["L0"]["not_measured"] and place["L1"]["measures"][SECOND] is True, place
+
+
+def test_a_wing_with_no_spots_is_never_left_out():
+    """GOD-266: spots by wing A's corners only. Wing B's four walls are bare, and so are the upper floor's walls
+    across the breezeway at their east ends (wing B's inner corners): six walls, named the same by both readings,
+    wing B's by its own facing, never dropped as a part of the outline the reading skipped."""
+    place, facts = _two_wings(_corners(0, 0, 15, 30))
+    count, words = bare_said(place["L0"]["not_measured"][FIRST])
+    assert count == 6, words
+    said = [bare_said(why, "levels_ground_bare") for why in facts["not_measured"].values()]
+    assert said and all(x == (count, words) for x in said), facts
+    for wall in ("Level 0's east-facing wall (30 ft) at its north and south ends",
+                 "Level 0's west-facing wall (30 ft) at its north and south ends", ", and 2 more"):
+        assert wall in words, words
+    # the two past MOST_NAMED: the upper floor's south and north walls across the breezeway, at their east ends
+    from model_measurement.routes.story_place import _bare_walls
+    at = [Point(x * FT, y * FT) for x, y, _ in _corners(0, 0, 15, 30)]
+    upper = [(round(w.length / FT), [(round(x / FT), round(y / FT)) for x, y in ends])
+             for lid, w, ends, _ in _bare_walls(at, {"L0": TWO_WINGS, "L1": BOX}, {"L0": 0, "L1": 120})[0]
+             if lid == "L1"]
+    assert sorted(upper) == [(10, [(25, 0)]), (10, [(25, 30)])], upper
+    # the far wing's corners alone: the same, mirrored (whichever part comes first in the outline)
+    count, words = bare_said(_two_wings(_corners(25, 0, 40, 30))[0]["L0"]["not_measured"][FIRST])
+    assert count == 6 and "Level 0's west-facing wall (30 ft)" in words, words
+
+
+def test_a_part_too_small_for_a_wall_still_needs_its_spot():
+    """GOD-266: a part of an outline with no wall of 1 ft (every side shorter, run together) is one bare wall, as a
+    whole outline with none is, never skipped because another part of the same outline has walls."""
+    from model_measurement.routes.story_place import _bare_walls
+    pier = Polygon([(20 * FT, 15 * FT), (20 * FT + 2, 15 * FT), (20 * FT + 2, 15 * FT + 2), (20 * FT, 15 * FT + 2)])
+    at = [Point(x * FT, y * FT) for x, y, _ in EIGHT]
+    bare, _ = _bare_walls(at, {"L0": unary_union([TWO_WINGS, pier])}, None)
+    assert [(lid, wall) for lid, wall, _, _ in bare] == [("L0", None)]
+    assert _bare_walls(at, {"L0": TWO_WINGS}, None)[0] == []
+    # an empty outline (a Story given one directly; the reader refuses it) is one bare wall too, never skipped
+    # (round 1): with the spots all round the other story, it alone is bare, in both readings' rule
+    for empty in (Polygon(), unary_union([])):
+        bare, _ = _bare_walls(at, {"L0": TWO_WINGS, "L1": empty}, {"L0": 0, "L1": 120})
+        assert [(lid, wall) for lid, wall, _, _ in bare] == [("L1", None)], (empty.wkt, bare)
+
+
+def test_the_grounds_reason_names_every_story_whose_outline_isnt_read():
+    """GOD-266: each story with rooms and no outline read, by name and why (Story.outline_why, or Gordium's own
+    words where none is given), in the story places' reason and the level facts' alike."""
+    from model_measurement.routes.story_place import building as level_facts
+    desc, stories = building([[0], [10], [20], [30], [40]])
+    stories["L0"].outer, stories["L0"].outline_why = None, "Revit's outline of the building is 2 separate pieces"
+    stories["L2"].outer = None
+    for lid in ("L3", "L4"):                 # round 2: one cause said once, the other stories it holds for named
+        stories[lid].outer, stories[lid].outline_why = None, "a side isn't bounded by a wall, so how thick it is isn't known"
+    ground = {"spots": [[x, y, 0] for x, y in WALL_SPOTS]}
+    said = ("which spot grades are at the building's walls isn't known, since Level 0's outline isn't read: Revit's "
+            "outline of the building is 2 separate pieces. Also, Level 2's outline isn't read: no outline is given for "
+            "it. Also, Level 3's outline isn't read: a side isn't bounded by a wall, so how thick it is isn't known. "
+            "The same goes for Level 4")
+    assert "; " not in said                  # live session 17: the pane's repeat count splits a reason at "; "
+    got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
+    assert got["L1"]["not_measured"][SECOND] == said, got
+    assert set(level_facts(desc, Reader("ft"), stories, ground)["not_measured"].values()) == {said}
+    # Gordium's own words, which say "it", for four stories (round 3): the cause said once, never after "outlines"
+    for lid in ("L0", "L3", "L4"):
+        stories[lid].outline_why = None
+    got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)["L1"]["not_measured"]
+    assert got[SECOND] == ("which spot grades are at the building's walls isn't known, since Level 0's outline isn't "
+                           "read: no outline is given for it. The same goes for Level 2, Level 3 and Level 4"), got

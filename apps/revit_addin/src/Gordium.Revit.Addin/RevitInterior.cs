@@ -814,7 +814,7 @@ internal static class RevitInterior
             }
             diagnostics.Add($"outer outline of {level.Name}: the ring Room {(room.Area > 0 ? "closed" : "not closed")}, {room.Area:0.#} sq ft");
             if (room.Area <= 0)
-                return No($"the Room placed round the building isn't enclosed (Revit gives it no area; the largest enclosed area {ringCircuit?.Area:0.#} sq ft)");
+                return No($"the Room placed round the building isn't enclosed (Revit gives it no area: the largest enclosed area is {ringCircuit?.Area:0.#} sq ft)");
             var loops = room.GetBoundarySegments(new SpatialElementBoundaryOptions { SpatialElementBoundaryLocation = SpatialElementBoundaryLocation.Finish });
             var widths = new Dictionary<string, double>(StringComparer.Ordinal);
             var building = loops.Where(l => !l.All(seg => lines.Contains(seg.ElementId))).Select(loop => (IReadOnlyList<BoundarySegmentRecord>)loop.Select(seg =>
