@@ -199,10 +199,13 @@ SHARED_HALLS = ("Gordium's reading, to confirm: the rooms marked corridor with n
 
 
 # what a stair's door out derived from the model was derived at (DERIVED_DOORS's {ground}): the stated flat ground
-# (routes._discharging's words for it), or the finished ground the model gives just outside the door (GOD-243)
+# (routes._discharging's words for it), or the finished ground the model gives just outside the door (GOD-243) and
+# over its landing, read at places 2 in apart (GOD-246: GroundReader.Grid, so a narrower gap may be missed; said here so
+# the architect sees the limit, not only the format)
 GROUND_STATED = "the ground stated, stated"
-DOOR_GROUND = "the finished ground the model gives just outside it"
-DOOR_GROUND_WHERE = "where the model gives one, the finished ground just outside it"
+LANDING_READ = "and over its 44 in landing, checked every 2 in, so a hole or trench narrower than about 3 in may be missed"
+DOOR_GROUND = f"the finished ground the model gives just outside it {LANDING_READ}"
+DOOR_GROUND_WHERE = f"where the model gives one, the finished ground just outside it {LANDING_READ}"
 
 
 DERIVED_DOORS = ("Gordium's reading, to confirm: {names} taken to discharge by {its} worked out from the model, not "

@@ -2066,7 +2066,8 @@ def _past_the_outline(story, d, room) -> bool:
 
 
 def _door_grounds(description) -> dict:
-    """{door id: ([the finished ground the description gives just outside it, in inches], its bottoms)}: each opening's
+    """{door id: ([the finished ground the description gives just outside it, in inches], its bottoms, its landing's
+    lowest)}: each opening's
     `ground_outside` (one value or a list: in Revit, GroundReader's, read at each end of the door, its middle and the
     highest and lowest along its width, only from a Toposolid stated or shown to be the finished ground; none sent
     where the reader refuses it). An opening whose ground is given but can't be read, or one listed twice with a ground
@@ -2075,7 +2076,12 @@ def _door_grounds(description) -> dict:
     Each value is (the grounds, the door's own bottoms): its `sill_elevation` (doors[]) and the lowest its clear
     opening's bottom could be (`clear_bottom_between`, sent beside a door's ground in Revit: the door as placed), each
     where given (review round 3: a door set 4 ft up its wall, its room's floor at the ground, was derived at grade).
-    A door with neither, or either unread, is None too."""
+    A door with neither, or either unread, is None too.
+
+    And the landing (GOD-246): `landing_low`, the lowest ground over the door's width out to 44 in from its face
+    (BCNYS 1010.1.5's landing length), each place raised by the 2 percent an exterior landing may fall that far out
+    (1010.1.4), in Revit GroundReader.LandingLow's: a strip at grade and then a drop or a pit within it is no landing at
+    grade. Not given, or unread: None (the ground just outside alone never says the door is at grade)."""
     sills = {d["id"]: d.get("sill_elevation") for d in _listed(description, "doors")
              if isinstance(d, dict) and isinstance(d.get("id"), str)}
     out = {}
@@ -2089,8 +2095,10 @@ def _door_grounds(description) -> dict:
                    ([sills.get(o["id"])] if sills.get(o["id"]) is not None else [])
                    + ([between[0] if isinstance(between, list) and len(between) == 2 else between]
                       if between is not None else [])]
+        landing = _inches(description, o.get("landing_low"))
         out[o["id"]] = (None if o["id"] in out or not values or any(v is None for v in values)
-                        or not bottoms or any(b is None for b in bottoms) else (values, bottoms))
+                        or not bottoms or any(b is None for b in bottoms) or landing is None
+                        else (values, bottoms, landing))
     return out
 
 
@@ -2099,13 +2107,15 @@ def _at_door_ground(at_door: dict, door_id: str, floor: float, flat: bool) -> bo
     (a door down into a well or a sunk court isn't at grade), and not more than AT_GRADE over its lowest (a step, a
     stoop, a ground falling away anywhere along the door's width). A door with none given passes only on the stated
     flat ground (`flat`: tested already, as before); one whose ground isn't read never does. The door's own bottoms
-    are held to the same band as its room's floor."""
+    are held to the same band as its room's floor, and both not more than AT_GRADE over its landing's lowest either
+    (GOD-246: a strip at grade and then a drop or a pit within 44 in)."""
     if door_id not in at_door:
         return flat
     if at_door[door_id] is None:
         return False
-    g, bottoms = at_door[door_id]
-    return all(max(g) - SAME <= z <= min(g) + AT_GRADE for z in (floor, *bottoms))
+    g, bottoms, landing = at_door[door_id]
+    # not below the highest ground just outside, nor over its lowest, nor over the landing's (a strip, then a drop)
+    return all(max(g) - SAME <= z <= min(*g, landing) + AT_GRADE for z in (floor, *bottoms))
 
 
 def _lowest_grade(ground) -> float | None:
