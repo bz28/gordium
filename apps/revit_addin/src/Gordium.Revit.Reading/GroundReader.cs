@@ -86,14 +86,14 @@ public static class GroundReader
         if (stated is false && shown)
         {
             // the phases' evidence is the design's (review round 2: at a window they speak only over the existing ground)
-            set.Why = $"{Marks.ToposolidFinished.Name} is No on Project Information, yet the phases point to the ground drawn ({names}) " +
+            set.Why = $"\"{Marks.ToposolidFinished.Name}\" is No on Project Information, yet the phases point to the ground drawn ({names}) " +
                       "being the finished ground (every Toposolid of the design created in the last phase anything is built in, and an existing ground " +
                       "drawn in an earlier one and demolished): which is right isn't clear, so it isn't read";
             return set;
         }
         if (stated is not true && !shown)
         {
-            set.Why = $"{Marks.ToposolidFinished.Name} isn't Yes on Project Information, so the ground drawn ({names}) isn't read: " +
+            set.Why = $"\"{Marks.ToposolidFinished.Name}\" isn't Yes on Project Information, so the ground drawn ({names}) isn't read: " +
                       "it may be the existing ground of a survey, not the finished ground (nor do the phases show it: a ground " +
                       "created in the last phase anything is built in, the existing ground drawn in an earlier one and demolished)";
             return set;

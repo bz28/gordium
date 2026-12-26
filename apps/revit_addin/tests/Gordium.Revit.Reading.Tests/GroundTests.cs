@@ -174,7 +174,7 @@ public sealed class GroundTests
         {
             var read = InteriorReader.Read(Drawn("5_basement_window_well", (_, _) => 0, said).Model());
             Assert.Null(Ground(read, "we1"));
-            Assert.StartsWith("Gordium: Toposolid is finished ground isn't Yes on Project Information, so the ground drawn (Toposolid \"Finished grade\") isn't read",
+            Assert.StartsWith("\"Gordium: Toposolid is finished ground\" isn't Yes on Project Information, so the ground drawn (Toposolid \"Finished grade\") isn't read",
                               Why(read, "we1"));
         }
     }
@@ -369,8 +369,8 @@ public sealed class GroundTests
         // the ground not stated (nor shown) finished: the door says so first, never its clear height (review round 3)
         house.FinishedGround(null);
         read = InteriorReader.Read(house.Model());
-        Assert.StartsWith("Gordium: Toposolid is finished ground isn't Yes on Project Information", Why(read, "d2"));
-        Assert.StartsWith("Gordium: Toposolid is finished ground isn't Yes on Project Information", Why(read, "d1"));
+        Assert.StartsWith("\"Gordium: Toposolid is finished ground\" isn't Yes on Project Information", Why(read, "d2"));
+        Assert.StartsWith("\"Gordium: Toposolid is finished ground\" isn't Yes on Project Information", Why(read, "d1"));
         Assert.Null(Opening(read, "d1")["clear_bottom_between"]);
         // no ground drawn: no bounds either (nothing changes)
         house.Grounds = null;
@@ -619,7 +619,7 @@ public sealed class GroundTests
     {
         var read = InteriorReader.Read(Phased(false).Model());
         Assert.Null(Ground(read, "we1"));
-        Assert.StartsWith("Gordium: Toposolid is finished ground is No on Project Information, yet the phases point to the ground drawn " +
+        Assert.StartsWith("\"Gordium: Toposolid is finished ground\" is No on Project Information, yet the phases point to the ground drawn " +
                           "(Toposolid \"Finished grade\") being the finished ground", Why(read, "we1"));
         // the tooltip says what happens: the ground isn't read, the window's own marks decide (review round 2)
         Assert.DoesNotContain("is the finished ground needs review", Marks.ToposolidFinished.Description, StringComparison.Ordinal);
@@ -636,7 +636,7 @@ public sealed class GroundTests
         var unphased = FakeHouse.Draw("5_basement_window_well");
         unphased.Grounds = [unphased.Toposolid((_, _) => 0) with { PhaseCreated = FakeHouse.LastPhase }];
         unphased.FinishedGround(null);
-        Assert.StartsWith("Gordium: Toposolid is finished ground isn't Yes on Project Information", Why(InteriorReader.Read(unphased.Model()), "we1"));
+        Assert.StartsWith("\"Gordium: Toposolid is finished ground\" isn't Yes on Project Information", Why(InteriorReader.Read(unphased.Model()), "we1"));
         Assert.Contains("nor do the phases show it", Why(InteriorReader.Read(unphased.Model()), "we1"));
         var onePhase = Phased(null);
         Assert.NotNull(Why(InteriorReader.Read(onePhase.Model() with { Phases = [FakeHouse.LastPhase] }), "we1"));
@@ -672,7 +672,7 @@ public sealed class GroundTests
         {
             OptionSets = [new OptionSet("set-1", "Grading", [new DesignOptionRecord("option-a", "A", true), new DesignOptionRecord("option-b", "B", false)])],
         };
-        Assert.StartsWith("Gordium: Toposolid is finished ground isn't Yes on Project Information", Why(InteriorReader.Read(model), "we1"));
+        Assert.StartsWith("\"Gordium: Toposolid is finished ground\" isn't Yes on Project Information", Why(InteriorReader.Read(model), "we1"));
     }
 
     /// <summary>The existing ground, demolished, is never read, even with the mark Yes: with no other ground drawn,
@@ -704,5 +704,17 @@ public sealed class GroundTests
         house.Grounds = [house.Toposolid((_, _) => 0)];
         house.FinishedGround(true);
         Assert.Equal([0.0, 0.0, 0.0], Ground(InteriorReader.Read(house.Model()), "we1")!.Select(z => Math.Round(z, 6)));
+    }
+
+    /// <summary>GroundReader's reasons quote each mark's name whole, as Properties shows it (GOD-254): the name is a
+    /// phrase ("Gordium: Toposolid is finished ground"), so unquoted it runs into the sentence, and the spot-grade
+    /// refusals that carry these reasons quote it (GOD-218).</summary>
+    [Fact]
+    public void Its_reasons_quote_the_marks_name_whole()
+    {
+        var src = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "GroundReader.cs"));
+        var named = System.Text.RegularExpressions.Regex.Matches(src, @"\{Marks\.\w+\.Name\}").Select(m => m.Index).ToList();
+        Assert.Equal(2, named.Count);
+        Assert.All(named, i => Assert.Equal("\\\"{Marks.ToposolidFinished.Name}\\\"", src.Substring(i - 2, "{Marks.ToposolidFinished.Name}".Length + 4)));
     }
 }
