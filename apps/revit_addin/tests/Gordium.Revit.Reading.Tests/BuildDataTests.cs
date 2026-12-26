@@ -217,6 +217,35 @@ public sealed class BuildDataTests
         Assert.All(m.Walls, w => Assert.Equal((35.0, "Level 1"), (w.HeightFt, w.Level)));
         Assert.Equal(4, m.SpotGrades.Count);
         Assert.All(m.SpotGrades, s => Assert.Equal(0, s.Z));
+        // the finished ground the house is measured from (GOD-218): drawn as finished markers, read by Finished spot grades
+        Assert.All(m.SpotGrades, s => Assert.True(s.Finished));
+    }
+
+    /// <summary>GOD-218: a spot grade is finished only where the data says <c>"finished": true</c>; left out, it is the
+    /// ground as it is; anything but true or false is refused, never read as either.</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void A_spot_grade_is_finished_only_where_the_data_says_so(bool? finished, bool read)
+    {
+        var d = NewYork(Orangetown);
+        var spot = new JsonObject { ["at"] = new JsonArray(1, 2, 3) };
+        if (finished is { } f)
+            spot["finished"] = f;
+        d["spot_grades"] = new JsonArray(spot);
+        Assert.Equal(read, Assert.Single(BuildData.Parse(d).SpotGrades).Finished);
+    }
+
+    [Theory]
+    [InlineData("\"yes\"")]
+    [InlineData("1")]
+    [InlineData("null")]
+    public void A_spot_grades_finished_that_isnt_true_or_false_is_refused(string json)
+    {
+        var d = NewYork(Orangetown);
+        d["spot_grades"] = new JsonArray(new JsonObject { ["at"] = new JsonArray(1, 2, 3), ["finished"] = JsonNode.Parse(json) });
+        Assert.Contains("spot grade 1: finished isn't true or false", Assert.Throws<BuildDataException>(() => BuildData.Parse(d)).Problems);
     }
 
     /// <summary>The Building Code eval's four-unit building (apartment.yaml): two levels, each with its four
@@ -257,6 +286,10 @@ public sealed class BuildDataTests
         Assert.Equal(7.5, BuildData.RiserFt(m, m.Stairs[3]) * 12, 9);
         Assert.Equal([0, 2, 2, 0], m.Floors.Select(f => f.Openings.Count));
         Assert.True(m.Toposolid.Count >= 3);
+        // its Project Information says Ground from: Finished spot grades, so its four spots are finished markers (GOD-218:
+        // drawn plain, the reader found no finished grade and sent no ground)
+        Assert.Equal(4, m.SpotGrades.Count);
+        Assert.All(m.SpotGrades, s => Assert.True(s.Finished));
         Assert.Equal("Door 32\" x 84\" 60 min (twelve-unit)", BuildData.DoorTypeName(m.Doors.Single(d => d.WidthIn == 32), m.TypeSuffix));
     }
 
