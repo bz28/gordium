@@ -640,8 +640,10 @@ def _spots_round(ground, stories, floors) -> str | None:
     if not spots or len(spots) != len(ground.get("spots") or []):
         return Stop("ground_spots_not_read").reason
     built = {lid: s for lid, s in stories.items() if s.rooms}
-    if not built or any(s.outer is None for s in built.values()):
-        return Stop("ground_no_outline").reason
+    if not built:
+        return Stop("ground_no_outline", missing="no story's rooms are read").reason
+    if any(s.outer is None for s in built.values()):
+        return _no_outline(built)
     outlines = {lid: s.outer.buffer(0) for lid, s in built.items()}
     footprint = unary_union(list(outlines.values()))
     parts = list(getattr(footprint, "geoms", [footprint]))
@@ -654,6 +656,15 @@ def _spots_round(ground, stories, floors) -> str | None:
         return None
     count, walls = _bare_words(bare, built)
     return Stop("levels_ground_bare", count=count, walls=walls).reason
+
+
+def _no_outline(stories) -> str:
+    """The ground's reason where a story's outline isn't read: each such story by name, with why in the host's or
+    the reader's own words (Story.outline_why: Revit's outline in separate pieces, two outlines given, a ring that
+    touches itself), so the architect knows what to fix (GOD-266)."""
+    missing = [f"{s.name or lid}'s outline isn't read ({s.outline_why or 'no outline is given for it'})"
+               for lid, s in stories.items() if s.outer is None]
+    return Stop("ground_no_outline", missing="; ".join(missing)).reason
 
 
 def _bare_walls(at, outlines, low) -> tuple:
@@ -688,10 +699,10 @@ def _bare_walls(at, outlines, low) -> tuple:
         inside = unary_union(below).buffer(-SAME)
         # each part of an outline in parts its own (GOD-266): a part with no wall of WALL_LEAST is one bare wall,
         # never left out because another part has walls
-        walls = []
-        for part in getattr(outline, "geoms", [outline]):
-            got = _walls(part) if not part.is_empty else []
-            if not got and not part.is_empty:
+        walls = []                                       # (an empty outline: one part, with no wall: bare)
+        for part in [p for p in getattr(outline, "geoms", [outline]) if not p.is_empty] or [outline]:
+            got = _walls(part)
+            if not got:
                 bare.append((lid, None, [], 0.0))
             walls += got
         for wall in walls:
@@ -876,7 +887,7 @@ def _plane(ground, stories, description=None, reader=None) -> tuple:
     if not spots or len(spots) != len(ground.get("spots") or []):
         return None, Stop("ground_spots_not_read").reason
     if any(s.outer is None for s in stories.values() if s.rooms):
-        return None, Stop("ground_no_outline").reason
+        return None, _no_outline({lid: s for lid, s in stories.items() if s.rooms})
     # the outlines are read in inches (the interior reader), the spots are in feet: both in inches here
     outlines = [s.outer.buffer(0) for s in stories.values() if s.rooms]
     footprint = unary_union(outlines)
