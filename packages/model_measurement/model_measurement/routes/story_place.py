@@ -760,20 +760,26 @@ def _curves(outline) -> list:
         walls = _walls(poly)
         for ring in [poly.exterior, *poly.interiors]:
             mine = [w for w in walls if ring.distance(w.interpolate(0.5, normalized=True)) < SAME]
-            chains, chain = [], []
-            for w in mine + mine[:1]:                    # once round, so a chain over the ring's start joins up
+            def gentle(w):
                 pts = list(w.coords)
-                gentle = w.length < CURVE_PIECE and all(_turn(a, b, c) < CURVE_TURN
-                                                        for a, b, c in zip(pts, pts[1:], pts[2:]))
-                if gentle and chain and math.dist(chain[-1].coords[-1], pts[0]) < SAME \
-                        and _turn(chain[-1].coords[-2], pts[0], pts[1]) < CURVE_TURN:
+                return w.length < CURVE_PIECE and all(_turn(a, b, c) < CURVE_TURN for a, b, c in zip(pts, pts[1:], pts[2:]))
+
+            def joins(u, w):
+                return math.dist(u.coords[-1], w.coords[0]) < SAME and _turn(u.coords[-2], w.coords[0], w.coords[1]) < CURVE_TURN
+
+            chains, chain = [], []
+            for w in mine:
+                if gentle(w) and chain and joins(chain[-1], w):
                     chain.append(w)
                 else:
                     if chain:
                         chains.append(chain)
-                    chain = [w] if gentle else []
+                    chain = [w] if gentle(w) else []
             if chain:
                 chains.append(chain)
+            # a chain over the ring's start (a ring with no long side may start mid-curve): its two ends one curve
+            if len(chains) > 1 and chains[0][0] is mine[0] and chains[-1][-1] is mine[-1] and joins(mine[-1], mine[0]):
+                chains[0] = chains.pop() + chains[0]
             for c in chains:
                 line = linemerge(unary_union(c)) if len(c) > 1 else c[0]
                 if line.geom_type != "LineString":

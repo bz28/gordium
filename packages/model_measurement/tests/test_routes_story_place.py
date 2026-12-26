@@ -1172,3 +1172,18 @@ def test_a_curve_is_found_on_the_whole_outline_whatever_spots_stand_along_it():
     notch = Polygon([(0, 0), (100, 0), (106, 6), (112, 0), (40 * FT, 0), (40 * FT, 30 * FT), (0, 30 * FT)])
     v = _reason(placed([[0], [10]], {"spots": [[-1, -1, 0], [41, -1, 0], [41, 31, 0], [-1, 31, 0]]}, outline=notch))
     assert "north" not in (bare_said(v) or (0, ""))[1], v
+
+
+@pytest.mark.parametrize("turn", [0, 10, 20, 35])
+def test_a_curve_over_the_rings_start_is_one_curve(turn):
+    """Narrow round after round 4: a lens of two arcs (40 pieces each) meeting at two sharp corners has no side of
+    1 ft, so its ring may start mid-curve; the curve over the start was named as two."""
+    from model_measurement.routes.story_place import _curves
+    # arcs of a circle of 20 ft radius, 30 to 150 degrees, centred 10 ft below (top) and above (bottom): they meet
+    # at (+-17.3 ft, 0), turning 60 degrees there
+    top = [(20 * FT * math.cos(math.radians(30 + 120 * i / 40)), 20 * FT * math.sin(math.radians(30 + 120 * i / 40))
+            - 10 * FT) for i in range(41)]
+    ring = top + [(-x, -y) for x, y in top[1:-1]]
+    lens = Polygon(ring[turn:] + ring[:turn])
+    assert sorted(round(c.length) for c in _curves(lens)) == sorted(round(c.length) for c in _curves(Polygon(ring)))
+    assert len(_curves(lens)) == 2
