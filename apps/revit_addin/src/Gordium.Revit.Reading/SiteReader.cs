@@ -14,7 +14,17 @@ public sealed record ReadResult(JsonObject Site, string? PhaseChecked, IReadOnly
 {
     /// <summary>Why <see cref="PhaseChecked"/> is the phase checked, in words ("the last phase"), or null.</summary>
     public string? PhaseWhy { get; init; }
+
+    /// <summary>The Toposolid or older topography surface read as the lot's ground and so sent as no candidate
+    /// (<see cref="SiteReader.IsTheGround"/>, GOD-242), said in Details (<see cref="ResultText.GroundWords"/>, GOD-244),
+    /// or null when none was.</summary>
+    public GroundRead? Ground { get; init; }
 }
+
+/// <summary>The one ground covering the lot, not counted as a possible building (<see cref="ReadResult.Ground"/>): its
+/// UniqueId (the add-in names it by Revit's id, which Select by ID finds), whether it is a Toposolid or an older
+/// topography surface, and a Toposolid's type name (Revit gives a Toposolid no name of its own), or null.</summary>
+public sealed record GroundRead(string UniqueId, bool Toposolid, string? Type);
 
 /// <summary>A model the reader won't describe (a grade marker with no place, the terrain asked for): no
 /// description, so no verdicts, never a guess.</summary>
@@ -100,8 +110,14 @@ public static class SiteReader
         // picked terrain isn't; only when one alone covers the lot: two that do lie one over the other (a podium
         // drawn over the ground, an existing ground kept under the regraded one; a subdivision, a lawn, covering it
         // on its host), so which is the ground isn't known and both stay left out (review round 1)
+        GroundRead? groundRead = null;
         if (lot is not null && read.Candidates.Where(c => IsTheGround(c, read.Buildings, lot.Ring)).ToList() is [var ground])
+        {
             read.Candidates.Remove(ground);
+            // said as Gordium's reading, to confirm (GOD-244): the architect is told what wasn't counted
+            var toposolid = ground.GroundKind == "Toposolid";
+            groundRead = new GroundRead(ground.Id, toposolid, toposolid ? ground.Name : null);
+        }
         var leftOut = new JsonArray();
         if (read.Candidates.Count > 0)
         {
@@ -158,7 +174,7 @@ public static class SiteReader
             ["grade"] = Grade(model, read, facts),
             ["inventory_complete"] = read.InventoryComplete,
             ["problems"] = new JsonArray(problems.Select(p => (JsonNode)p).ToArray()),
-        }, PhaseChecked.Of(model), OptionsChecked(model)) { PhaseWhy = PhaseChecked.WhyOf(model) };
+        }, PhaseChecked.Of(model), OptionsChecked(model)) { PhaseWhy = PhaseChecked.WhyOf(model), Ground = groundRead };
     }
 
     /// <summary>Where a left-out object stands, for the description's <c>left_out[].outline</c> (protocol 1.4): the

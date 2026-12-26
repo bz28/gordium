@@ -28,6 +28,9 @@ public sealed record ProjectPrepared(ProjectRequest? Request, IReadOnlyList<stri
 
     /// <summary>Why <see cref="PhaseChecked"/> is the phase checked, in words ("the last phase"), or null.</summary>
     public string? PhaseWhy { get; init; }
+
+    /// <summary>The ground read from a Toposolid (<see cref="ReadResult.Ground"/>), or null.</summary>
+    public GroundRead? Ground { get; init; }
 }
 
 /// <summary>
@@ -120,7 +123,7 @@ public static class ProjectCheck
         if (match?.StreetLine is { } line)
             facts["street_line"] = line;
         return new ProjectPrepared(new ProjectRequest(site.Site, facts, interior.Interior), [], site.PhaseChecked,
-                                   site.OptionsChecked, interior, match?.Words) { NotStated = notStated, PhaseWhy = site.PhaseWhy };
+                                   site.OptionsChecked, interior, match?.Words) { NotStated = notStated, PhaseWhy = site.PhaseWhy, Ground = site.Ground };
     }
 
     /// <summary>The one check_site: the site, the facts and the interior, together; with <paramref name="report"/>, the

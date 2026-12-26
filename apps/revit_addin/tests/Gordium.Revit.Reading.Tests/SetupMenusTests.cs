@@ -137,15 +137,29 @@ public sealed class SetupMenusTests
         // orchestrator review round 2 of #666: Down, End or a typed letter on a closed ComboBox moved its selection, taken
         // as the architect's pick; a Save then wrote it. Those keys open the list; text search is off
         var menu = Src("AnswerSwitch.cs");
-        Assert.Contains("IsEditable = false, IsTextSearchEnabled = false,", menu, StringComparison.Ordinal);
+        Assert.Contains("combo.IsTextSearchEnabled = false;", menu, StringComparison.Ordinal);
         Assert.Contains("if (!combo.IsDropDownOpen && !alt && OpensList(key))", menu, StringComparison.Ordinal);
         // the root rule (review round 6): only a selection in the open list, or by a committing key there, is a pick;
         // any other (the wheel, a UI Automation Select while closed) is put back and passed on as nothing
         // a committing key in the open list keeps its pick (Enter closes the list, then selects): render 16c picks by Enter and a click
-        Assert.Contains("else if (combo.IsDropDownOpen && (key is W.Input.Key.Enter or W.Input.Key.F4 || alt && key is W.Input.Key.Up or W.Input.Key.Down))\n            {\n                committing = true;\n                combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Loaded);", menu, StringComparison.Ordinal);
+        Assert.Contains("else if (combo.IsDropDownOpen && (key is W.Input.Key.Enter or W.Input.Key.F4 || alt && key is W.Input.Key.Up or W.Input.Key.Down))\n            {\n                // WPF closes the list, then selects the highlighted line: that selection is the pick\n                committing = true;\n                combo.Dispatcher.BeginInvoke(() => committing = false, W.Threading.DispatcherPriority.Loaded);", menu, StringComparison.Ordinal);
         Assert.Contains("if (!combo.IsDropDownOpen && !committing)\n            {\n                reverting = true;\n                combo.SelectedItem = start;", menu, StringComparison.Ordinal);
+        Assert.Contains("PickOnly(combo, () =>", menu, StringComparison.Ordinal);
         foreach (var key in new[] { "Space", "Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown" })
             Assert.Contains("W.Input.Key." + key, menu[menu.IndexOf("internal static bool OpensList(", StringComparison.Ordinal)..], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Setups_own_dropdowns_answer_only_on_a_pick_in_their_open_list()
+    {
+        // GOD-208: the district, the use, the sprinkler system (step 1's Choice dropdowns) and a room's function menu moved
+        // their answer on a key or the wheel while closed; they share the question menu's rule (AnswerSwitch.PickOnly)
+        Assert.Contains("AnswerSwitch.PickOnly(combo, () =>\n                {\n                    if (combo.SelectedItem is C.ComboBoxItem { Tag: string value })\n                        ChooseFrom(combo, f.Mark, value);",
+                        Src("SetupControls.cs"), StringComparison.Ordinal);
+        Assert.Contains("AnswerSwitch.PickOnly(menu, () =>", Src("RoomsStep.cs"), StringComparison.Ordinal);
+        // no Setup dropdown passes a selection on by a handler of its own
+        foreach (var file in new[] { "SetupControls.cs", "RoomsStep.cs", "MoreFactsStep.cs", "ProjectStep.cs", "CodeBooksStep.cs", "SetupView.cs" })
+            Assert.DoesNotContain("SelectionChanged +=", Src(file), StringComparison.Ordinal);
     }
 
     [Fact]

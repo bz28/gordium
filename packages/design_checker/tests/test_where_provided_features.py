@@ -206,7 +206,7 @@ def test_the_no_ramps_tick_sets_aside_the_ramp_rules_and_a_ramp_drawn_overrules_
     assert code_scope.building_measures({}, ticked)[code_scope.RAMPS] is False
     item = _item(law, rid, {"occupancy_groups": ["R-2"]}, ticked)
     assert item["status"] == present.NOT_APPLICABLE
-    assert "(Gordium: This house has no ramps, ticked)" in item["reason"] and "rests on your statement" in item["reason"]
+    assert '("Gordium: This house has no ramps", ticked)' in item["reason"] and "rests on your statement" in item["reason"]
     # blank: asks the tick
     blank = _item(law, rid, {"occupancy_groups": ["R-2"]}, {})
     assert blank["waiting_facts"] == [code_scope.RAMPS] and code_scope.field_of(code_scope.RAMPS) == "has_none: ramp"
@@ -296,7 +296,7 @@ def test_the_ramps_clash_card_says_the_tick_is_ticked():
     clash = {"has_none": [RAMP_TICK], "ramps": [{"id": "R1"}]}
     row = _item(law, "general.bc_1012_2_slope", {"occupancy_groups": ["R-2"]}, clash)
     words = present.law_causes(row)[0]["words"]
-    assert "(it says No)" not in words and words.endswith("untick Gordium: This house has no ramps or correct the model")
+    assert "(it says No)" not in words and words.endswith('untick "Gordium: This house has no ramps" or correct the model')
 
 
 def test_a_stated_egress_balcony_increase_says_the_building_has_an_egress_balcony():
@@ -380,7 +380,7 @@ def test_a_clash_cards_headline_names_the_mark_whole():
     law = _law()
     for building, interior, rid, mark in [
             ({"occupancy_groups": ["R-2"]}, {"has_none": [RAMP_TICK], "ramps": [{"id": "R1"}]}, "general.bc_1012_2_slope",
-             code_scope.RAMPS_TICK),
+             code_scope.RAMPS_TICK_SAID),
             ({"occupancy_groups": ["R-2"], "egress_balcony_increase_taken": True, "egress_balconies": False}, None,
              "general.bc_1021_1_egress_balconies_as_corridors", "Gordium: Egress balconies")]:
         cause = present.law_causes(_item(law, rid, building, interior))[0]
@@ -423,7 +423,7 @@ def test_an_unreadable_cards_headline_names_the_mark_whole():
     row = _item(law, "general.bc_1012_2_slope", {"occupancy_groups": ["R-2"]}, {"has_none": [RAMP_TICK, RAMP_TICK]})
     cause = present.law_causes(row)[0]
     assert cause["kind"] == "fix_model"
-    assert ui_data._from_cause(cause, None)["headline"] == "Fix the model so Gordium can read it (Gordium: This house has no ramps)"
+    assert ui_data._from_cause(cause, None)["headline"] == 'Fix the model so Gordium can read it ("Gordium: This house has no ramps")'
 
 
 def test_rooms_that_cant_be_read_never_let_a_no_stand():
