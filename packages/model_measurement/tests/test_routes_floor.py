@@ -347,3 +347,18 @@ def test_a_rooms_function_is_read_trimmed_in_lower_case_and_never_none_unless_no
     assert function_of({"function": "  "}) == ""
     assert function_of({"function": 5}) == 5 and function_of({"function": ["residential"]}) == ["residential"]
     assert function_of({}) is None and function_of({"function": None}) is None and function_of(None) is None
+
+
+@pytest.mark.parametrize("outlines, why", [
+    ([{"level": "L1", "outer": rect(-21, -1, 9, 24), "inner": rect(-20, 0, 8, 23)},
+      {"level": "L1", "outer": rect(11, -1, 41, 24), "inner": rect(12, 0, 40, 23)}], "2 outlines are given for it"),
+    ([{"level": "L1", "outer": [[-21, -1], [10, 12], [41, -1], [41, 24], [10, 12], [-21, 24]],
+       "inner": rect(-20, 0, 40, 23)}], "isn't an outline of at least 3 points that encloses an area")],
+    ids=["one_outline_each_wing", "one_ring_pinched_between_wings"])
+def test_a_story_outline_in_two_parts_is_never_read_as_one_of_them(outlines, why):
+    """GOD-266: a story's outline is one simple ring, so every outline reader in routes/ (the diagonal, the areas,
+    the story places' walls) gets a Polygon. A story in two parts, as two outlines for its level or one ring drawn
+    through both wings (touching itself between them), isn't read at all, said why, never measured on one wing
+    alone (Revit's add-in sends none for a building outline in separate pieces: StoryOutlines.cs)."""
+    got = read(_with(room_on_corridor(), outlines, "story_outlines")).stories["L1"]
+    assert got.outer is None and why in got.outline_stop, got.outline_stop

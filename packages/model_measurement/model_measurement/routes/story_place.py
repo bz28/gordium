@@ -671,7 +671,7 @@ def _bare_walls(at, outlines, low) -> tuple:
     `low`: each story's lowest floor, by level id, which says which stories are below which; None where the floors
     aren't known: then every story is held alone, every wall of it needing its own spots (the stricter reading). An
     outline with no wall at all (every side shorter than WALL_LEAST, run together) counts as one bare wall (its
-    wall None)."""
+    wall None); an outline in parts (a MultiPolygon) is held part by part, so no part is ever left out (GOD-266)."""
     bare, used = [], set()
     for lid, outline in outlines.items():
         if low is None:
@@ -686,9 +686,14 @@ def _bare_walls(at, outlines, low) -> tuple:
         # round 4: a spot under a lower story's floor stood in for an upper story's corner); one under a higher
         # story's overhang is the ground beside a lower wall
         inside = unary_union(below).buffer(-SAME)
-        walls = _walls(outline)
-        if not walls:
-            bare.append((lid, None, [], 0.0))
+        # each part of an outline in parts its own (GOD-266): a part with no wall of WALL_LEAST is one bare wall,
+        # never left out because another part has walls
+        walls = []
+        for part in getattr(outline, "geoms", [outline]):
+            got = _walls(part) if not part.is_empty else []
+            if not got and not part.is_empty:
+                bare.append((lid, None, [], 0.0))
+            walls += got
         for wall in walls:
             left = wall.difference(roof) if roof is not None else wall
             for w in [g for g in getattr(left, "geoms", [left]) if not g.is_empty and g.length >= WALL_LEAST]:
@@ -820,10 +825,12 @@ def _walls(outline) -> list:
     """An outline's walls (its outer ring and a courtyard's): each straight side WALL_LEAST or longer (sides in line one
     wall: simplify(0)), and each run of shorter sides one after another (a curved wall's pieces, as Revit tessellates
     it) cut into walls of WALL_LEAST or more, so no stretch of wall is left out for being drawn in short pieces. A
-    short side alone (a jog under WALL_LEAST) needs no spot of its own, as before."""
+    short side alone (a jog under WALL_LEAST) needs no spot of its own, as before. An outline in parts (a
+    MultiPolygon: two wings joined only by the floor above, GOD-266) gives every part's walls, none left out."""
     whole = outline.simplify(0)
     out = []
-    for ring in [whole.exterior, *whole.interiors]:
+    for ring in [r for part in getattr(whole, "geoms", [whole]) if not part.is_empty
+                 for r in [part.exterior, *part.interiors]]:
         pts = list(ring.coords)[:-1]
         # started at a long side, so a run of short ones is never cut where the ring happens to begin (round 3)
         first = next((i for i, (a, b) in enumerate(zip(pts, pts[1:] + pts[:1])) if math.dist(a, b) >= WALL_LEAST), 0)
