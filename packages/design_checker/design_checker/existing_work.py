@@ -65,7 +65,7 @@ import re
 
 from model_measurement.interior import work_area as house_work_area
 from model_measurement.routes import outdoor
-from rule_format.parts import rule_result
+from rule_format.parts import UNDER_EVERY_READING, rule_result
 from rule_format.rulebook import REPO, load
 
 from . import code_scope, each_part, present
@@ -397,6 +397,9 @@ CONFIRM_TOPIC = "Existing Building Code of New York State (19 NYCRR Part 1227)"
 # a pass's line ends in the Building Code's verdict (each_part._line): turned, that word goes (the lead says the limit
 # is met), never "needs review ... complies" (review round 1, skeptic 1)
 COMPLIES_END = re.compile(r": complies(?= \(|$)")
+# a pass under every reading says its figures after the verdict (each_part._span_said, GOD-134): turned, the verdict
+# goes and the figures stay ("…: under every reading: 4.0 to 9.8 occupants"), never "needs review … complies"
+COMPLIES_SPAN = ": complies" + UNDER_EVERY_READING
 METHOD_WORDS = {"prescriptive": "prescriptive, Chapter 5", "work_area": "work area, Chapters 6 to 12",
                 "performance": "performance, Chapter 13", None: "the method not stated"}
 
@@ -1054,7 +1057,8 @@ def cause(existing: bool | None, elements=(), unread: bool = False, house: bool 
 
 
 def _turned(words, why: str) -> str:
-    return f"{why}. {COMPLIES_END.sub('', words or '')}".strip()
+    words = (words or "").replace(COMPLIES_SPAN, ":" + UNDER_EVERY_READING)
+    return f"{why}. {COMPLIES_END.sub('', words)}".strip()
 
 
 def _how_far(words, passed: bool):

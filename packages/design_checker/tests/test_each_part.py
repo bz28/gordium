@@ -627,3 +627,51 @@ def test_the_shortfall_line_reads_an_if_else_fraction_as_the_law_writes_it():
     said = checker._amount(row, {"id": "x", "check": "front_yard >= (100 / 3 if abuts_r1_district else 25)"},
                            {"front_yard": {"value": 30.0}, "abuts_r1_district": {"value": True}})
     assert said == "Front yard 30 ft, needs ≥ 100/3 ft (3.34 ft short)", said
+
+
+def test_a_pass_under_every_reading_says_the_figures_it_passes_at():
+    """GOD-134: a dead end of 5 or 18 ft passes under either answer to question 7, and its line said only "complies",
+    no figure. It says the least and the most it passes at; the status is the same (a pass)."""
+    item = _dead_end_rows(18.0, 5.0, values={"nfpa_day_care_occupancy": True, "day_care_existing": False,
+                                             "sprinklered_9_7": False, "sprinkler_supervised_9_7": False})
+    assert item["status"] == present.COMPLIES
+    assert item["reason"].endswith(": complies under every reading: corridor dead end length 5.0 to 18.0 ft"), item["reason"]
+    assert item["detail"]["line"] == item["reason"]
+
+
+def test_a_door_passing_at_its_least_and_its_most_says_both_occupant_loads():
+    """GOD-134's door: 1010.1.2.1 asks the swing only at 50 or more, and a door swinging against egress serving 4.04
+    occupants at its least and 9.71 at its most passes at both. Its line said "complies" with no number; it says
+    "complies under every reading: 4.04 to 9.8 occupants" (the least down, the most up; 4.0 would be a whole number it
+    isn't: the orchestrator's round 1, F1). Still a pass; at 40 to 60 the
+    same door is in review, its words as before (the readings' figures said in the question's words)."""
+    from rule_format.place import place
+    from rule_format.published import frozen
+    from rule_format.rulebook import REPO, joined_rulebook
+    ithaca = REPO / "regulations/jurisdictions/new_york/ithaca_city"
+    folder, book = next((f, b) for f, b in place(ithaca).inherited_rulebooks() if f.name == "new_york_state_building")
+    published = frozen(folder, book)
+    rule = next(r for r in joined_rulebook(book, published["book"])["rules"]
+                if r["id"] == "general.bc_1010_1_2_1_direction_of_swing")
+    allowed = {**ALLOWED, **published["kinds"]}
+
+    def door(least, most, swings_with_egress=False):
+        given = {"means_of_egress_door": [{"id": "d1", "name": "Door 1", "measures": {
+            "moe_door_swings_with_egress": swings_with_egress, "moe_door_swinging": True}, "readings": {"moe_door_occupant_load": [
+                {"value": least, "named": {"door_occupants_served": "rooms_that_must_pass"}},
+                {"value": most, "named": {"door_occupants_served": "rooms_that_may_pass"}}]}}]}
+        got = each_part.check_parts([copy.deepcopy(rule)], given, {"occupancy_group": "B",
+                                                                   "occupied_outdoor_areas": False}, allowed)
+        assert len(got["items"]) == 1
+        return got["items"][0]
+    item = door(4.04, 9.71)
+    assert item["status"] == present.COMPLIES
+    assert item["reason"].startswith("Door 1: ") and item["reason"].endswith(
+        ": complies under every reading: 4.04 to 9.8 occupants"), item["reason"]
+    # the live eval of 2026-12-26, L2 (D20): an exterior door swinging out passes whatever its load, so 0.0 to 63.1
+    # occupants beside "complies" said a figure past 1010.1.2.1's 50 it doesn't pass on: no figures
+    item = door(0.0, 63.075, swings_with_egress=True)
+    assert item["status"] == present.COMPLIES and item["reason"].endswith(": complies"), item["reason"]
+    item = door(40.0, 60.0)
+    assert item["status"] == present.REVIEW and "under every reading: " not in item["reason"]
+    assert "40.0 occupants" in item["reason"] and "60.0 occupants" in item["reason"], item["reason"]

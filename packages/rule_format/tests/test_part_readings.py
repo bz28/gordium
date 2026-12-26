@@ -513,6 +513,84 @@ def test_a_doors_readings_say_their_figures_the_least_down_the_most_up():
     assert ": 49.9 occupants" in words and ": 50.1 occupants" in words, words
 
 
+def test_a_pass_under_every_reading_keeps_the_figures_it_passes_at(maine):
+    """GOD-134: a row passing under every reading (a dead end of 5 or 18 ft) said no figure at all. It keeps the least
+    and the most its readings' measure takes, and the questions naming them, for its line (words only: the result
+    and the reason are as before). A fail, a mixed result and a pass on a reading to confirm keep none."""
+    rules, allowed = maine
+    rule = rules["general.nfpa_16_2_5_2_dead_end"]
+    row = row_of(rule, dead_end(18.0, 5.0), NEW_DAY_CARE, allowed)
+    assert row["outcome"] == "pass" and row["reason"] is None
+    assert row[parts.READINGS_SPAN] == {"measures": {"corridor_dead_end_length": [5.0, 18.0]}, "questions": [Q7]}
+    for lengths in ((30.0, 25.0), (30.0, 5.0)):
+        assert parts.READINGS_SPAN not in row_of(rule, dead_end(*lengths), NEW_DAY_CARE, allowed)
+    given = dead_end(18.0, 5.0)
+    given["corridor"][0]["confirm"] = {"corridor_dead_end_length": WORDS}
+    row = row_of(rule, given, NEW_DAY_CARE, allowed)
+    assert row["outcome"] == "needs_review" and parts.READINGS_SPAN not in row
+
+
+def test_a_spans_figures_are_said_in_their_questions_words_the_least_down_the_most_up():
+    """A door's occupant load in its question's own words ("4.0 to 9.8 occupants"), rounded outwards so the span never
+    reads narrower than it is; one figure where both round alike; a measure no question shows, by its name and unit."""
+    door = {"measures": {"moe_door_occupant_load": [4.14, 9.71]}, "questions": ["door_occupants_served"]}
+    assert parts.span_words(door, "means_of_egress_door") == "4.1 to 9.8 occupants"
+    door["measures"]["moe_door_occupant_load"] = [9.8, 9.8]
+    assert parts.span_words(door, "means_of_egress_door") == "9.8 occupants"
+    door["measures"]["moe_door_occupant_load"] = [9.75, 9.8]       # the least down, the most up, both one tenth
+    assert parts.span_words(door, "means_of_egress_door") == "9.7 to 9.8 occupants"
+    room = {"measures": {"space_occupant_load": [12.0, 30.25]}, "questions": ["room_occupants_passing"]}
+    assert parts.span_words(room, "space") == "12.0 to 30.3 occupants"
+    corridor = {"measures": {"corridor_dead_end_length": [5.0, 18.0]}, "questions": [Q7]}
+    assert parts.span_words(corridor, "corridor") == "corridor dead end length 5.0 to 18.0 ft"
+    assert parts.span_words(corridor, "corridor", lambda m: "dead end length") == "dead end length 5.0 to 18.0 ft"
+    story = {"measures": {"story_building_area": [4205.0, 4336.5]}, "questions": ["story_area_face"]}
+    assert parts.span_words(story, "story", lambda m: "building area") == "building area 4,205.0 to 4,336.5 sq ft"
+    # never the words of a mixed result (is_reading_words): a pass is never read as one waiting on the question
+    assert not parts.is_reading_words("Door 1: Doors: complies" + parts.UNDER_EVERY_READING + "4.0 to 9.8 occupants")
+
+
+def test_a_span_with_a_figure_that_cant_be_said_says_none():
+    """GOD-134's round 1: a reading that isn't a finite number (or is past any real figure) gives no span, never a
+    crash or a span that leaves it out."""
+    for bad in (float("nan"), float("inf"), 1e300):
+        assert parts.readings_span([({Q7: "with_door"}, {"corridor_dead_end_length": 5.0}),
+                                    ({Q7: "without_door"}, {"corridor_dead_end_length": bad})]) is None
+    assert parts.readings_span([]) is None
+
+
+def test_a_spans_figure_never_reads_on_a_whole_number_it_isnt_on_or_past_one():
+    """The orchestrator's round 1, F1: a door swinging against egress passes 1010.1.2.1 under 50 occupants; at 10 to
+    49.96 it read "10.0 to 50.0 occupants", the figure that asks the swing. A tenth that puts a figure on a whole
+    number it isn't, or past one, takes more places: 49.96 and 50.04 never read "50.0"."""
+    def said(lo, hi):
+        return parts.span_words({"measures": {"moe_door_occupant_load": [lo, hi]},
+                                 "questions": ["door_occupants_served"]}, "means_of_egress_door")
+    assert said(10.0, 49.96) == "10.0 to 49.96 occupants"
+    assert said(50.04, 60.0) == "50.04 to 60.0 occupants"
+    assert said(4.04, 9.71) == "4.04 to 9.8 occupants"         # 4.0 would be a whole number it isn't
+    assert said(10.0, 49.996) == "10.0 to 49.996 occupants"
+    for lo, hi in ((10.0, 49.96), (50.04, 60.0), (49.95, 49.99), (49.91, 50.04)):
+        assert "50.0 " not in said(lo, hi) and not said(lo, hi).startswith("50.0 "), said(lo, hi)
+    assert parts.span_figure(49.96, "up") == "49.96" and parts.span_figure(50.04, "down") == "50.04"
+    assert parts.span_figure(50.0, "up") == "50.0" and parts.span_figure(49.0, "down") == "49.0"   # exactly on one
+
+
+def test_one_figure_is_said_once_never_as_a_range():
+    """The orchestrator's round 1, F3: the least and the most the same, on a twentieth, read "4.0 to 4.1" (each rounded
+    its own way): one figure, as it is."""
+    door = {"measures": {"moe_door_occupant_load": [4.05, 4.05]}, "questions": ["door_occupants_served"]}
+    assert parts.span_words(door, "means_of_egress_door") == "4.05 occupants"
+    width = {"measures": {"corridor_dead_end_least_width": [3.75, 3.75]}, "questions": ["dead_end_gaps_width"]}
+    assert parts.span_words(width, "corridor", lambda m: "dead end least width") == "dead end least width 3.75 ft"
+
+
+def test_a_figure_within_a_ten_thousandth_of_a_whole_number_stays_on_its_own_side():
+    """The orchestrator's round 2 note: past four places, 49.99999 read "50.0000"; it reads on its own side."""
+    assert parts.span_figure(49.99999, "up") == "49.9999"
+    assert parts.span_figure(50.00001, "down") == "50.0001"
+
+
 # ---- a rule set aside only on a reading to confirm (GOD-215) -------------------------------------------------------
 
 _ON_BELOW = {"id": "t.well", "kind": "rule", "for_each": "emergency_escape_opening", "applies_when": "opening_below_grade",
@@ -556,3 +634,59 @@ def test_a_pass_that_holds_whatever_the_reading_is_a_plain_pass_and_one_on_it_ne
     assert [(r["outcome"], r["reason"]) for r in got] == [("pass", None)] and "confirm" not in got[0]
     got = rows(rule, _opening({"opening_below_grade": "R"}, opening_is_door=False), {}, {})
     assert [(r["outcome"], r["reason"]) for r in got] == [("needs_review", ON_A_READING + "R")]
+
+
+def test_a_spans_figure_never_reads_past_the_rules_own_limit():
+    """The orchestrator's round 3, F5: Table 506.2's limit for R-2, Type IV-C, no sprinklers is 44,843.75 sq ft, not a
+    whole number. A story of 44,843.72 to 44,843.74 sq ft passes, and read "44,843.7 to 44,843.8 sq ft", its most past
+    the limit. The places are those at which the figure as said still passes the rule, whatever its limit is."""
+    rule = {"id": "t.iv_c_r2_area", "kind": "rule", "for_each": "story", "title": "Area per story, R-2, IV-C",
+            "check": "story_building_area <= 44843.75", "when_none": "not_applicable"}
+    story = {"story": [{"id": "L1", "name": "Level 1", "measures": {}, "readings": {"story_building_area": [
+        {"value": 44843.72, "named": {"story_area_face": "inside"}},
+        {"value": 44843.74, "named": {"story_area_face": "outer_faces"}}]}}]}
+    row = parts.rows(rule, story, {}, {})[0]
+    assert row["outcome"] == "pass"
+    said = parts.span_words(row[parts.READINGS_SPAN], "story", lambda m: "building area")
+    assert said == "building area 44,843.72 to 44,843.74 sq ft", said
+    # far from the limit: a tenth, as before
+    story["story"][0]["readings"]["story_building_area"][1]["value"] = 40000.04
+    story["story"][0]["readings"]["story_building_area"][0]["value"] = 39000.16
+    row = parts.rows(rule, story, {}, {})[0]
+    assert parts.span_words(row[parts.READINGS_SPAN], "story", lambda m: "building area") == (
+        "building area 39,000.1 to 40,000.1 sq ft")
+
+
+_DEAD_END_1020_5 = {"id": "t.dead_end", "kind": "rule", "for_each": "corridor", "title": "Dead end",
+                    "check": "corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width",
+                    "when_none": "not_applicable"}
+
+
+def _corridor(lengths, widths=None):
+    readings = {"corridor_dead_end_length": [{"value": v, "named": {Q7: a}}
+                                             for v, a in zip(lengths, ("without_door", "with_door"))]}
+    if widths:
+        readings["corridor_dead_end_least_width"] = [{"value": v, "named": {Q7: a}}   # each width with its length
+                                                     for v, a in zip(widths, ("without_door", "with_door"))]
+    return {"corridor": [{"id": "c", "measures": {}, "readings": readings}]}
+
+
+@pytest.mark.parametrize("lengths, widths", [((21.0749, 20.5), (8.431, 8.6)), ((24.0, 21.0), (10.0, 8.5))])
+def test_a_pass_on_two_measures_given_as_readings_says_no_figures(lengths, widths):
+    """The orchestrator's round 4, F6: 1020.5's dead end, its length and its least width both readings. Two ranges lose
+    which length goes with which width, so the figures as said could fail the rule together (24 ft beside 8.5 ft:
+    24 > 2.5 × 8.5; 21.075 beside 8.43 with rounding). Such a pass says no figures, as before this PR."""
+    row = parts.rows(_DEAD_END_1020_5, _corridor(lengths, widths), {}, {})[0]
+    assert row["outcome"] == "pass"
+    assert parts.READINGS_SPAN not in row
+
+
+def test_a_figure_four_places_cant_keep_on_its_side_of_the_limit_is_never_said():
+    """The orchestrator's round 4, F7: 21.24996 ft against "< 21.25" (2.5 × 8.5 ft) read "21.2500", on the limit. Where
+    four places can't keep a figure on its side, no figure is said; one they can is said as before."""
+    rule = dict(_DEAD_END_1020_5, check="corridor_dead_end_length < 21.25")
+    row = parts.rows(rule, _corridor((21.24996, 18.0)), {}, {})[0]
+    assert row["outcome"] == "pass" and parts.READINGS_SPAN not in row
+    row = parts.rows(rule, _corridor((21.2, 18.0)), {}, {})[0]
+    assert parts.span_words(row[parts.READINGS_SPAN], "corridor", lambda m: "dead end length") == (
+        "dead end length 18.0 to 21.2 ft")
