@@ -467,25 +467,33 @@ public sealed class GroundTests
         Assert.Equal(why, read.Evidence[FakeHouse.Uid("d1")]![InteriorReader.GroundNotRead]!.GetValue<string>());
     }
 
-    /// <summary>Live session 11: a twelve-unit's Model Lines beside D21, flat at the ground 1 ft out, the ground falling
-    /// away, were taken for something standing over the ground (a model line's category is its line style, a
-    /// subcategory: never Lines, which the readers already pass over). Anything with no body (the Revit layer's Bodiless: only
-    /// curves and points) never stands over it: d1's ground and landing are read. A 3 ft wall in the same place, a body,
-    /// still refuses.</summary>
+    /// <summary>Live session 11: a twelve-unit's sketch lines beside D21 (OST_SketchLines, live session 12), flat at the
+    /// ground 1 ft out, the ground falling away, were taken for something standing over the ground. Every category here
+    /// is outside the ones the readers already pass over (Lines among them, so a plain Model Line can't tell the builds
+    /// apart): a line style's own, sketch lines, and a Generic Model of lines alone, flat at the ground or raised 1 ft
+    /// (above the ground, below the door's top). Anything with no body (the Revit layer's Bodiless: only curves and
+    /// points) never stands over it: d1's ground and landing are read. A 3 ft wall in the same place, a body, still
+    /// refuses. Each line case fails with the Bodiless filter taken out.</summary>
     [Theory]
-    [InlineData(true, 0.0)]
-    [InlineData(false, 3.0)]
-    public void A_model_line_beside_a_door_never_stands_over_the_ground_a_wall_still_does(bool line, double height)
+    [InlineData("INVALID", 0.0, true)]
+    [InlineData("OST_SketchLines", 0.0, true)]
+    [InlineData("OST_GenericModel", 0.0, true)]
+    [InlineData("OST_GenericModel", 1.0, true)]
+    [InlineData("OST_Walls", 3.0, false)]
+    public void A_model_line_beside_a_door_never_stands_over_the_ground_a_wall_still_does(string category, double up, bool line)
     {
         const double fall = 1.0 / 12;
+        Assert.DoesNotContain(category, SiteReader.NotLookedAt);
         var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5], also: h =>
         {
             var i = h.OpeningIndex("d1");
             var at = MarkerBy(h, fall, gradeMarker: false);
+            var lift = h.Fake.Place(0, 0, up) - h.Fake.Place(0, 0, 0);
             var thing = line
-                ? at with { UniqueId = "line-1", BuiltInCategory = "INVALID", Name = "Model Lines", Bodiless = true }   // a line style's own
-                : at with { UniqueId = "wall-9", BuiltInCategory = "OST_Walls", Name = "Garden wall",
-                            Box = new RevitBox(at.Box!.Min, at.Box.Max + (h.Fake.Place(0, 0, height) - h.Fake.Place(0, 0, 0))) };
+                ? at with { UniqueId = "line-1", BuiltInCategory = category, Name = "Lines beside", Bodiless = true,
+                            Box = new RevitBox(at.Box!.Min + lift, at.Box.Max + lift) }
+                : at with { UniqueId = "wall-9", BuiltInCategory = category, Name = "Garden wall",
+                            Box = new RevitBox(at.Box!.Min, at.Box.Max + lift) };
             h.Openings[i] = h.Openings[i] with { Around = [thing] };
         });
         Assert.Equal(line, Ground(read, "d1") is not null);
