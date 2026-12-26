@@ -154,9 +154,9 @@ details that matter here:
   - *27 (finished and plain spot grades):* draw the ground as it is, a Toposolid over the lot at 4 made in the first
     phase and demolished in the last, and the finished ground, one at 0 made in the last phase (two phases in the
     template, step 7). Place the four finished markers with "Place finished spot grades" and the four plain ones with
-    "Place spot grades", and set Ground from to Finished spot grades. Revit reads a marker's height from the ground
-    under it in the phase checked, never its own, so both sets read the finished ground at 0; only the finished set
-    is sent. Record scenes draws this.
+    "Place spot grades", and set Ground from to Finished spot grades. Gordium reads a marker's height from the ground
+    under it in the phase checked, never its own: the finished markers read the finished ground at 0, and the plain
+    ones, which would read it too, aren't read, since only the finished set is sent. Record scenes draws this.
   - *18 to 26 (the reading design note's scenes):* each YAML's `guards` names the row of the
     [reading design note](revit_reading_design.md) it tests; draw it with the elements that row names. 18: native
     walls, floor and roof slabs, a window, a curtain wall's mullions and panel, an in-place family, and the roof
