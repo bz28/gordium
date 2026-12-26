@@ -44,7 +44,16 @@ public sealed class SpotGradesTests
         // ground round the building, 6 ft out: building_height._sides_bare)
         Assert.DoesNotContain("each wall", SpotGrades.State(SpotKind.Finished, SpotCounts.None), StringComparison.Ordinal);
         Assert.Contains("6 ft out", SpotGrades.PickWords, StringComparison.Ordinal);
-        Assert.Contains("within 2 ft of each wall", SpotGrades.PickWords, StringComparison.Ordinal);
+        // the 2 ft markers are the Building Code stories' (story_place's ground_wall_bare: each story's own walls, an
+        // overhang's too), never promised as Ithaca zoning's: zoning is off in Revit (GOD-235) and refuses its grade
+        // plane with the corner markers beside them (GOD-253, which adds its clause when zoning turns on)
+        // and the walls under an overhang keep theirs, under it (story_place: outside each story's own outline)
+        Assert.Contains("one within 2 ft of every wall of every story, measured in plan (where an upper story overhangs: " +
+                        "outside its walls, and under it beside the walls below)", SpotGrades.PickWords, StringComparison.Ordinal);
+        // never "click outside the building": the ground under an overhang is the walls below's own
+        Assert.Contains("click the ground outside the walls.", SpotGrades.PickWords, StringComparison.Ordinal);
+        Assert.DoesNotContain("click outside the building", SpotGrades.PickWords, StringComparison.Ordinal);
+        Assert.DoesNotContain("zoning", SpotGrades.PickWords, StringComparison.Ordinal);
         // review round 5: the status bar and the title never send the architect to one spot beside each wall, and the 6 ft
         // is from the building's outermost edge (_sides_bare widens every part sent, eaves and balconies included)
         Assert.Contains("outermost edge, roof overhangs and balconies included", SpotGrades.PickWords, StringComparison.Ordinal);
