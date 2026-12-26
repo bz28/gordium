@@ -12,12 +12,12 @@ design: docs/decisions/2026-11-20_route_measurement.md.
 STAIRS_TO_DO = ("Gordium can rule out a stair, ramp or ladder within a space only where every stair is drawn (with "
                 "Gordium: These are all the stairs ticked) and each stands in a hall shared between spaces, in an exit "
                 "such a hall opens into, or in another space such a hall opens into, or where the model says there "
-                "are no stairs (Gordium: This house has no stairs); and only where it says there are no ramps, "
-                "alternating tread devices or ship ladders "
-                "(Gordium: This house has no ramps, Gordium: This house has no alternating tread devices, Gordium: "
-                "This house has no ship ladders), since where one of those stands isn't read yet. \"No stairs\" isn't "
-                "taken where the model shows the building may have another story or floor: a second level not marked "
-                "Gordium: Not a story, rooms or an enclosed area with no room on another level, rooms' floors at "
+                "are no stairs (\"Gordium: This house has no stairs\" ticked); and only where it says there are no "
+                "ramps, alternating tread devices or ship ladders "
+                "(\"Gordium: This house has no ramps\", \"Gordium: This house has no alternating tread devices\" and "
+                "\"Gordium: This house has no ship ladders\" ticked), since where one of those stands isn't read yet. "
+                "\"No stairs\" isn't taken where the model shows the building may have another story or floor: a "
+                "second level not marked Gordium: Not a story, rooms or an enclosed area with no room on another level, rooms' floors at "
                 "different heights (more than 1/2 in apart), a floor a story's height above or below the ground "
                 "stated (or a step, 8 1/4 in, above the ground given at its openings), or a story count of two or "
                 "more (stated "
@@ -391,6 +391,8 @@ STOPS = {
                          "isn't known",
     "ground_wall_bare": "{count} wall(s) of the building have no spot grade within 2 ft: the ground there, and so the "
                         "grade plane, isn't known",
+    "levels_ground_bare": "{count} wall(s) of the building lack a spot grade within 2 ft outside each end: the "
+                          "lowest and highest ground around the building aren't known",
     "place_no_rooms": "no story has rooms with a floor elevation",
     "place_description": "the model isn't read whole ({reasons}): a story may be missing",
     "place_levels_not_all": "the model doesn't list every one of its levels (one with nothing drawn on it, an open "

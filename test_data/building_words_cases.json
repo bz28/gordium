@@ -1,0 +1,84 @@
+{
+  "about": "Building words (Linear GOD-164). Each noun case is a use word and the noun said for it: the add-in's SetupWords.Noun (C#, BuildingWordsTests) and model_measurement.building_words.noun (Python, test_building_words) both read them, so the two agree. Each words case is the add-in's SetupWords.InBuildingWords (C#): a tick's quoted name is never reworded. A words case marked claim is a has-none claim's words, which the checker says of the building too (building_words.of_building, Python): both give the same.",
+  "cases": [
+    {
+      "words": "This house has no stairs",
+      "noun": "building",
+      "expected": "This building has no stairs"
+    },
+    {
+      "words": "This house has no stairs",
+      "noun": "house",
+      "expected": "This house has no stairs"
+    },
+    {
+      "words": "House rules: the house and its lot",
+      "noun": "building",
+      "expected": "Building rules: the building and its lot"
+    },
+    {
+      "words": "the model says the house has no basements",
+      "noun": "building",
+      "expected": "the model says the building has no basements"
+    },
+    {
+      "words": "a ramp (unless \"Gordium: This house has no ramps\" is ticked)",
+      "noun": "building",
+      "expected": "a ramp (unless \"Gordium: This house has no ramps\" is ticked)"
+    },
+    {
+      "words": "the law's \"a one family house or a two-family house\" and the house",
+      "noun": "building",
+      "expected": "the law's \"a one family house or a two-family house\" and the building"
+    },
+    {
+      "words": "the townhouse and the houses and a house-like shed",
+      "noun": "building",
+      "expected": "the townhouse and the houses and a building-like shed"
+    },
+    {
+      "words": "an odd \"quote and the house",
+      "noun": "building",
+      "expected": "an odd \"quote and the house"
+    },
+    {
+      "words": "",
+      "noun": "building",
+      "expected": ""
+    },
+    {
+      "words": "the model says the house has no basements",
+      "noun": "building",
+      "expected": "the model says the building has no basements",
+      "claim": true
+    },
+    {
+      "words": "the model says the house has no basements",
+      "noun": "house",
+      "expected": "the model says the house has no basements",
+      "claim": true
+    }
+  ],
+  "nouns": [
+    {
+      "use": "one_family_detached",
+      "expected": "house"
+    },
+    {
+      "use": "two_family_detached",
+      "expected": "house"
+    },
+    {
+      "use": "multiple_family",
+      "expected": "building"
+    },
+    {
+      "use": "day_care_center",
+      "expected": "building"
+    },
+    {
+      "use": null,
+      "expected": "building"
+    }
+  ]
+}
