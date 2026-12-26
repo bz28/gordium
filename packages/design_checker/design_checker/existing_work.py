@@ -451,6 +451,12 @@ CH10_ASK_WHY = ("Stated a change of occupancy under the work area method, but {w
                 "(1011.5.1, 1011.5.2), so until both are stated the Building Code's rows need review. State every group "
                 "the building had before the work (Gordium: Previous occupancy groups) and has after it (Gordium: "
                 "Occupancy groups)")
+# the groups after the change stated but not read (they disagree with what else is stated: egress's held line, GOD-259;
+# a wording skeptic, round 4): restating them changes nothing, so the fix is the held line's own
+CH10_HELD_WHY = ("Stated a change of occupancy under the work area method, but {what}: Chapter 10 holds the means of "
+                 "egress to the Building Code by Table 1011.5's hazard categories of the groups before and after the "
+                 "change (1011.5.1, 1011.5.2), so until both are stated and read the Building Code's rows need review. "
+                 "{before}Correct the groups after it, or the facts they disagree with, as \"{line}\" says")
 
 
 @functools.lru_cache(maxsize=1)
@@ -766,12 +772,18 @@ def chapter_10_words(existing, method, building, values, lift, interior=None,
         elif held and key != PREVIOUS:
             # the groups after the change are stated, but held: the facts contradict them (egress.check's
             # groups_contradicted line says which; GOD-259), never "not stated"
-            what.append(f"{name} are held because the facts contradict them (see \"{HELD_LINE}\")")
+            what.append(f"{name} are stated but not read, because they disagree with what else is stated (see "
+                        f"\"{HELD_LINE}\")")
         elif not said["before" if key == PREVIOUS else "after"]:
             what.append(f"{name} aren't stated")
         else:
             continue
         fields.append(field)
+    if held and "occupancy_groups" in [k for k in GROUPS_SAID if GROUPS_SAID[k][1] in fields]:
+        before = ("State every group the building had before the work (Gordium: Previous occupancy groups), and "
+                  if GROUPS_SAID[PREVIOUS][1] in fields else "")
+        return "", CH10_HELD_WHY.format(what="; ".join(what), before=before,
+                                        line=HELD_LINE).replace("and Correct", "and correct"), fields
     return "", CH10_ASK_WHY.format(what="; ".join(what)), fields
 
 

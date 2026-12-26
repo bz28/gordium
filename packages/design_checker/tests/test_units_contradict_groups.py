@@ -577,5 +577,21 @@ def test_the_existing_building_code_says_why_the_groups_are_held():
     text = json.dumps(result)
     assert "Gordium doesn't read the stated occupancy groups: Group R-3 is stated, but the rooms' unit marks" in text
     # Chapter 10's own words say the groups after the change are held, never "aren't stated" (the coordinator, round 4)
-    assert "the groups after it are held because the facts contradict them" in text
+    assert "the groups after it are stated but not read, because they disagree with what else is stated" in text
+    assert "Correct the groups after it, or the facts they disagree with" in text
     assert "the groups after it aren't stated" not in text
+
+
+def test_chapter_10_held_words_ask_for_the_held_lines_fix():
+    # a wording skeptic, round 4: restating held groups changes nothing; the groups before, if missing, still asked
+    from design_checker import existing_work as ew
+    _, ask, _ = ew.chapter_10_words(True, "work_area", {"change_of_occupancy": True,
+                                                       "previous_occupancy_groups": ["R-3"]}, {}, None, None, held=True)
+    assert "stated but not read" in ask and "aren't stated" not in ask and "State every group" not in ask
+    assert ask.endswith('Correct the groups after it, or the facts they disagree with, as "The occupancy groups '
+                        'disagree with what else is stated" says')
+    _, ask, _ = ew.chapter_10_words(True, "work_area", {"change_of_occupancy": True}, {}, None, None, held=True)
+    assert "State every group the building had before the work (Gordium: Previous occupancy groups), and correct" in ask
+    _, plain, _ = ew.chapter_10_words(True, "work_area", {"change_of_occupancy": True,
+                                                         "previous_occupancy_groups": ["R-3"]}, {}, None, None)
+    assert "the groups after it aren't stated" in plain and plain.endswith("(Gordium: Occupancy groups)")
