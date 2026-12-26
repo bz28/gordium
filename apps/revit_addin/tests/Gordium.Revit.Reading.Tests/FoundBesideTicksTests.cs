@@ -174,11 +174,26 @@ public sealed class FoundBesideTicksTests
         // shown, the pane says so (review round 9: an early return said "no view" where one did)
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("var opened = ResultsPane.OpenViewShowing(uidoc, doc, ids);", flow, StringComparison.Ordinal);
-        Assert.Contains("uidoc.ShowElements(ids);\n            if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)\n                                    ? NoViewShows : NoViewShowsNoLevel);", flow, StringComparison.Ordinal);
-        // the line names nothing as tried (Gordium tries only some views, and Revit's search may have been answered No):
-        // only what to do next (orchestrator checks of #659)
-        Assert.Contains("internal const string NoViewShows = \"Selected, but Gordium found no view that shows it. If Revit asked to search its closed views and you answered No, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.\";", flow, StringComparison.Ordinal);
-        Assert.Contains("internal const string NoViewShowsNoLevel = \"Selected, but Gordium found no view that shows it, and couldn't read its level. If Revit asked to search its closed views and you answered No, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.\";", flow, StringComparison.Ordinal);
+        Assert.Contains("uidoc.ShowElements(ids);", flow, StringComparison.Ordinal);
+        // shown: the earlier "no view" line clears (live eval of #659, session 13: it stayed through Shows that worked);
+        // not shown: said whole, never cut at three lines with the rest in a tooltip (same eval)
+        Assert.Contains("if (opened || ResultsPane.ShowsAny(uidoc, doc, ids))\n                ResultsPane.Unsay(ShowView.NothingShownLines);\n            else\n                ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)\n                                    ? ShowView.NoViewShows : ShowView.NoViewShowsNoLevel, whole: true);", flow, StringComparison.Ordinal);
+        Assert.Equal(2, flow.Split("ResultsPane.Say(ShowView.RevitShowedNone);").Length - 1);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
+        Assert.Contains("if (ShowView.IsOneOf(_status.Text, lines))\n            Say(\"\", announce: false);", view, StringComparison.Ordinal);
+        Assert.Contains("internal static void Unsay(IReadOnlyList<string> lines) => Ui(() => _view?.Unsay(lines));", pane, StringComparison.Ordinal);
+        Assert.Equal([ShowView.NoViewShows, ShowView.NoViewShowsNoLevel, ShowView.RevitShowedNone], ShowView.NothingShownLines);
+        Assert.True(ShowView.IsOneOf(ShowView.NoViewShows, ShowView.NothingShownLines));
+        Assert.True(ShowView.IsOneOf(ShowView.RevitShowedNone + " Saved, but …", ShowView.NothingShownLines));   // Save's warning after it
+        Assert.False(ShowView.IsOneOf("Checked 14:32 · no result changed", ShowView.NothingShownLines));
+        Assert.False(ShowView.IsOneOf("", ShowView.NothingShownLines));
+        Assert.False(ShowView.IsOneOf(null, ShowView.NothingShownLines));
+        Assert.False(ShowView.IsOneOf("Selected", ShowView.NothingShownLines));
+        // the line names nothing as tried (Gordium tries only some views, and Revit's search may have been cancelled): only
+        // what to do next, in Revit's own button names, OK and Cancel (orchestrator checks and live eval 13 of #659)
+        Assert.Equal("Selected, but Gordium found no view that shows it. If Revit asked to search its closed views and you chose Cancel, Show again and choose OK. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.", ShowView.NoViewShows);
+        Assert.Equal("Selected, but Gordium found no view that shows it, and couldn't read its level. If Revit asked to search its closed views and you chose Cancel, Show again and choose OK. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.", ShowView.NoViewShowsNoLevel);
+        Assert.DoesNotContain("answer Yes", flow + ShowView.NoViewShows, StringComparison.Ordinal);
         Assert.DoesNotContain("no plan of its level or 3D view shows it", flow, StringComparison.Ordinal);
         // each view tried on its own: one that throws is passed over, and the next tried (orchestrator check of #659)
         Assert.Contains("return ShowView.FirstOpened(ShowView.Order(Candidates(doc), level), id =>", pane, StringComparison.Ordinal);

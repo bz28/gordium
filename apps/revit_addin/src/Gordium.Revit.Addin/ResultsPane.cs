@@ -391,6 +391,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>A line in the panel (a click's result, a problem), when the panel exists. From any thread.</summary>
     internal static void Say(string words) => Ui(() => _view?.Say(words));
 
+    /// <summary>Clears the pane's line when it is one of <paramref name="lines"/>, and no other line. From any
+    /// thread.</summary>
+    internal static void Unsay(IReadOnlyList<string> lines) => Ui(() => _view?.Unsay(lines));
+
     /// <summary>Save's warning (null: none) for the project <paramref name="project"/> (its key), kept through the check
     /// the Save begins and said with the line it ends on while that project is shown (CheckAgainState.Notice: review
     /// round 1 of #616). From any thread.</summary>

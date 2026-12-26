@@ -1186,14 +1186,6 @@ internal static class SetupRun
         ui.Idling += OnIdle;
     }
 
-    /// <summary>Said when Show ends with no view showing what it was asked to show (the element stays selected). It names
-    /// nothing as tried (orchestrator check of #659: Gordium tries only some views, of the most common level, and Revit's
-    /// search may have been answered No), only what to do next.</summary>
-    internal const string NoViewShows = "Selected, but Gordium found no view that shows it. If Revit asked to search its closed views and you answered No, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.";
-
-    /// <summary>The same, when its level wasn't read: that, said too, is what differs.</summary>
-    internal const string NoViewShowsNoLevel = "Selected, but Gordium found no view that shows it, and couldn't read its level. If Revit asked to search its closed views and you answered No, Show again and answer Yes. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.";
-
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the
     /// results' own Show: ResultsPane.OpenViewShowing, the design pass, screen 4: "its plan opens, then it is selected and
     /// zoomed to"; the walkthrough of 19 Dec: Revit's own search of the closed views took seconds), then its elements
@@ -1221,17 +1213,21 @@ internal static class SetupRun
         try
         {
             uidoc.ShowElements(ids);
-            if (!opened && !ResultsPane.ShowsAny(uidoc, doc, ids))
+            // shown: an earlier Show's "no view" line goes (live eval of #659, session 13: it stayed through later Shows
+            // that worked, and a step change); not shown: said whole, since it's what to do next (it was cut at three lines)
+            if (opened || ResultsPane.ShowsAny(uidoc, doc, ids))
+                ResultsPane.Unsay(ShowView.NothingShownLines);
+            else
                 ResultsPane.Say(ids.Any(id => doc.GetElement(id) is { } el && RevitMarks.LevelIdOf(doc, el) != ElementId.InvalidElementId)
-                                    ? NoViewShows : NoViewShowsNoLevel);
+                                    ? ShowView.NoViewShows : ShowView.NoViewShowsNoLevel, whole: true);
         }
         catch (Autodesk.Revit.Exceptions.ApplicationException)
         {
-            ResultsPane.Say("Selected; Revit found no view that shows them.");
+            ResultsPane.Say(ShowView.RevitShowedNone);
         }
         catch (InvalidOperationException)
         {
-            ResultsPane.Say("Selected; Revit found no view that shows them.");
+            ResultsPane.Say(ShowView.RevitShowedNone);
         }
         ResultsPane.Reveal(ui);
     });

@@ -82,6 +82,26 @@ public static class ShowView
         return [.. plans.Select(v => v.Id), .. threeD.Select(v => v.Id)];
     }
 
+    /// <summary>Said when Show ends with no view showing what it was asked to show (the element stays selected). It names
+    /// nothing as tried (orchestrator check of #659: Gordium tries only some views, of the most common level, and Revit's
+    /// search may have been cancelled), only what to do next; Revit's prompt's buttons are OK and Cancel (live eval of #659,
+    /// session 13).</summary>
+    public const string NoViewShows = "Selected, but Gordium found no view that shows it. If Revit asked to search its closed views and you chose Cancel, Show again and choose OK. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.";
+
+    /// <summary>The same, when its level wasn't read: that, said too, is what differs.</summary>
+    public const string NoViewShowsNoLevel = "Selected, but Gordium found no view that shows it, and couldn't read its level. If Revit asked to search its closed views and you chose Cancel, Show again and choose OK. Otherwise it may be hidden in every view (for example by Visibility/Graphics, its phase or the view range), or there's no plan of its level or 3D view yet.";
+
+    /// <summary>Said when Revit's own Show fails outright.</summary>
+    public const string RevitShowedNone = "Selected; Revit found no view that shows them.";
+
+    /// <summary>Every line a Show says when nothing ended up shown: a later Show that shows it clears them.</summary>
+    public static readonly IReadOnlyList<string> NothingShownLines = [NoViewShows, NoViewShowsNoLevel, RevitShowedNone];
+
+    /// <summary>Whether the pane's line <paramref name="line"/> is one of <paramref name="lines"/> (followed or not by
+    /// Save's warning, which the pane adds after it), so a Show that worked clears it and no other line.</summary>
+    public static bool IsOneOf(string? line, IEnumerable<string> lines) =>
+        line is { Length: > 0 } && lines.Any(l => l.Length > 0 && line.StartsWith(l, StringComparison.Ordinal));
+
     /// <summary>The first view in <paramref name="order"/> that <paramref name="open"/> opens (true: it shows the elements
     /// and is now the active view), each tried on its own: one that throws an exception <paramref name="skips"/> names (a
     /// view Revit won't open from here) is passed over, and the next tried (orchestrator check of #659: one view's
