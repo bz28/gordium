@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 
 from . import formula
+from .readings import formula_only, overruled
 from .formula import EvaluationError, FormulaError, MissingMeasure
 
 PARTS_FILE = Path(__file__).with_name("parts.yaml")
@@ -538,6 +539,20 @@ def _none_outcome(rule: dict, values: dict, allowed: dict) -> str:
 
 
 def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
+    """_rows' rows, each needing review where an answer overrules one of the rule's own readings (GOD-198): the "none"
+    row and a not applicable too (its formula is written to the reading), with the answer and the reading as its
+    reason, never the formula's."""
+    got = _rows(rule, parts, values, allowed)
+    why = overruled(rule)
+    if why:
+        for r in got:
+            for k in ("bound_facts", WAITS_ON, QUESTION_FIRST, "confirm"):   # what would settle the formula: none
+                r.pop(k, None)
+            r.update(outcome="needs_review", reason=why, unknown=[], overruled=True)
+    return got
+
+
+def _rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
     """The rule's rows: one per part (with `within`: per part, grouped under the part it sits in; a part it sits in
     with none of them gets one row, the rule's when_none), never none at all.
 
@@ -1377,6 +1392,7 @@ def worked_example(rule: dict, ex: dict, allowed: dict):
     rows (each part's id, the id of the part it sits in, and its result). Two versions of a rule decide an example
     the same way only if these are equal (the drafter's test of whether a number decides anything)."""
     from .rulebook import outcome
+    rule = formula_only(rule)               # the formula as written: an answer never changes what an example shows
     if not is_part_rule(rule):
         return outcome(rule, ex.get("given") or {}, allowed)
     got = rows(rule, ex.get("parts"), ex.get("given") or {}, allowed)

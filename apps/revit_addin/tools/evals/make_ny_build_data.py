@@ -277,10 +277,20 @@ def ithaca_rd() -> dict:
                           f"{cell['lot_depth']} (Inputs!B3 says 'rectangular'); its edge y = 0 is the street "
                           f"({_rel(facts_file)} street_line {facts['street_line']}). Its area is 6,570 sf, not the "
                           f"spreadsheet's typed {m['lot_area']} ({cell['lot_area']}): docs/discrepancies_with_architects.md 2.5"},
-        "spot_grades": [{"at": [_r(x), _r(y), facts["grade_elevation"]],
-                         "source": f"the flat ground at {facts['grade_elevation']} ({_rel(facts_file)} lot_facts."
-                                   "ground_is_flat, grade_elevation), marked 1 ft outside the middle of each wall "
+        # finished spot grades (GOD-218), an eval assumption: the spreadsheet states only flat ground at its elevation,
+        # which the same design's Rhino check takes as the architect's grade plane; Revit says it by finished markers,
+        # read when Ground from says Finished spot grades (plain ones are the ground as it is, never finished)
+        "spot_grades": [{"at": [_r(x), _r(y), facts["grade_elevation"]], "finished": True,
+                         "source": f"EVAL ASSUMPTION: the flat ground at {facts['grade_elevation']} ({_rel(facts_file)} lot_facts."
+                                   "ground_is_flat, grade_elevation) taken as finished, as the Rhino check takes flat ground "
+                                   "stated with its elevation; marked 1 ft outside the middle of each wall "
                                    "(the reader takes a wall's spot grade within 2 ft of it)"} for x, y in spots],
+        # the ground the markers stand on: the reader takes each marker's height from the ground under it, never its own
+        # (GOD-218, live 2026-12-25), so a marker with no Toposolid under it refuses the check
+        "toposolid": {"points": [[_r(x), _r(y), facts["grade_elevation"]] for x, y in
+                                 [(0, 0), (width, 0), (width, depth), (0, depth)]],
+                      "source": f"EVAL ASSUMPTION: the flat ground at {facts['grade_elevation']} ({_rel(facts_file)} "
+                                "lot_facts.ground_is_flat, grade_elevation) over the whole lot, under the spot grades"},
         "plan": "x east along the street from the lot's left (west) corner, y north from the street, feet",
         "made_from": {"tool": TOOL, "sources": [{"file": _rel(f), "sha256": _sha(f)} for f in (design_file, facts_file)]},
         "not_drawn": {
@@ -298,10 +308,11 @@ def ithaca_rd() -> dict:
             {"what": "The roof a 12 in flat slab (a Revit floor) whose top is the 35 ft height",
              "why": "the spreadsheet's house is a box; a roof's thickness isn't given",
              "effect": "none: the height is measured to the top"},
-            {"what": "The flat ground drawn as four spot grades at 0, 1 ft outside each wall",
-             "why": "the Revit reader reads the ground only from spot-grade markers (Gordium: Ground from); "
-                    "spreadsheet_design_model_facts.yaml states the ground flat at 0",
-             "effect": "none: every marker is at 0"}],
+            {"what": "The flat ground drawn as a flat Toposolid at 0 over the lot, with four finished spot grades on it, "
+                     "1 ft outside each wall",
+             "why": "the Revit reader reads the ground from spot-grade markers (Gordium: Ground from), each at the "
+                    "ground's height under it; spreadsheet_design_model_facts.yaml states the ground flat at 0",
+             "effect": "none: the ground is at 0 under every marker"}],
         "stats": {"walls": 4, "doors": 0, "windows": 0, "rooms": 0},
     }
 
@@ -375,6 +386,9 @@ def apartment() -> dict:
                 "source": f"apartment.yaml lot {a['lot']}: a stand-in, its south edge (y = {ly0:g}) the street"},
         "spot_grades": [{"at": [_r(x), _r(y), a["ground"]], "source": "apartment.yaml ground: flat, 1 ft outside each "
                                                                       "wall's middle"} for x, y in spots],
+        # the ground the markers stand on: each marker's height is read from the ground under it (GOD-218)
+        "toposolid": {"points": [[_r(x), _r(y), a["ground"]] for x, y in _rect(a["lot"])],
+                      "source": "apartment.yaml ground: flat over the whole lot, under the spot grades"},
         "plan": "x east, y north from the inside face of the south wall, feet",
         "made_from": {"tool": TOOL, "sources": [{"file": _rel(f), "sha256": _sha(f)}]},
         "not_drawn": {"stairs": "the two exit stair enclosures are drawn as rooms only: no Building Code rule here reads a "

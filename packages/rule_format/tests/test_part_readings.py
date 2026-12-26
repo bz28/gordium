@@ -130,7 +130,7 @@ def test_two_values_under_one_answer_need_review(maine):
 # --- a measure standing on Gordium's reading (route note decision 1a, amended 2026-11-21: `confirm`) -----------------
 
 SPRINKLERED_NEW = {**NEW_DAY_CARE, "sprinklered_9_7": True, "sprinkler_supervised_9_7": True}
-WORDS = "Gordium's reading · confirm with the architects: a closet ... (cl through k; open question 11)"
+WORDS = "Gordium's reading · yours to confirm: a closet ... (cl through k; open question 11)"
 
 
 def story_with(confirm, **measures):

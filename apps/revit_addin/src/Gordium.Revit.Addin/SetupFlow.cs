@@ -80,11 +80,13 @@ internal static class SetupRun
         _streetWords = EdgeWords.OfMark(kept, RevitRead.LotLines(doc), RevitRead.InternalToShared(doc), doc.Application.VertexTolerance);
         // a kept edge (text Gordium wrote) no property line has any more: the form waits for a new pick, as the check would
         _streetOnLot = kept is not null && StreetEdges.Parse(kept) is not null ? _streetWords is not null : null;
+        _spots = GradeMarkers.Count(doc);                    // the Ground row says them (GOD-218)
         return Screen();
     }
 
     private static string? _streetWords;
     private static bool? _streetOnLot;
+    private static SpotCounts _spots = SpotCounts.None;
 
     private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides,
                                                              SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace, AddressNow(), PlaceNow()),
@@ -104,7 +106,8 @@ internal static class SetupRun
                                                              // and while the model's state no event marks is as read
                                                              _doc is not null && Readings.TryGetValue(Key(_doc), out var none)
                                                                  ? NoneReadings.Current(none, _model!, Draft,
-                                                                       none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null);
+                                                                       none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null)
+                                                  with { Spots = _spots };
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -574,6 +577,8 @@ internal static class SetupRun
         Redraw: Redraw)
     {
         SelectHere = (uids, done) => Select(uids, say: false, done),
+        PlaceSpots = PlaceSpots,
+        ShowRoomsHere = ShowRooms,
         // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
         // refused) back to step 3, which says what was saved; refused, the page stays and the pane says why
         // its own answers not saved written with it (walkthrough test16), then forgotten from the draft
@@ -1013,6 +1018,16 @@ internal static class SetupRun
         }
         var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
         uidoc.Selection.SetElementIds(ids);
+        var opened = PropertiesShown(ui);
+        if (say)
+            ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
+        done?.Invoke(ids.Count);
+    });
+
+    /// <summary>Properties opened when it is reported closed, and the form kept in front (as <see cref="Select(IReadOnlyList{string})"/>
+    /// says why): whether it was opened.</summary>
+    private static bool PropertiesShown(UIApplication ui)
+    {
         var opened = false;
         try
         {
@@ -1028,10 +1043,148 @@ internal static class SetupRun
             ResultsPane.BringToFront(ui);                                  // Properties shown in front of it: the form back in front
         else
             ResultsPane.Reveal(ui);
-        if (say)
-            ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
-        done?.Invoke(ids.Count);
+        return opened;
+    }
+
+    /// <summary>Whether a room is of the plan's phase: null when either phase can't be read (then taken as drawn: the
+    /// line never says a phase differs unless it is read to).</summary>
+    private static bool? SamePhase(Autodesk.Revit.DB.Architecture.Room room, ViewPlan plan)
+    {
+        var mine = room.get_Parameter(BuiltInParameter.ROOM_PHASE_ID)?.AsElementId();
+        var its = plan.get_Parameter(BuiltInParameter.VIEW_PHASE)?.AsElementId();
+        return mine is null || its is null || mine == ElementId.InvalidElementId || its == ElementId.InvalidElementId ? null : mine == its;
+    }
+
+    /// <summary>How far past the rooms (and their tags) the plan is zoomed to, each way (ft): a bedroom's width, about
+    /// 10 ft, so the walls around it are in view, which is where an enclosure's gap is found (a wall off Room Bounding,
+    /// a missing separation line) (GOD-236).</summary>
+    internal const double RoomsZoomMargin = 10.0;
+
+    /// <summary>The rooms Gordium can't read shown (GOD-236). A room not enclosed or redundant has no outline, so selecting
+    /// it highlights nothing (its fill and reference lines are off by default): the plan of the level most of them are
+    /// on is opened, they are selected with their room tags in it (a tag shows where its room is), and the plan is
+    /// zoomed to a box around their placement points and tags, <see cref="RoomsZoomMargin"/> past them; Properties as
+    /// Select. Nothing in the model changes.</summary>
+    private static void ShowRooms(IReadOnlyList<string> uids, Action<RoomsShown> done) => ResultsPane.Post("Show them", ui =>
+    {
+        var press = ++_roomsShown;            // a later press's line is never overwritten by an earlier one's (cold review of #719)
+        if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
+        {
+            ResultsPane.Say("Switch to the project being set up to select its elements.");
+            return;
+        }
+        var rooms = uids.Select(u => doc.GetElement(u)).OfType<Autodesk.Revit.DB.Architecture.Room>().ToList();
+        if (rooms.Count == 0)
+        {
+            uidoc.Selection.SetElementIds(new List<ElementId>());
+            done(new RoomsShown(0, 0, 0, null, false, false, false, true));
+            return;
+        }
+        var level = ShowView.LevelOf(rooms.Select(r => r.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
+        var here = rooms.Where(r => level is { } lv && r.LevelId?.Value == lv).ToList();
+        // a plan draws a room when it is of the room's phase (a room shows only in views of its own phase); read from the
+        // phases, never from what the view's elements give back: a room with no outline may be in none (cold review of #719)
+        bool Draws(ViewPlan v) => here.Any(r => SamePhase(r, v) != false);
+        var plan = level is { } on && here.Count > 0 ? ResultsPane.OpenPlanOf(uidoc, doc, on, Draws) : null;
+        var tags = new List<Autodesk.Revit.DB.Architecture.RoomTag>();
+        if (plan is not null)
+        {
+            var mine = here.Select(r => r.Id).ToHashSet();
+            tags = [.. new FilteredElementCollector(doc, plan.Id).OfCategory(BuiltInCategory.OST_RoomTags).WhereElementIsNotElementType()
+                .OfType<Autodesk.Revit.DB.Architecture.RoomTag>().Where(t => t.TaggedLocalRoomId is { } id && mine.Contains(id))];
+        }
+        uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);
+        var points = here.Select(r => (r.Location as LocationPoint)?.Point)
+            .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
+        var opened = PropertiesShown(ui);
+        var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
+        var drawn = plan is not null && Draws(plan);
+        var tagged = here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id));
+        void Say(bool zoomed)
+        {
+            if (press == _roomsShown)
+                done(new RoomsShown(rooms.Count, here.Count, tagged, name, plan is not null, zoomed, opened, drawn));
+        }
+        if (plan is null || points.Count == 0)
+        {
+            Say(false);
+            return;
+        }
+        var m = RoomsZoomMargin;
+        ZoomThenSay(ui, uidoc, plan.Id, new XYZ(points.Min(p => p.X) - m, points.Min(p => p.Y) - m, points[0].Z),
+                    new XYZ(points.Max(p => p.X) + m, points.Max(p => p.Y) + m, points[0].Z), Say);
     });
+
+    /// <summary>How many of Revit's idle passes the rooms' zoom is checked over before the line is said: the first zooms
+    /// again where the zoom didn't hold, the second reads it (GOD-236).</summary>
+    internal const int ZoomPasses = 2;
+
+    /// <summary>The rooms' Show presses so far: only the latest press's line is said.</summary>
+    private static int _roomsShown;
+
+    /// <summary>The plan zoomed to the box, and <paramref name="said"/> told whether it holds. A plan opened in the same
+    /// call as the zoom takes Revit's own saved zoom after it (live eval of #719, 2026-12-25, session 7: 2 of 2 tries; a
+    /// second press zoomed), so the zoom is tried now, then on Revit's next idle pass again where it didn't hold, and the
+    /// view's corners read on the pass after (ShowView.ZoomHolds): the line says zoomed only when they hold the box.</summary>
+    private static void ZoomThenSay(UIApplication ui, UIDocument uidoc, ElementId planId, XYZ lo, XYZ hi, Action<bool> said)
+    {
+        UIView? View() => uidoc.GetOpenUIViews().FirstOrDefault(v => v.ViewId == planId);
+        // compared along the plan's own axes: a plan turned to true north, or with a turned crop, has its zoom corners
+        // diagonal in model X and Y (cold review of #719); the box's four corners and the zoom's two, in the view's frame
+        bool Holds()
+        {
+            if (View()?.GetZoomCorners() is not { Count: >= 2 } c || uidoc.Document.GetElement(planId) is not Autodesk.Revit.DB.View plan)
+                return false;
+            var (right, up) = (plan.RightDirection, plan.UpDirection);
+            XYZ[] box = [lo, new XYZ(hi.X, lo.Y, lo.Z), hi, new XYZ(lo.X, hi.Y, lo.Z)];
+            double R(XYZ p) => p.DotProduct(right);
+            double U(XYZ p) => p.DotProduct(up);
+            return ShowView.ZoomHolds(box.Min(R), box.Min(U), box.Max(R), box.Max(U), R(c[0]), U(c[0]), R(c[1]), U(c[1]));
+        }
+        void Zoom() => View()?.ZoomAndCenterRectangle(lo, hi);
+        try
+        {
+            Zoom();
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            // Revit wouldn't zoom now: tried again on the next pass
+        }
+        var pass = 0;
+        void OnIdle(object? sender, Autodesk.Revit.UI.Events.IdlingEventArgs e)
+        {
+            bool? zoomed = null;
+            try
+            {
+                pass++;
+                if (pass < ZoomPasses)
+                {
+                    if (!Holds())
+                        Zoom();
+                    e.SetRaiseWithoutDelay();
+                }
+                else
+                    zoomed = Holds();
+            }
+            catch (Exception)                 // the view or project closed, or Revit wouldn't read it: never said zoomed, and
+            {                                 // the handler always taken off (nothing escapes Revit's Idling event, as App's)
+                zoomed = false;
+            }
+            if (zoomed is { } z)
+            {
+                ui.Idling -= OnIdle;
+                try
+                {
+                    said(z);
+                }
+                catch (Exception x)           // never out of Revit's Idling event (as App.OnIdling)
+                {
+                    Trial.Log("show_rooms_failed", new Dictionary<string, object?> { ["error"] = x.Message });
+                }
+            }
+        }
+        ui.Idling += OnIdle;
+    }
 
     /// <summary>A list page's row clicked: the level plan that shows it opened first when the active view doesn't (the
     /// results' own Show: ResultsPane.OpenViewShowing, the design pass, screen 4: "its plan opens, then it is selected and
@@ -1066,6 +1219,48 @@ internal static class SetupRun
             ResultsPane.Say("Selected; Revit found no view that shows them.");
         }
         ResultsPane.Reveal(ui);
+    });
+
+    /// <summary>The Ground row's Place (GOD-218): Revit's pick of the ground (a Toposolid or an older topography surface,
+    /// never a floor: SpotGrades.Ground) until Esc, each click placing a marker of <paramref name="kind"/> at the point Revit gives (its
+    /// elevation the ground's: nothing typed), at once, so the architect sees each one. The session is one undo step (a
+    /// transaction group assimilated at the end; Ben's call, default chosen: placed at once, a proposed exception to the
+    /// Setup flow's decision 2, docs/decisions/2026-12-25_placing_spot_grades.md). Nothing else is written; the form
+    /// keeps the architect's choices not saved.</summary>
+    private static void PlaceSpots(SpotKind kind) => ResultsPane.Post("Place spot grades", ui =>
+    {
+        if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
+        {
+            ResultsPane.Say(SpotGrades.SwitchToIt);
+            return;
+        }
+        if (!GradeMarkers.AnyGround(doc))
+        {
+            ResultsPane.Say(SpotGrades.NoSurface);
+            return;
+        }
+        if (DesignOption.GetActiveDesignOptionId(doc) != ElementId.InvalidElementId)
+        {
+            ResultsPane.Say(SpotGrades.InOption);       // review round 5: markers belong to the main model
+            return;
+        }
+        var log = new Dictionary<string, object?> { ["document"] = doc.Title, ["kind"] = kind.ToString() };
+        var placed = 0;
+        try
+        {
+            placed = GradeMarkers.PlaceByPicks(uidoc, kind, log);
+        }
+        finally
+        {
+            // recounted however placing ended: a failure keeps the markers already placed (review round 1), and the
+            // form, hidden under the picking card while they were placed, never heard of them
+            log["placed"] = placed;
+            Trial.Log("setup", log);
+            if (_doc is { IsValidObject: true } still)
+                _spots = GradeMarkers.Count(still);
+            Redraw();
+        }
+        ResultsPane.Say(SpotGrades.Done(kind, placed));
     });
 
     /// <summary>The street edge picked on the plan: Revit's pick (its words and confirmation, on Revit's thread), in a

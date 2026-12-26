@@ -22,6 +22,10 @@ internal sealed record SetupHandlers(
     Action ProjectInformation,
     Action Redraw)
 {
+    /// <summary>The Ground row's Place button (GOD-218): Revit's picks of the ground, each placing a spot-grade marker of
+    /// the set Ground from names, at once, the session one undo step (SetupRun.PlaceSpots).</summary>
+    public Action<SpotKind> PlaceSpots { get; init; } = _ => { };
+
     /// <summary>A tab chosen: "" for Project, <see cref="SetupView.RoomsTab"/> or <see cref="SetupView.CodesTab"/>.</summary>
     public Action<string> Tab { get; init; } = _ => { };
 
@@ -38,6 +42,11 @@ internal sealed record SetupHandlers(
     /// were found and selected, and runs only when the selection was made (never while another document is active: the
     /// pane's top says to switch; review round 2).</summary>
     public Action<IReadOnlyList<string>, Action<int>> SelectHere { get; init; } = (_, _) => { };
+
+    /// <summary>The rooms Gordium can't read shown (GOD-236): selected with their tags, the plan of the level most are
+    /// on opened and zoomed to them (they have no outline, so a selection alone highlights nothing); the callback gets
+    /// what was done, and runs only when the selection was made, as <see cref="SelectHere"/>'s.</summary>
+    public Action<IReadOnlyList<string>, Action<RoomsShown>> ShowRoomsHere { get; init; } = (_, _) => { };
 
     /// <summary>A list page's Accept (GOD-21's list pages, Ben 2026-12-19): the list's key, Gordium's suggestions written
     /// now as one undo step (as Accept), and the words step 3 says once they are written whole ("Saved 2 picks in Escape

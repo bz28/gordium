@@ -22,8 +22,8 @@ def main() -> int:
                 "lot_arcs": {str(k): a for k, a in c.lot_arcs(scene).items()}, "others": c.others(scene),
                 "open_lots": sorted(c.open_lots(scene)), "picked": c.picked(scene), "group": bool(scene.get("group")),
                 # the facts Revit can send and its own rows (conformance.UNSENDABLE, by_host): never a fact
-                # the add-in can't send (scene 07's grade_is)
-                "spots": c.spot_grades(scene), "facts": c.facts(scene, HOST),
+                # the add-in can't send (none today: GOD-218 PR 2 sends scene 07's grade_is)
+                "spots": c.spot_grades(scene), "finished": c.finished_spot_grades(scene), "facts": c.facts(scene, HOST),
                 "steps": {step: {"solids": c.solids(scene, step),
                                  "verdicts": c.expected_verdicts(scene, step, host=HOST),
                                  # a host that says where each left-out object stands (left_out[].outline)

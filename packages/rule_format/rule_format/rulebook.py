@@ -27,6 +27,7 @@ from pathlib import Path
 
 import yaml
 
+from .readings import formula_only, overruled
 from . import fixed_on, formula, parts
 from .formula import EvaluationError, FormulaError, MissingMeasure
 
@@ -146,6 +147,10 @@ def _kinds(allowed: dict, extra: dict | None = None) -> dict:
 def _outcome(rule: dict, values: dict, allowed: dict[str, set], extra: dict | None = None) -> str:
     """outcome() itself, for one set of values: the whole building's, or (parts.part_outcome) one part's, with
     `extra` describing the part's own measures."""
+    if overruled(rule):
+        # an answer overrules one of the rule's own readings, which its formula is written to: no result of the
+        # formula's is taken (pass, fail, not applicable, met) until Gordium's rule is updated to it (GOD-198)
+        return "needs_review"
     kinds = _kinds(allowed, extra)
     try:
         if "applies_when" in rule:
@@ -1412,7 +1417,8 @@ def validate(rulebook, ctx: Context) -> list[str]:
         if rid in seen:
             problems.append(f"{rid}: duplicate id")
         seen.add(rid)
-    return problems
+    from .readings import also_decides_problems
+    return problems + also_decides_problems(rules, ctx.kinds())
 
 
 def _list_of_dicts(rule, key):
@@ -1532,10 +1538,10 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
             p.append(f"example {n}: unknown district {given['district']!r}")
         elif ex.get("expect") not in OUTCOMES:
             p.append(f"example {n}: expect must be one of {OUTCOMES}")
-        elif not per_part and not p and (got := outcome(rule, given, ctx.allowed())) != ex["expect"]:
+        elif not per_part and not p and (got := outcome(formula_only(rule), given, ctx.allowed())) != ex["expect"]:
             p.append(f"example {n}: expected {ex['expect']}, got {got}")
     if per_part:
-        p += parts.examples_problems(rule, examples or [], ctx.allowed(), run=not p)
+        p += parts.examples_problems(formula_only(rule), examples or [], ctx.allowed(), run=not p)
     p += _drafted_check_problems(rule, examples or [], ctx, run=not p)
 
     p += rule_revision_problems(rule.get("revised", []))
@@ -1710,7 +1716,8 @@ SOURCE_RANKS = {1: "the city's code or charts", 2: "the City's own interpretatio
                 3: "the NYS Uniform Code, IBC or IRC and their commentary", 4: "other places' codes"}
 PENDING = "pending"     # why_open of a question not researched yet starts with it: "pending the 2026-10-20 research pass"
 RESEARCH_FIELDS = {"question", "searched", "sources", "why_open", "readings", "report"}
-FINDING_FIELDS = {"id", "question", "kind", "answer", "sources", "strength", "confirm_with", "still_open", "report"}
+FINDING_FIELDS = {"id", "question", "kind", "answer", "sources", "strength", "confirm_with", "still_open", "report",
+                  "also_decides"}   # also_decides: the other rules whose result a reading settles (readings.py)
 SLUG = re.compile(r"[a-z][a-z0-9_]*")
 
 
@@ -1820,6 +1827,8 @@ def research_problems(entry: dict, ctx: Context) -> list[str]:
             continue
         if x["question"] in questions:
             p.append(f"{where}: the question is still in open_questions; a question is open or found, not both")
+        if "also_decides" in x and entry.get("kind") not in KINDS:
+            p.append(f"{where}: only a rule's reading has 'also_decides' (the other rules whose result it settles)")
         if "id" in x and not (isinstance(x["id"], str) and SLUG.fullmatch(x["id"])):
             p.append(f"{where}: 'id' (what measurement code calls it) is lowercase_with_underscores")
         if not (isinstance(x["answer"], str) and x["answer"].strip()):
@@ -1896,7 +1905,53 @@ def _answer_problems(answers, ctx: Context, entry: dict | None = None) -> list[s
             p.append(f"answered_by must be a reviewer in regulations/reviewers.yaml, not {a['answered_by']!r}")
         elif not isinstance(a["answered_on"], datetime.date):
             p.append("answered_on must be a date (YYYY-MM-DD)")
+        elif near := _near_reading(a["question"], entry):
+            # an answer is matched to its reading by its question, word for word (readings.py): one a slip away from
+            # a reading's question (a space, a case, a misspelt word) would leave the formula's result standing
+            # unseen (GOD-198 review round 2). An open question answered leaves the entry's list, so an answer's
+            # question may be none of those it still asks; only a near miss of a reading's is refused
+            p.append(f"an answer's question {a['question'][:60]!r} is a near miss of reading {near!r}'s question; "
+                     "copy that question word for word")
+    asked = [a.get("question") for a in answers if isinstance(a.get("question"), str)]
+    if len(set(asked)) != len(asked):          # one answer per question: the row shows it, and its reason quotes it
+        p.append("a question is answered twice; keep one answer per question")
     return p
+
+
+NEAR_MISS = 2   # letters apart (after case, spaces and punctuation are set aside) at or under which a question
+                # reads as a slip of a reading's: a typo, a doubled space, a dropped "?". Two questions a word or more
+                # apart ("side yard", "rear yard") are different questions; one a letter apart ("13D", "13R") can't
+                # be told from a slip, so is refused, loudly (rewording it passes), never left to miss its reading
+
+
+def _plain_question(q: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", "", q.casefold()).split())
+
+
+def _letters_apart(a: str, b: str, most: int) -> int:
+    """The edit distance between a and b, or most + 1 once it is past `most`."""
+    if abs(len(a) - len(b)) > most:
+        return most + 1
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (x != y))
+        if min(row) > most:
+            return most + 1
+    return row[-1]
+
+
+def _near_reading(question: str, entry: dict):
+    """The id (or question) of the reading whose question `question` is a slip of (NEAR_MISS letters or fewer apart
+    once case, spaces and punctuation are set aside, but not the same words). None when it is one word for word, or
+    near none."""
+    asked = [(x.get("id") or x["question"], x["question"]) for x in entry.get("findings") or []
+             if isinstance(x, dict) and x.get("kind") == "reading" and isinstance(x.get("question"), str)]
+    if any(q == question for _, q in asked):
+        return None
+    plain = _plain_question(question)
+    return next((i for i, q in asked if _letters_apart(plain, _plain_question(q), NEAR_MISS) <= NEAR_MISS), None)
 
 
 def validate_terms(entries, ctx: Context, schema: str) -> list[str]:

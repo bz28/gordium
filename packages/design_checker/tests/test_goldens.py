@@ -344,3 +344,53 @@ def test_written_listings_are_one_value_per_line_and_read_back_as_written(tmp_pa
     # a listing no law gives any more is taken away when written again
     goldens.write({}, tmp_path, listings={})
     assert goldens.stored_listings(tmp_path) == {}
+
+
+def _a_published_place(repo: Path) -> tuple[Path, Path]:
+    """A repo holding one place's rulebook and a certificate of it as publish writes it, current: the certificate's
+    hashes made by published's own readers, so published.stale finds nothing until a file changes."""
+    from rule_format import published
+    folder = repo / "regulations" / "jurisdictions" / "new_york" / "ithaca_city"
+    book = folder / "5_zoning_rules" / "R-1b.yaml"
+    book.parent.mkdir(parents=True)
+    book.write_text("district: R-1b\nrules: []\n", encoding="utf-8")
+    (repo / "packages").mkdir()
+    rel = lambda p: p.relative_to(repo).as_posix()          # noqa: E731
+    cert = {"format": published.FORMAT, "law": rel(folder), "book": published._book_now(book, repo)[0],
+            "inputs": {n: published._sha(repo / n) for n in published._folder_inputs(folder, repo)},
+            "validator": {}, "listed": {n: published._listing(repo / n) for n in published._always_listed(folder, repo)},
+            "repo_names": {}, "result": {"problems": []}, "outside_repo_reads": []}
+    path = published.certificate_path(folder, book)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(cert), encoding="utf-8")
+    return folder, book
+
+
+def test_a_rule_file_edited_without_publishing_stops_the_check_once_before_any_case(tmp_path, monkeypatch, capsys):
+    """GOD-248: after a main merge changed rule files, --check failed 229 cases with "R-1b.yaml doesn't pass the rule
+    checks", the goldens fine. A stale certificate is named once, before any case runs, and never republished."""
+    from rule_format import published
+    repo = tmp_path / "repo"
+    folder, book = _a_published_place(repo)
+    monkeypatch.setattr(published, "published_folders", lambda repo=REPO: [(folder, book)])
+    published_calls = []
+    monkeypatch.setattr(published, "ensure", lambda missing_only=False, repo=REPO: published_calls.append(missing_only) or [])
+    monkeypatch.setattr(published, "publish", lambda f: (_ for _ in ()).throw(AssertionError("republished")))
+    monkeypatch.setattr(goldens, "REPO", repo)
+    ran = []
+    monkeypatch.setattr(goldens, "run", lambda only="", listings=None: ran.append(only) or {})
+    monkeypatch.setattr(goldens, "law_listings", lambda: {})
+    monkeypatch.setattr(goldens, "check", lambda texts, **k: [])
+    assert goldens.stale_certificates(repo) == []                   # current: the check goes on to its cases
+    assert goldens.main(["--check"]) == 0 and ran == [""]
+    ran.clear()
+    capsys.readouterr()
+    book.write_text("district: R-1b\nrules: []\n# edited after the publish\n", encoding="utf-8")
+    assert goldens.stale_certificates(repo) == ["regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-1b.yaml"]
+    assert goldens.main(["--check"]) == 1
+    said = capsys.readouterr().out
+    one = "certificate stale for regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-1b.yaml: run python -m rule_format publish"
+    assert said.count(one) == 1, said
+    assert ran == []                                                # no case run, so none reported
+    assert published_calls == [True, True]                          # only the missing ones ever published
+    assert published.stale(folder, book, repo)                       # and the stale one left as it was

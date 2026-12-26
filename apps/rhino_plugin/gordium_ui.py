@@ -959,6 +959,8 @@ def show_detail(parts):
         url = c["link"]
         link.Click += logic.guard(lambda s, e, u=url: Rhino.UI.Dialogs.ShowMessage(u, "Gordium") if not _open(u) else None, "open the link")
         d.AddRow(link)
+    for text in split["readings"]:          # Gordium's readings the result rests on, each as one to confirm (GOD-184)
+        d.AddRow(_wide(text, size=11))
     if split["worked"] or split["worked_quotes"]:       # How it's worked out: collapsed until opened, then kept open
         toggle = ef.LinkButton()
         toggle.Text = ("▾ " if parts.get("worked_out") else "▸ ") + logic.WORKED_OUT
