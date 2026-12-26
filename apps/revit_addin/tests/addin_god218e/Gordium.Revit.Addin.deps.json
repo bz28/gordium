@@ -1,0 +1,56 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "Gordium.Revit.Addin/1.0.0": {
+        "dependencies": {
+          "Gordium.Revit.Reading": "1.0.0",
+          "Gordium.Worker": "1.0.0"
+        },
+        "runtime": {
+          "Gordium.Revit.Addin.dll": {}
+        }
+      },
+      "Gordium.Revit.Reading/1.0.0": {
+        "dependencies": {
+          "Gordium.Worker": "1.0.0"
+        },
+        "runtime": {
+          "Gordium.Revit.Reading.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Gordium.Worker/1.0.0": {
+        "runtime": {
+          "Gordium.Worker.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Gordium.Revit.Addin/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Gordium.Revit.Reading/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Gordium.Worker/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

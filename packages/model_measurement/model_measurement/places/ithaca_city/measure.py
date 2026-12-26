@@ -2296,7 +2296,7 @@ def _measure(site: dict, facts: dict) -> dict[str, dict]:
                 # where spot grades were placed: existing ground with no level given at all keeps "isn't given", PR #18)
                 if (facts.get("grade_is") == "existing" and facts.get("grade_from") == "spot"
                         and out[name].get("reason") == stop("no_ground")):
-                    out[name] = _missing(name, why_ground)
+                    out[name] = _missing(name, stop("existing_spots_unread"))
                 continue
             as_is = out[name].get("value")     # what the ground as it is gives: shown, never decides (no reading)
             as_is_readings = sorted({r["value"] for r in out[name].get("readings") or [] if r.get("value") is not None})

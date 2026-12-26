@@ -105,7 +105,8 @@ def ground_of(facts: dict | None, unsafe_flat: str | None = None) -> dict:
     used (the zoning measuring's own flat_assumption_unsafe), or None."""
     facts = facts or {}
     if facts.get("grade_is") == "existing":
-        return {"none": Stop("ground_existing").reason}
+        # the words follow the source, as the zoning stop's (model_measurement/stops.py existing_spots)
+        return {"none": Stop("ground_existing_spots" if facts.get("grade_from") == "spot" else "ground_existing").reason}
     points = facts.get("grade_points")
     if points:
         # spot grades are finished ground only where the host says so: Revit's "Finished spot grades", or ground the

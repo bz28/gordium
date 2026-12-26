@@ -323,7 +323,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         {
             var h = Plain(true, topo, out var o);
             var said = await Assert.ThrowsAsync<ReadRefusedException>(() => ProjectCheck.PrepareAsync(o, h.Model(), new WorkerLeftOut(client), place: Here));
-            Assert.Contains("\"Gordium: Spot grades are finished ground\" is Yes, but the ground under it isn't read as the finished ground", said.Message, StringComparison.Ordinal);
+            Assert.Contains("\"Gordium: Spot grades are finished ground\" is Yes, but Gordium: Toposolid is finished ground", said.Message, StringComparison.Ordinal);
         }
         var no = Plain(false, true, out var o2);
         var (prepared, existing) = await Check(no, o2);
@@ -333,7 +333,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
             // the existing-ground stop's words, never "the ground level isn't given" (skeptics, 2026-12-25)
             var row = existing.Items.Single(i => i.Id == id);
             Assert.Equal(Verdict.NeedsReview, row.Status);
-            Assert.Contains("spot grades stated not the finished ground", row.Reason, StringComparison.Ordinal);
+            Assert.Contains("not measured: the spot grades are stated not the finished ground", row.Reason, StringComparison.Ordinal);
             Assert.DoesNotContain("ground level isn't given", row.Reason, StringComparison.Ordinal);
         }
     }

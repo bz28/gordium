@@ -405,7 +405,7 @@ public static class SiteReader
         };
     }
 
-    private static string NotFinishedLead => $"\"{Marks.SpotGradesFinished.Name}\" is Yes, but the ground under it isn't read as the finished ground: ";
+    private static string NotFinishedLead => $"\"{Marks.SpotGradesFinished.Name}\" is Yes, but ";
 
     /// <summary>Each marker where it stands in plan, at the ground's height there (internal coordinates): the ground of
     /// the design checked, by the rule the pick places by (<see cref="GroundReader.SpotAt"/>, which <see cref="SpotGrades.GroundAt"/>
@@ -452,8 +452,10 @@ public static class SiteReader
         }
         // the lead says what is wrong: the height not known, or (all of them read, the ground not known to be finished)
         // the ground not the finished ground's (skeptic on the words, 2026-12-25)
-        var lead = refused.All(r => r.Why.StartsWith(NotFinishedLead, StringComparison.Ordinal))
-            ? "on ground not read as the finished ground" : "where the ground's height isn't known";
+        // (round 6: some not finished and some not known: the finished ground's height isn't known at any of them)
+        var notFinishedCount = refused.Count(r => r.Why.StartsWith(NotFinishedLead, StringComparison.Ordinal));
+        var lead = notFinishedCount == refused.Count ? "on ground not read as the finished ground"
+                 : notFinishedCount > 0 ? "where the finished ground's height isn't known" : "where the ground's height isn't known";
         if (refused.Count > 0)      // each reason once, with the markers it holds for (a reason of the whole model once)
             throw new ReadRefusedException(
                 $"{(refused.Count == 1 ? "a grade marker stands" : $"{refused.Count} grade markers stand")} {lead}: " +

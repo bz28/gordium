@@ -926,7 +926,8 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         {
             var refused = (await Assert.ThrowsAsync<ReadRefusedException>(() => Site(model, Stated("finished")))).Message;
             Assert.StartsWith("a grade marker stands on ground not read as the finished ground: the one at (", refused, StringComparison.Ordinal);
-            Assert.Contains($"\"{Marks.SpotGradesFinished.Name}\" is Yes, but the ground under it isn't read as the finished ground: ", refused, StringComparison.Ordinal);
+            Assert.Contains($"\"{Marks.SpotGradesFinished.Name}\" is Yes, but ", refused, StringComparison.Ordinal);
+            Assert.DoesNotContain("is Yes, but the ground under it", refused, StringComparison.Ordinal);   // round 6: never doubled
             Assert.Contains(words, refused, StringComparison.Ordinal);
             Assert.Contains($"set \"{Marks.ToposolidFinished.Name}\" Yes on Project Information if the Toposolid is the finished ground, " +
                             $"or answer \"{Marks.SpotGradesFinished.Name}\" No", refused, StringComparison.Ordinal);
@@ -943,6 +944,10 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
                               PhaseDemolished: "new", PhaseCreated: "existing")]);
         Assert.Contains("no existing ground is drawn where the marker stands",
             (await Assert.ThrowsAsync<ReadRefusedException>(() => Site(elsewhere, Stated("finished")))).Message, StringComparison.Ordinal);
+        // round 6: one marker off the ground and one on ground not read as finished: the lead covers both truly
+        var mixed = FakeRevit.WithGrounds(House(Marker("on", GordiumMark.SpotGrade, 7, x: 20), Marker("off", GordiumMark.SpotGrade, 7, x: 500)), [Slope()]);
+        Assert.StartsWith("2 grade markers stand where the finished ground's height isn't known: ",
+            (await Assert.ThrowsAsync<ReadRefusedException>(() => Site(mixed, Stated("finished")))).Message, StringComparison.Ordinal);
         // two grounds under the marker: refused whatever is stated
         var two = Marked(FakeRevit.WithGrounds(plain, [Slope("a"), Slope("b") with { Triangles = [.. Slope().Triangles!.Select(t =>
             new GroundTriangle(t.A with { Z = t.A.Z - 2 }, t.B with { Z = t.B.Z - 2 }, t.C with { Z = t.C.Z - 2 }))] }]), true);

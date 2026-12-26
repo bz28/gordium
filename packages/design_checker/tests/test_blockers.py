@@ -31,6 +31,7 @@ def test_every_route_reason_is_decided_once():
     ("no_ground", {}, "you"),
     # Revit's plain spot grades not stated finished: the architect answers the Spot grades question (GOD-218 round 5)
     ("ground_spots_not_finished", {}, "you"),
+    ("ground_existing_spots", {}, "you"),
 ])
 def test_a_route_reason_is_known_by_its_words_and_owned_as_the_table_says(key, blanks, owner):
     words = Stop(key, **{k: v for k, v in blanks.items()}).reason if "{" in STOPS[key] else STOPS[key]
