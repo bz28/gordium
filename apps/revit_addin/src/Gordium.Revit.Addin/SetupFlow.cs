@@ -1017,15 +1017,28 @@ internal static class SetupRun
             return;
         }
         var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
-        uidoc.Selection.SetElementIds(ids);
-        var opened = PropertiesShown(ui);
+        var opened = PropertiesShown(ui);                        // the panes first, the selection last (GOD-265)
+        SelectLast(uidoc, ids);
         if (say)
             ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
         done?.Invoke(ids.Count);
     });
 
+    /// <summary>The pane's own selection made, as the last thing Gordium does to Revit's window in that call (GOD-265, live
+    /// session 13), marked the pane's own first (PaneExtras.OwnSelection, as the results' Show), so the selection strip
+    /// leaves it be. Setup's Show, as the first action after a model was opened, set the selection in the model but Revit's
+    /// window didn't take it up (no count, no Modify tab, nothing highlighted) until a click in the view; the results' Show
+    /// selected at once. The suspected cause, one of the differences between the two: Setup showed a pane after setting
+    /// the selection (Reveal, Properties, BringToFront), the results' Show never does. Every Setup selection of elements
+    /// goes through here, after any pane is shown.</summary>
+    private static void SelectLast(UIDocument uidoc, List<ElementId> ids)
+    {
+        PaneExtras.OwnSelection(ids);
+        uidoc.Selection.SetElementIds(ids);
+    }
+
     /// <summary>Properties opened when it is reported closed, and the form kept in front (as <see cref="Select(IReadOnlyList{string})"/>
-    /// says why): whether it was opened.</summary>
+    /// says why): whether it was opened. Called before the selection is made (<see cref="SelectLast"/>).</summary>
     private static bool PropertiesShown(UIApplication ui)
     {
         var opened = false;
@@ -1076,7 +1089,7 @@ internal static class SetupRun
         var rooms = uids.Select(u => doc.GetElement(u)).OfType<Autodesk.Revit.DB.Architecture.Room>().ToList();
         if (rooms.Count == 0)
         {
-            uidoc.Selection.SetElementIds(new List<ElementId>());
+            uidoc.Selection.SetElementIds(new List<ElementId>());   // nothing to show: cleared, as before (never marked the pane's own)
             done(new RoomsShown(0, 0, 0, null, false, false, false, true));
             return;
         }
@@ -1093,10 +1106,10 @@ internal static class SetupRun
             tags = [.. new FilteredElementCollector(doc, plan.Id).OfCategory(BuiltInCategory.OST_RoomTags).WhereElementIsNotElementType()
                 .OfType<Autodesk.Revit.DB.Architecture.RoomTag>().Where(t => t.TaggedLocalRoomId is { } id && mine.Contains(id))];
         }
-        uidoc.Selection.SetElementIds([.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);
+        var opened = PropertiesShown(ui);                        // the panes first, the selection last (GOD-265)
+        SelectLast(uidoc, [.. rooms.Select(r => r.Id), .. tags.Select(t => t.Id)]);
         var points = here.Select(r => (r.Location as LocationPoint)?.Point)
             .Concat(tags.Select(t => (t.Location as LocationPoint)?.Point)).OfType<XYZ>().ToList();
-        var opened = PropertiesShown(ui);
         var name = level is { } lid && doc.GetElement(new ElementId(lid)) is Level lvl && !string.IsNullOrWhiteSpace(lvl.Name) ? lvl.Name.Trim() : null;
         var drawn = plan is not null && Draws(plan);
         var tagged = here.Count(r => tags.Any(t => t.TaggedLocalRoomId == r.Id));
@@ -1204,8 +1217,9 @@ internal static class SetupRun
             ResultsPane.Say(RoomsMarks.NoneFound);
             return;
         }
+        ResultsPane.Reveal(ui);                                    // the form in view first, the selection last (GOD-265)
         ResultsPane.OpenViewShowing(uidoc, doc, ids);              // the element's level plan first, as the results' Show
-        uidoc.Selection.SetElementIds(ids);
+        SelectLast(uidoc, ids);
         try
         {
             uidoc.ShowElements(ids);
@@ -1218,7 +1232,6 @@ internal static class SetupRun
         {
             ResultsPane.Say("Selected; Revit found no view that shows them.");
         }
-        ResultsPane.Reveal(ui);
     });
 
     /// <summary>The Ground row's Place (GOD-218): Revit's pick of the ground (a Toposolid or an older topography surface,
