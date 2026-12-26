@@ -37,7 +37,8 @@ internal sealed record SetupHandlers(
     /// (<see cref="SetupSummary.ConfirmedKey"/>), then the next screen.</summary>
     public Action<SetupPage, bool> ConfirmBooks { get; init; } = (_, _) => { };
 
-    /// <summary>Selects elements as Select does, saying nothing at the pane's top: the screen says it beside what was
+    /// <summary>"Show in model": selects elements and zooms to them, their level plan opened first, as Zoom does (GOD-265),
+    /// saying nothing at the pane's top: the screen says it beside what was
     /// clicked (Ben's walkthrough of step 3, 2026-12-19: the long line pushed the screen down). The callback gets how many
     /// were found and selected, and runs only when the selection was made (never while another document is active: the
     /// pane's top says to switch; review round 2).</summary>

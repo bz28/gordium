@@ -499,7 +499,7 @@ internal sealed class RoomsStep : ISetupStep
         all.Click += (_, _) => _do.AcceptList(l.Key, taken, ListPages.AcceptSaid(_screen, _draft, l.Key, taken, 0, SetupWrites.Accept(taken).Count, RoomsMarks.PlainName(l)));
         _foot.Children.Add(all);
         if (l.Unset.Count > 0)
-            _foot.Children.Add(ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n), $"Selects the {l.Unset.Count} not set in Revit"));
+            _foot.Children.Add(ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n), $"Selects the {l.Unset.Count} not set in Revit and zooms to them"));
         // each suggestion with what it rests on, no Accept of its own: the foot's Accept all is the page's one (Ben)
         foreach (var sug in l.Suggestions)
         {
@@ -545,8 +545,8 @@ internal sealed class RoomsStep : ISetupStep
         inside.Children.Add(Muted(l.IfBlank, top: 8, wrap: true));
         if (l.Unset.Count > 0)
             _foot.Children.Add(ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n),
-                l.PerType ? $"Selects every element of the types not set ({l.Unset.Count}): set it once per type with Edit Type in Properties"
-                          : $"Selects the {l.Unset.Count} not set in Revit: set them together in Properties"));
+                l.PerType ? $"Selects every element of the types not set ({l.Unset.Count}) and zooms to them: set it once per type with Edit Type in Properties"
+                          : $"Selects the {l.Unset.Count} not set in Revit and zooms to them: set them together in Properties"));
         return inside;
     }
 
@@ -561,7 +561,8 @@ internal sealed class RoomsStep : ISetupStep
         return tag;
     }
 
-    /// <summary>"Show in model": selects <paramref name="ids"/> in Revit, then says what it selected at the foot of
+    /// <summary>"Show in model": selects <paramref name="ids"/> in Revit and zooms to them (their level plan opened first,
+    /// as Show; GOD-265: on a model just opened only a zoom gets a selection taken up), then says what it selected at the foot of
     /// <paramref name="under"/> (one such line at a time; said there, never at the pane's top).</summary>
     private C.Button ShowButton(IReadOnlyList<string> ids, C.Panel under, Func<int, string> said, string tip)
     {
@@ -604,7 +605,7 @@ internal sealed class RoomsStep : ISetupStep
         inside.Children.Add(tags);
         // already set: the line says what was selected, never to set them (review round 2)
         if (l.SavedIds.Count > 0)
-            _foot.Children.Add(ShowButton(l.SavedIds, inside, n => RoomsMarks.SelectedSavedLine(l, n), $"Selects the {l.SavedIds.Count} holding these values in Revit"));
+            _foot.Children.Add(ShowButton(l.SavedIds, inside, n => RoomsMarks.SelectedSavedLine(l, n), $"Selects the {l.SavedIds.Count} holding these values in Revit and zooms to them"));
         return inside;
     }
 
@@ -817,7 +818,7 @@ internal sealed class RoomsStep : ISetupStep
         if (select.Count > 0)
             buttons.Children.Add(ShowButton(select, inside,
                 n => needs && line is not null ? RoomsMarks.SelectedLine(line, n) : line is not null ? RoomsMarks.SelectedSavedLine(line, n) : RoomsMarks.NoneFound,
-                needs ? $"Selects the {select.Count} not set in Revit" : $"Selects the {select.Count} holding these values in Revit"));
+                needs ? $"Selects the {select.Count} not set in Revit and zooms to them" : $"Selects the {select.Count} holding these values in Revit and zooms to them"));
         if (list.Key == RoomsMarks.SleepingKey && SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)
             inside.Children.Add(Muted(leftOut, top: 4));        // the rooms the button leaves out, named (their names say sleeping)
         // the rooms not on this list because Gordium can't read them: a bedroom never just vanishes (GOD-221)
@@ -1305,7 +1306,7 @@ internal sealed class RoomsStep : ISetupStep
         var select = needs ? line.Unset : line.SavedIds;
         if (select.Count > 0)
             _foot.Children.Add(ShowButton(select, drop, n => needs ? RoomsMarks.SelectedLine(line, n) : RoomsMarks.SelectedSavedLine(line, n),
-                needs ? $"Selects the {select.Count} not set in Revit" : $"Selects the {select.Count} holding these values in Revit"));
+                needs ? $"Selects the {select.Count} not set in Revit and zooms to them" : $"Selects the {select.Count} holding these values in Revit and zooms to them"));
         foreach (var n in line.Notes.Concat(line.Sources))      // each set one's source after the notes (GOD-74)
             drop.Children.Add(Muted(n, top: 3, wrap: true));
         inside.Children.Add(drop);                            // on its page, no drop-down (Ben, 2026-12-19)

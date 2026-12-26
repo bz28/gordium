@@ -169,7 +169,7 @@ public sealed class RoomsMarksTests
         Assert.Contains("RoomsMarks.SelectedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
         Assert.DoesNotContain("RoomsMarks.SelectedLine(l),", Env.SetupUi, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        var select = flow[flow.IndexOf("private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done)", StringComparison.Ordinal)..];
+        var select = flow[flow.IndexOf("private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done, bool show)", StringComparison.Ordinal)..];
         Assert.True(select.IndexOf("return;", StringComparison.Ordinal) < select.IndexOf("done?.Invoke(ids.Count);", StringComparison.Ordinal));
     }
 
