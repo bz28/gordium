@@ -203,8 +203,9 @@ public sealed class EuropaSetupTests
     /// <summary>GOD-265 (live session 13): Setup's Show, as the first action after a model was opened, zoomed but selected
     /// nothing (no count, no Modify tab) while the results' Show selected at once. Setup brought its pane (or Properties)
     /// forward after setting the selection; the results' Show never does. Every Setup selection is now made last, through
-    /// one helper that marks it the pane's own, as the results' Show; no pane is shown after it in the same call (the
-    /// suspected cause: the live check of GOD-265 decides).</summary>
+    /// one helper that marks it the pane's own, as the results' Show; no pane is shown after it in the same call. Live
+    /// session 14: that fixed Show, but not "Show in model" (Select, no zoom), so the helper also redraws the active view
+    /// after the selection (suspected: Revit takes a selection up once its view is driven; the live check decides).</summary>
     [Fact]
     public void Setup_selects_last_after_any_pane_is_shown_as_the_results_show_does()
     {
@@ -216,6 +217,13 @@ public sealed class EuropaSetupTests
         var last = Method(flow, "private static void SelectLast(UIDocument uidoc, List<ElementId> ids)");
         var own = last.IndexOf("PaneExtras.OwnSelection(ids);", StringComparison.Ordinal);
         Assert.True(own > 0 && own < last.IndexOf("uidoc.Selection.SetElementIds(ids);", StringComparison.Ordinal), "marked the pane's own before it is set");
+        // then the view redrawn (live session 14: "Show in model", Select N's own Select, which never zooms, was still not
+        // taken up on a model just opened; suspected: Revit takes a selection up once its view is driven): a line of code
+        // (never a comment), after the selection, and never a zoom
+        var set = last.IndexOf("uidoc.Selection.SetElementIds(ids);", StringComparison.Ordinal);
+        var redraw = System.Text.RegularExpressions.Regex.Match(last, @"\n\s+uidoc\.RefreshActiveView\(\);");
+        Assert.True(redraw.Success && redraw.Index > set, "the active view redrawn after the selection is set");
+        Assert.DoesNotContain("ShowElements", last, StringComparison.Ordinal);
         var shows = new[] { "ResultsPane.Reveal(ui)", "PropertiesShown(ui)", "ResultsPane.BringToFront(ui)" };
         foreach (var signature in new[]
                  {

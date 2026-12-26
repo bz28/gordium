@@ -1030,11 +1030,26 @@ internal static class SetupRun
     /// window didn't take it up (no count, no Modify tab, nothing highlighted) until a click in the view; the results' Show
     /// selected at once. The suspected cause, one of the differences between the two: Setup showed a pane after setting
     /// the selection (Reveal, Properties, BringToFront), the results' Show never does. Every Setup selection of elements
-    /// goes through here, after any pane is shown.</summary>
+    /// goes through here, after any pane is shown.
+    /// <para>Then the active view is redrawn (live session 14). Selecting last fixed Show, but "Show in model" (the same
+    /// Select as Select N, which never zooms) still wasn't taken up, with no pane shown after it. The suspected cause,
+    /// from that session: on a model just opened, Revit's window takes up a selection only once its view has been driven
+    /// once, by a click or a zoom (Show's ShowElements; once one Show had zoomed, Select took up 93 doors with no click).
+    /// A redraw, the least of the ways to drive the view (no zoom, no pan, the selection and the model unchanged), is
+    /// tried first; the live check decides. Setting the selection again on the next idle pass, or zooming to the view's
+    /// own rectangle, are the next tries. A redraw Revit refuses leaves the selection as set.</para></summary>
     private static void SelectLast(UIDocument uidoc, List<ElementId> ids)
     {
         PaneExtras.OwnSelection(ids);
         uidoc.Selection.SetElementIds(ids);
+        try
+        {
+            uidoc.RefreshActiveView();
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException)
+        {
+            // the view not redrawn: the selection stands, as before
+        }
     }
 
     /// <summary>Properties opened when it is reported closed, and the form kept in front (as <see cref="Select(IReadOnlyList{string})"/>
