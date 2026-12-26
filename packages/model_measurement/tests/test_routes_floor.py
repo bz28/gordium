@@ -397,7 +397,7 @@ def test_the_grounds_reason_names_the_story_whose_outline_isnt_read_and_why(outl
         d["story_outlines"] = outlines
     story = read(d).stories["L1"]
     assert story.outer is None and story.outline_why == why, story.outline_why
-    said = STOPS["ground_no_outline"].format(missing=f"Level 1's outline isn't read ({why})")
+    said = STOPS["ground_no_outline"].format(missing=f"Level 1's outline isn't read: {why}")
     spots = [[-30, -10, 0], [50, -10, 0], [50, 30, 0], [-30, 30, 0]]
     got = measure(d, ground={"spots": spots})["building"]["not_measured"]
     assert got and all(v == said for v in got.values()), got

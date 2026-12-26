@@ -1279,13 +1279,20 @@ def test_the_grounds_reason_names_every_story_whose_outline_isnt_read():
     """GOD-266: each story with rooms and no outline read, by name and why (Story.outline_why, or Gordium's own
     words where none is given), in the story places' reason and the level facts' alike."""
     from model_measurement.routes.story_place import building as level_facts
-    desc, stories = building([[0], [10], [20]])
+    desc, stories = building([[0], [10], [20], [30], [40]])
     stories["L0"].outer, stories["L0"].outline_why = None, "Revit's outline of the building is 2 separate pieces"
     stories["L2"].outer = None
+    for lid in ("L3", "L4"):                 # round 2: one cause said once, the stories it holds for named together
+        stories[lid].outer, stories[lid].outline_why = None, "a side isn't bounded by a wall, so how thick it is isn't known"
     ground = {"spots": [[x, y, 0] for x, y in WALL_SPOTS]}
-    said = STOPS["ground_no_outline"].format(missing="Level 0's outline isn't read (Revit's outline of the building "
-                                             "is 2 separate pieces); Level 2's outline isn't read (no outline is "
-                                             "given for it)")
+    said = ("which spot grades are at the building's walls isn't known, since Level 0's outline isn't read: Revit's "
+            "outline of the building is 2 separate pieces; and Level 2's outline isn't read: no outline is given for "
+            "it; and Level 3's and Level 4's outlines aren't read: a side isn't bounded by a wall, so how thick it is "
+            "isn't known")
     got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
     assert got["L1"]["not_measured"][SECOND] == said, got
     assert set(level_facts(desc, Reader("ft"), stories, ground)["not_measured"].values()) == {said}
+    stories["L2"].outline_why = stories["L3"].outline_why                       # three stories: commas, then "and"
+    assert "since Level 0's outline isn't read: Revit's outline of the building is 2 separate pieces; and Level 2's, " \
+           "Level 3's and Level 4's outlines aren't read: a side" in places(
+               desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)["L1"]["not_measured"][SECOND]

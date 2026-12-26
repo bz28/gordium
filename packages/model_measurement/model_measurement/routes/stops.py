@@ -336,7 +336,7 @@ STOPS = {
                               "stated higher ({stated}): the spots don't bound the grade plane",
     "ground_openings_not_read": "the finished ground stated at an opening or an area well's floor can't be read",
     "ground_spots_not_read": "the spot grades can't be read (each is a point with an elevation)",
-    "ground_no_outline": "{missing}, so which spot grades are at the building's walls isn't known",
+    "ground_no_outline": "which spot grades are at the building's walls isn't known, since {missing}",
     "ground_wall_bare": "{count} wall(s) of the building lack a spot grade within 2 ft outside each end: {walls}. "
                         "Place one just outside each corner and one 1 ft outside each wall's middle; until then the "
                         "ground there, and so the grade plane, isn't known",

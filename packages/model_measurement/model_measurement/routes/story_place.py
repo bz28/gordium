@@ -662,9 +662,14 @@ def _no_outline(stories) -> str:
     """The ground's reason where a story's outline isn't read: each such story by name, with why in the host's or
     the reader's own words (Story.outline_why: Revit's outline in separate pieces, two outlines given, a ring that
     touches itself), so the architect knows what to fix (GOD-266)."""
-    missing = [f"{s.name or lid}'s outline isn't read ({s.outline_why or 'no outline is given for it'})"
-               for lid, s in stories.items() if s.outer is None]
-    return Stop("ground_no_outline", missing="; ".join(missing)).reason
+    by_why = {}                                          # the stories with one cause said together, in order
+    for lid, s in stories.items():
+        if s.outer is None:
+            by_why.setdefault(s.outline_why or "no outline is given for it", []).append(s.name or lid)
+    missing = [f"{names[0]}'s outline isn't read: {why}" if len(names) == 1 else
+               f"{', '.join(n + chr(39) + 's' for n in names[:-1])} and {names[-1]}'s outlines aren't read: {why}"
+               for why, names in by_why.items()]
+    return Stop("ground_no_outline", missing="; and ".join(missing)).reason
 
 
 def _bare_walls(at, outlines, low) -> tuple:
