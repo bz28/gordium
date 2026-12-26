@@ -100,7 +100,7 @@ public static class SpotGrades
         // stated No, it is the existing ground; not stated, the ground as it is
         var finished = kind == SpotKind.Finished || plainFinished == true;
         var said = finished
-            ? n == 0 ? "None placed yet: building height, and stories worked out from the ground, need review until they surround the building" : $"{N(n)} placed"
+            ? n == 0 ? "None placed yet: height and stories need review until they surround the building" : $"{N(n)} placed"
             : (n == 0 ? "None placed yet" : $"{N(n)} placed") + (plainFinished == false ? ExistingNote : PlainNote);
         // round 6: the plain set stated finished is read only where the Toposolid under it is read as finished
         // (SiteReader.MarkerHeights, GroundReader.FinishedAt), which the form can say only of the mark, not the phases
@@ -136,14 +136,14 @@ public static class SpotGrades
     /// graded" left a lot not being regraded no way on). GOD-260: the checker's own words (check.py, stops.py: choose
     /// "Finished spot grades" and place them, "Place finished spot grades"), each control named whole in quotes,
     /// "regrading" said only inside the question's own name (test_building_words).</summary>
-    public const string PlainNote = ": the ground as it is, so building height, and stories worked out from the ground, need review until you answer \"" +
+    public const string PlainNote = ": the ground as it is, so height and stories need review until you answer \"" +
                                     FinishedQuestion + "\" Yes, or choose \"Finished spot grades\" for \"Ground from\" " +
                                     "and place them (\"Place finished spot grades\") on the finished ground near the " +
                                     "building, as it will be when the work is done, or as it is where nothing changes";
 
     /// <summary>What the plain set's row adds where they are stated not finished (No): the existing ground.</summary>
     public const string ExistingNote = ": the existing ground (\"" + FinishedQuestion + "\" is No), so " +
-                                       "building height, and stories worked out from the ground, need review until the finished ground is given (\"Finished spot grades\")";
+                                       "height and stories need review until the finished ground is given (\"Finished spot grades\")";
 
     /// <summary>The Toposolid mark's question as the form shows it (its field's label).</summary>
     public const string ToposolidQuestion = "Toposolid is finished ground";

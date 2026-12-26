@@ -642,7 +642,7 @@ public sealed class SetupTests
             Assert.True(SpotGrades.ToposolidStated(screen, topo));
         }
         else
-            Assert.Contains("building height, and stories worked out from the ground, need review", state, StringComparison.Ordinal);
+            Assert.Contains("height and stories need review", state, StringComparison.Ordinal);
         Assert.Equal(finished == false, state.Contains("the existing ground", StringComparison.Ordinal));
         // round 3: the marks' help names each button and choice whole, in quotes, as the form shows it
         // in typographic quotes: a mark's help quotes the law alone in straight ones (HouseFactFieldsTests)
