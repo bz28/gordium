@@ -646,6 +646,12 @@ public sealed class SetupTests
         // in typographic quotes: a mark's help quotes the law alone in straight ones (HouseFactFieldsTests)
         Assert.Contains("“Place spot grades” or “Place finished spot grades”", Marks.GroundFrom.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("(Finished spot grades)", Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
+        // §325-3B GRADE PLANE whole: each side at the exterior walls, and the lowest point out to 6 ft (or the lot line)
+        // where the ground slopes away; the markers go 6 ft out, as building height's measure needs (spots_bare)
+        Assert.Contains("each side of the building at its exterior walls", Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
+        Assert.Contains("where the ground slopes away from a wall, its lowest point between the building and the lot line, or 6 ft out",
+                        Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
+        Assert.Contains("all around the building, 6 ft out from its walls", Marks.GroundFrom.Description, StringComparison.Ordinal);
         if (finished != true)       // round 2: the question named whole, in quotes, as the form asks it (#661)
             Assert.Contains("\"" + SpotGrades.FinishedQuestion + "\"", state, StringComparison.Ordinal);
         var answered = new SetupDraft();
