@@ -65,23 +65,47 @@ public static class SpotGrades
             ? "Click the ground as it is, at each wall of the building: each click places a Gordium spot grade there, at the ground's elevation"
             : "Click the finished ground you'll grade to, at each wall of the building: each click places a Gordium finished spot grade there, at the ground's elevation";
 
+    /// <summary>The Lot and site question whether the plain spot grades are the finished ground (Marks.SpotGradesFinished;
+    /// Ben's call, default chosen: GOD-218 PR 2).</summary>
+    public const string FinishedQuestion = "Spot grades are the finished ground (no regrading near the house)";
+
+    /// <summary>Said on that question while Ground from says Finished spot grades: its answer isn't read.</summary>
+    public const string FinishedNotRead = "Not read: Ground from says Finished spot grades, which are the finished ground already.";
+
+    /// <summary>Whether the finished question isn't read now: Ground from (the choice not saved yet, else the one saved)
+    /// says Finished spot grades.</summary>
+    public static bool FinishedNotReadNow(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        var held = screen.Fields.FirstOrDefault(f => f.Mark == Marks.GroundFrom);
+        var word = draft.Chosen(Marks.GroundFrom) ?? held?.CurrentChoice?.Value ?? held?.Current;
+        return KindFor(word) == SpotKind.Finished;
+    }
+
     /// <summary>Asked where Ground from names no set: the choice comes first.</summary>
     public const string ChooseFirst = "Choose Spot grades or Finished spot grades to place them.";
 
     /// <summary>What the Ground row says of the markers placed: the set Ground from names ("4 placed", "None placed
     /// yet: height and stories need review until there is one at each wall"), and the other set's markers where there
     /// are any, which the check doesn't read (never mixed: an architect who placed the wrong set sees it).</summary>
-    public static string State(SpotKind kind, SpotCounts counts)
+    public static string State(SpotKind kind, SpotCounts counts, bool? plainFinished = null, bool? toposolidFinished = null)
     {
         ArgumentNullException.ThrowIfNull(counts);
         var n = counts.Of(kind);
         var other = kind == SpotKind.Plain ? SpotKind.Finished : SpotKind.Plain;
         // plain spot grades are the ground as it is: height and stories need review however many are placed (GOD-206,
         // measure.ground_not_finished), so their row never says a count settles it (review round 1)
-        var said = kind == SpotKind.Plain
-            ? (n == 0 ? "None placed yet" : $"{N(n)} placed") + PlainNote
-            : n == 0 ? "None placed yet: height and stories need review until they surround the building"
-                     : $"{N(n)} placed";
+        // PR 2: the plain set stated finished (Spot grades are the finished ground: Yes) is read as the finished set;
+        // stated No, it is the existing ground; not stated, the ground as it is
+        var finished = kind == SpotKind.Finished || plainFinished == true;
+        var said = finished
+            ? n == 0 ? "None placed yet: height and stories need review until they surround the building" : $"{N(n)} placed"
+            : (n == 0 ? "None placed yet" : $"{N(n)} placed") + (plainFinished == false ? ExistingNote : PlainNote);
+        // round 6: the plain set stated finished is read only where the Toposolid under it is read as finished
+        // (SiteReader.MarkerHeights, GroundReader.FinishedAt), which the form can say only of the mark, not the phases
+        if (kind == SpotKind.Plain && plainFinished == true && toposolidFinished != true)
+            said += toposolidFinished == false ? ToposolidNoNote : ToposolidNote;
         var m = counts.Of(other);
         return m == 0 ? said : $"{said}. {N(m)} {Noun(other, m)} also placed, not read with {GroundWord(kind)}";
     }
@@ -106,13 +130,48 @@ public static class SpotGrades
     }
 
     /// <summary>What the plain set's row adds: what spot grades are, that height and stories stay to review, and the way
-    /// on for every lot: finished spot grades on the finished ground, the regraded ground or, where nothing changes it,
-    /// the ground as it is (§325-3B "GRADE, FINISHED": "the natural surface of the ground or the surface of the ground
-    /// after completion of any change in contour"; GOD-241's skeptic: "where the ground will be graded" left a lot not
-    /// being regraded no way on).</summary>
-    public const string PlainNote = ": the ground as it is, so height and stories need review; choose Finished spot grades " +
-                                    "and place those on the finished ground (as it will be after any regrading, or as it " +
-                                    "is where nothing changes)";
+    /// on for every lot: the answer Yes, or finished spot grades on the finished ground, the regraded ground or, where
+    /// nothing changes it, the ground as it is (§325-3B "GRADE, FINISHED": "the natural surface of the ground or the
+    /// surface of the ground after completion of any change in contour"; GOD-241's skeptic: "where the ground will be
+    /// graded" left a lot not being regraded no way on).</summary>
+    public const string PlainNote = ": the ground as it is, so height and stories need review until you answer \"" +
+                                    FinishedQuestion + "\" Yes, or choose \"Finished spot grades\" and place those on " +
+                                    "the finished ground (as it will be after any regrading, or as it is where nothing changes)";
+
+    /// <summary>What the plain set's row adds where they are stated not finished (No): the existing ground.</summary>
+    public const string ExistingNote = ": the existing ground (\"" + FinishedQuestion + "\" is No), so height and " +
+                                       "stories need review until the finished ground is given (\"Finished spot grades\")";
+
+    /// <summary>The Toposolid mark's question as the form shows it (its field's label).</summary>
+    public const string ToposolidQuestion = "Toposolid is finished ground";
+
+    /// <summary>What the plain set's row adds, stated finished, where the Toposolid isn't stated finished: read only where
+    /// the phases show it (round 6: the row said "4 placed" and the check then refused).</summary>
+    public const string ToposolidNote = ", read only where \"" + ToposolidQuestion + "\" is Yes or the phases show the finished ground";
+
+    /// <summary>The same where the Toposolid is stated not the finished ground: never read.</summary>
+    public const string ToposolidNoNote = ", not read while \"" + ToposolidQuestion + "\" is No";
+
+    /// <summary>What the project says of the Toposolid (the answer not saved yet, else the one saved): Yes, No, or null.</summary>
+    public static bool? ToposolidStated(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        var field = screen.Fields.FirstOrDefault(f => f.Mark == Marks.ToposolidFinished);
+        var word = draft.Chosen(Marks.ToposolidFinished) ?? field?.CurrentChoice?.Value ?? field?.Current;
+        return word == "Yes" ? true : word == "No" ? false : null;
+    }
+
+    /// <summary>What the project says of the plain spot grades (the answer not saved yet, else the one saved): Yes, No,
+    /// or null (not stated).</summary>
+    public static bool? PlainStated(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        var field = screen.Fields.FirstOrDefault(f => f.Mark == Marks.SpotGradesFinished);
+        var word = draft.Chosen(Marks.SpotGradesFinished) ?? field?.CurrentChoice?.Value ?? field?.Current;
+        return word == "Yes" ? true : word == "No" ? false : null;     // a Yes/No field's own words (SetupScreen.Build)
+    }
 
     private static string GroundWord(SpotKind kind) => kind == SpotKind.Plain ? "Spot grades" : "Finished spot grades";
 
