@@ -100,15 +100,21 @@ public static class ProjectCheck
             && Marks.YesNo(inside.ProjectMarks.GetValueOrDefault(Marks.ToposolidFinished.Guid)) is false)
             throw new ReadRefusedException(
                 $"Ground from is Finished spot grades, and each finished spot grade is read at the Toposolid's height under it, but " +
-                $"\"{Marks.ToposolidFinished.Name}\" is No on Project Information: the Toposolid isn't the finished ground, so the " +
-                "finished spot grades on it can't be: set the mark Yes if the Toposolid is the finished ground, or draw the finished " +
-                "ground as a Toposolid and place the finished spot grades on it");
+                $"\"{Marks.ToposolidFinished.Name}\" is No on Project Information, so neither the Toposolid nor the spot grades on " +
+                "it are the finished ground: if it is the finished ground, set the mark Yes (a survey's existing ground is only if " +
+                "none of the lot is regraded: §325-3B's finished grade is the natural surface or the ground after any change in " +
+                "contour); if not, edit it to the finished ground, or draw the finished ground as a new Toposolid and delete the " +
+                "survey's or set its Phase Demolished, then set the mark Yes");
         ReadResult site;
         using (timed?.Invoke("prepare.site_reader"))
             // the grounds (with the links and coordination models) are read with the inside: each spot grade marker's
             // height is taken from them (SiteReader.MarkerHeights, GOD-218), so the outside is read with the inside's
-            // records where it has none of its own (the outside read never fills them; the same design, SameDesign)
-            site = await SiteReader.DescribeAsync(outside.Interior is null ? outside with { Interior = inside.Interior } : outside,
+            // records where it has none of its own (the outside read never fills them; the same design, SameDesign), and
+            // the inside's Project Information marks likewise: plain spot grades stated finished are held to the ground
+            // being read as finished, by "Gordium: Toposolid is finished ground" among them (GroundReader.Of; skeptic,
+            // 2026-12-25: the outside's own marks are never read, so the mark was always blank there)
+            site = await SiteReader.DescribeAsync((outside.Interior is null ? outside with { Interior = inside.Interior } : outside) is var o
+                                                  && o.ProjectMarks.Count == 0 ? o with { ProjectMarks = inside.ProjectMarks } : o,
                                                   read.Facts, asker, cancel).ConfigureAwait(false);
         var match = read.StreetEdges is { } kept ? StreetEdges.Match(kept, site.Site["lot"] as JsonObject, outside.InternalToShared) : null;
         // a kept edge no longer on the lot is asked for again, anyway too: anyway leaves out only what isn't set
