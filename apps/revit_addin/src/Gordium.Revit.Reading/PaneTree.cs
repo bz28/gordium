@@ -1044,9 +1044,23 @@ public static class PaneTree
                 if ((!NodeShows(book) || book.Greyed) && !ZoningSwitch.On && FailLetter.BookName(book.Title) == ResultViews.ZoningOffTitle)
                     entries.Add(new HiddenBookEntry(ResultViews.ZoningOffTitle, ZoningSwitch.NotCheckedLine, stale) { ZoningOff = true });
                 else if (!NodeShows(book) || book.Greyed)
+                {
+                    var rules = tally.Counts.TryGetValue(book, out var bc) ? bc.Fail + bc.NeedsYou + bc.ByHand + bc.Pass : 0;
+                    var lawsDown = tally.LawsDown.TryGetValue(book, out var bl) ? bl : 0;
                     entries.Add(new HiddenBookEntry(FailLetter.BookName(book.Title), FailLetter.HiddenWords(FailLetter.BookName(book.Title), filter,
-                        tally.Counts.TryGetValue(book, out var bc) ? bc.Fail + bc.NeedsYou + bc.ByHand + bc.Pass : 0,
-                        tally.NotChecked.TryGetValue(book, out var bn) ? bn : 0, tally.LawsDown.TryGetValue(book, out var bl) ? bl : 0), stale));
+                        rules, tally.NotChecked.TryGetValue(book, out var bn) ? bn : 0, lawsDown, DownWhy(book, model.Work)), stale)
+                        { LawDown = rules == 0 && lawsDown > 0 });
+                }
+    }
+
+    /// <summary>Why a book's law didn't run (<see cref="RuleWork.LawsDownWhy"/>), from its first line of a law down in the
+    /// code's order; null where none says.</summary>
+    private static string? DownWhy(CodeNode book, RuleWork work)
+    {
+        foreach (var r in book.Rows)
+            if (work.LawsDownWhy.TryGetValue(r.RuleKey, out var why))
+                return why;
+        return book.Children.Select(c => DownWhy(c, work)).FirstOrDefault(w => w is not null);
     }
 
     /// <summary>The keys that open the tree down to every failing result: its book, chapter, section (and rule): a book

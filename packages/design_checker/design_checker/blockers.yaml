@@ -218,6 +218,7 @@ you:
   - levels_stories_unread
   - levels_lowest_under_ground
   - levels_upper_at_ground
+  - levels_ground_bare
   - levels_intermediate
   - ground_buildings_apart
   - outside_no_rooms

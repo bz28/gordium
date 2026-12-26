@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 
 import pytest
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
 
 from model_measurement.interior.read import Reader
 from model_measurement.routes import measure
@@ -33,7 +35,8 @@ REPO = Path(__file__).resolve().parents[3]
 APARTMENT = REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/revit_check_site_request.json"
 ITHACA_RD = REPO / "test_data/test_sites/new_york/ithaca_city/106_ithaca_rd"
 FT = 12.0
-LEVELS_KEYS = {"levels_fewer_than_stated", "levels_stair_not_read", "levels_stair_below", "levels_stair_above",
+LEVELS_KEYS = {"levels_ground_bare",
+               "levels_fewer_than_stated", "levels_stair_not_read", "levels_stair_below", "levels_stair_above",
                "levels_lowest_no_rooms", "levels_room_below", "levels_doors_not_read", "levels_door_not_read",
                "levels_door_outside_above", "levels_door_room_raised", "levels_passage_outside",
                "levels_no_door_outside", "levels_intermediate", "levels_under_ground", "levels_stairs_not_read",
@@ -74,6 +77,22 @@ def described(levels, rooms, doors, not_stories=(), stairs=AUTO, openings=None, 
 
 
 FLAT = {"flat": 0}
+BOX = Polygon([(0, 0), (40 * FT, 0), (40 * FT, 30 * FT), (0, 30 * FT)])     # a story's outer faces, inches
+CORNERS = [(-1, -1), (41, -1), (41, 31), (-1, 31)]                           # 1 ft out from each of its corners, feet
+
+
+class _Room:
+    def __init__(self, outline):
+        self.outline = outline
+
+
+def outlined(desc, stories, outline=BOX):
+    """The description and its stories, each story with rooms given its outer outline (as the routes' floor reads
+    it), so spot grades can be held against its walls (story_place._spots_round)."""
+    for lid, s in stories.items():
+        s.outer = outline
+        s.rooms = {r["id"]: _Room(outline) for r in desc["rooms"] if r["level"] == lid}
+    return desc, stories
 
 
 def measured(desc, stories, ground=FLAT, problems=(), stated=None):
@@ -363,6 +382,7 @@ def test_each_reason_a_level_fact_isnt_measured():
     said("levels_intermediate", measured(desc, stories), NO_INTERMEDIATE, n=3)
     seen.add("levels_stories_unread")                     # its own test: test_a_story_count_that_cant_be_read
     seen |= {"levels_lowest_under_ground", "levels_upper_at_ground"}     # review round 4's own tests
+    seen.add("levels_ground_bare")                        # its own tests: GOD-245
     assert seen == LEVELS_KEYS
 
 
@@ -578,6 +598,133 @@ def test_an_upper_floor_near_the_ground_may_be_a_level_of_exit_discharge():
     assert ABOVE_LOWEST in got["measures"] and NONE_BELOW not in got["measures"]
     assert got["not_measured"][NONE_BELOW] == STOPS["levels_upper_at_ground"].format(name="Level 2")
     assert NO_INTERMEDIATE not in got["measures"]
-    got = measured(*two_story(), {"spots": [[0, 0, 0], [10, 0, 10]]})
+    got = measured(*outlined(*two_story()), {"spots": [[x, y, 0 if x < 20 else 10] for x, y in CORNERS]})
     assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["levels_lowest_under_ground"].format(
         gap="10 ft")
+
+
+# --- GOD-245: spot grades all round the building ------------------------------------------------------------------------
+
+def _box(x0, y0, x1, y1):
+    """A rectangle in feet, as an outline in inches."""
+    return Polygon([(x0 * FT, y0 * FT), (x1 * FT, y0 * FT), (x1 * FT, y1 * FT), (x0 * FT, y1 * FT)])
+
+
+def _ring_spots(points, z=0):
+    return {"spots": [[x, y, z] for x, y in points]}
+
+
+def test_spot_grades_on_one_side_only_state_none_of_the_building_facts():
+    """GOD-245: building() read only the spot grades' lowest and highest heights, never where they stand. Spots on
+    the uphill side only (a walkout on the downhill side, no stair and no level drawn down there) gave the ground's
+    lowest as their own, so nothing was said below Level 1. Every wall needs a spot near each end (_spots_round); else
+    no building fact is stated, and the rules wait at review."""
+    desc, stories = outlined(*two_story())
+    uphill = _ring_spots([(-1, 31), (41, 31)])                          # the north wall's two corners alone
+    got = measured(desc, stories, uphill)
+    assert got["measures"] == {} and set(got["not_measured"]) == set(BUILDING_FACTS)
+    # west, south and east: Level 2's walls stand on Level 1's, which hold the ground there
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=3)
+    # a spot at every corner: stated, as before
+    got = measured(desc, stories, _ring_spots(CORNERS))
+    assert got["measures"][NONE_BELOW] is True and got["measures"][ABOVE_LOWEST] == 1
+    # flat ground needs no spot: as before
+    assert measured(desc, stories, FLAT)["measures"][NONE_BELOW] is True
+
+
+def test_a_long_wall_needs_a_spot_near_each_end():
+    """One spot along a wall leaves its far end's ground unknown (GOD-245): a spot at one end, spots at two diagonal
+    corners only, or one at each wall's middle state nothing; one at every corner does."""
+    desc, stories = outlined(*two_story())
+    got = measured(desc, stories, _ring_spots(CORNERS[:3]))           # the north-west corner left out
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=2)   # north and west
+    got = measured(desc, stories, _ring_spots([CORNERS[0], CORNERS[2]]))       # two diagonal corners
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
+    got = measured(desc, stories, _ring_spots([(-1, 15), (20, -1), (41, 15), (20, 31)]))     # each wall's middle
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
+    # a spot under a lower story stands in for no upper story's corner (round 4): Level 2 overhangs Level 1 by 3 ft
+    # on the north, half its width, so (20, 20) is an inside corner held by Level 2's wall alone
+    corners = [(-1, -1), (41, -1), (41, 21), (-1, 21), (-1, 24), (21, 24)]     # (-1, 21): where the grade steps
+    stories2 = _shaped(*two_story(), {"1": _box(0, 0, 40, 20), "2": _box(0, 0, 20, 23)})
+    got = measured(*stories2, _ring_spots(corners + [(21, 19)]))           # under Level 1's floor
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=1)
+    assert measured(*stories2, _ring_spots(corners + [(20.5, 20.5)]))["measures"][NONE_BELOW] is True
+    # spots 1 ft inside each corner are under the building, not beside it (round 3)
+    got = measured(desc, stories, _ring_spots([(1, 1), (39, 1), (39, 29), (1, 29)]))
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=4)
+    assert measured(desc, stories, _ring_spots(CORNERS))["measures"][NONE_BELOW] is True
+
+
+def _shaped(desc, stories, outlines):
+    for lid, s in stories.items():
+        s.outer = outlines[lid]
+        s.rooms = {r["id"]: _Room(outlines[lid]) for r in desc["rooms"] if r["level"] == lid}
+    return desc, stories
+
+
+def test_a_garage_wing_or_a_setback_upper_floor_needs_no_spot_up_there():
+    """An upper story's wall over a lower roof has no ground beside it, so needs no spot (a two-story house, 28 by 30
+    ft, with a one-story garage wing 12 by 20 ft flush with its south face; an upper floor set back 5 ft on every
+    side). A spot at each corner of the ground floor states the facts; the same without the garage's east corners'
+    doesn't."""
+    wing = {"1": unary_union([_box(0, 0, 28, 30), _box(28, 0, 40, 20)]), "2": _box(0, 0, 28, 30)}
+    desc, stories = _shaped(*two_story(), wing)
+    around = [(-1, -1), (41, -1), (41, 21), (29, 21), (29, 31), (-1, 31)]   # the L's six corners
+    got = measured(desc, stories, _ring_spots(around))
+    assert got["measures"][NONE_BELOW] is True and got["measures"][ABOVE_LOWEST] == 1, got["not_measured"]
+    got = measured(desc, stories, _ring_spots([p for p in around if p[0] != 41]))
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_ground_bare"].format(count=3)   # south, east, garage north
+    desc, stories = _shaped(*two_story(), {"1": _box(0, 0, 40, 30), "2": _box(5, 5, 35, 25)})
+    assert measured(desc, stories, _ring_spots(CORNERS))["measures"][NONE_BELOW] is True
+
+
+def test_a_lowest_storys_wall_under_a_cantilever_keeps_its_own_spots():
+    """Round 2 of GOD-245: Level 2 cantilevers 12 ft south of Level 1, a walkout patio dug to -8 ft under it. Spots
+    only at the cantilever's corners (13 ft from Level 1's south wall) aren't the ground at that wall: nothing is
+    stated. With the patio's spots beside the wall, the undercroft guard sees the low ground and refuses on it."""
+    edge = [(-1, -13), (41, -13), (41, 31), (-1, 31)]
+    desc, stories = _shaped(*two_story(), {"1": _box(0, 0, 40, 30), "2": _box(0, -12, 40, 30)})
+    got = measured(desc, stories, _ring_spots(edge))
+    said = got["not_measured"][NONE_BELOW]
+    assert got["measures"] == {} and said.endswith(STOPS["levels_ground_bare"].split("{count}")[1]), said
+    patio = [[x, y, 0] for x, y in edge + [(-1, -1), (41, -1)]] + [[1, -1, -8], [39, -1, -8]]
+    got = measured(desc, stories, {"spots": patio})
+    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["place_under_lowest"].format(gap="8 ft")
+
+
+def test_a_curved_wall_drawn_in_short_pieces_still_needs_its_spots():
+    """Round 2 of GOD-245: a wall Revit tessellates into pieces shorter than WALL_LEAST (a semicircle of 15 ft radius
+    in 64 pieces of about 9 in) is held in runs, never dropped: spots at the straight sides' corners only state
+    nothing."""
+    import math
+    curve = [((15 + 15 * math.cos(math.pi + math.pi * i / 64)) * FT, -15 * math.sin(math.pi * i / 64) * FT)
+             for i in range(65)]
+    round_end = Polygon(curve + [(30 * FT, 30 * FT), (0, 30 * FT)])
+    desc, stories = _shaped(*two_story(), {"1": round_end, "2": round_end})
+    got = measured(desc, stories, _ring_spots([(-1, -1), (31, -1), (31, 31), (-1, 31)]))
+    said = got["not_measured"][NONE_BELOW]
+    assert got["measures"] == {} and said.endswith(STOPS["levels_ground_bare"].split("{count}")[1]), said
+    # wherever the ring begins (mid-curve too), no stretch of the curve is left out (round 3)
+    from model_measurement.routes.story_place import _walls
+    for turn in (0, 1, 31, 63):
+        ring = curve[turn:] + [(30 * FT, 30 * FT), (0, 30 * FT)] + curve[:turn]
+        assert abs(sum(w.length for w in _walls(Polygon(ring))) - Polygon(ring).exterior.length) < 1e-6, turn
+
+
+def test_two_wings_joined_only_by_a_breezeway_state_none_of_the_building_facts():
+    """Two outlines that don't touch (an open breezeway between them is no room): two buildings for the ground, as
+    the story places refuse them."""
+    desc, stories = two_story()
+    apart = {"1": unary_union([_box(0, 0, 20, 30), _box(30, 0, 50, 30)]), "2": _box(0, 0, 20, 30)}
+    for lid, s in stories.items():
+        s.outer = apart[lid]
+        s.rooms = {r["id"]: _Room(apart[lid]) for r in desc["rooms"] if r["level"] == lid}
+    spots = _ring_spots([(10, -1), (21, 15), (10, 31), (-1, 15), (40, -1), (51, 15), (40, 31), (29, 15)])
+    got = measured(desc, stories, spots)
+    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["ground_buildings_apart"].format(count=2)
+
+
+def test_spot_grades_with_no_story_outlined_state_none_of_the_building_facts():
+    """No story's rooms or outline read (no walls to hold the spots against): never stated on the spots' heights alone."""
+    got = measured(*two_story(), _ring_spots(CORNERS))
+    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["ground_no_outline"]

@@ -67,12 +67,12 @@ public sealed class HasNoneTests
         house.ProjectMarks[Marks.NoStairs.Guid] = Yes;
         var read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["stairs"]);
-        Assert.Contains(read.StairsNotRead, w => w.StartsWith("Gordium: This house has no stairs is Yes, but stair", StringComparison.Ordinal));
+        Assert.Contains(read.StairsNotRead, w => w.StartsWith("\"Gordium: This house has no stairs\" is Yes, but stair", StringComparison.Ordinal));
         var list = MarkingList.Build(house.Model());
         Assert.Single(list.HasNoneConflicts);
-        Assert.StartsWith("Conflict: Gordium: This house has no stairs is Yes, but stair", MarkingList.Text(list));
+        Assert.StartsWith("Conflict: \"Gordium: This house has no stairs\" is Yes, but stair", MarkingList.Text(list));
         Assert.Equal(MarkingListResult.NotAllMarked, list.Headline);
-        Assert.Contains(list.HasNoneLines, l => l.StartsWith("Gordium: This house has no stairs: Yes, but it disagrees", StringComparison.Ordinal));
+        Assert.Contains(list.HasNoneLines, l => l.StartsWith("\"Gordium: This house has no stairs\": Yes, but it disagrees", StringComparison.Ordinal));
 
         // house 1 has doors: "no doors" ticked is a conflict, its doors not read
         house = FakeHouse.Draw("1_ranch_compliant");
@@ -131,9 +131,9 @@ public sealed class HasNoneTests
         Assert.True(tick.Ticked);
         Assert.NotEmpty(tick.Blockers);
         Assert.False(tick.Sent);
-        Assert.All(read.StairsNotRead, w => Assert.StartsWith("Gordium: This house has no stairs is Yes, but isn't sent", w));
+        Assert.All(read.StairsNotRead, w => Assert.StartsWith("\"Gordium: This house has no stairs\" is Yes, but isn't sent", w));
         if (what != "inside not read")                                   // then the list says it isn't checked yet
-            Assert.Contains(MarkingList.Build(model).HasNoneLines, l => l.StartsWith("Gordium: This house has no stairs: Yes, but not read as none while", StringComparison.Ordinal));
+            Assert.Contains(MarkingList.Build(model).HasNoneLines, l => l.StartsWith("\"Gordium: This house has no stairs\": Yes, but not read as none while", StringComparison.Ordinal));
     }
 
     /// <summary>Revit eval of #695: a ramp tick held back by what may be a stair says it of a ramp ("…so Gordium can't
@@ -441,14 +441,14 @@ public sealed class HasNoneTests
         var list = MarkingList.Build(house.Model());
         Assert.Empty(list.HasNoneConflicts);
         Assert.Equal(HasNone.All.Count, list.HasNoneLines.Count);
-        Assert.Equal("Gordium: This house has no stairs: Yes (on Project Information): read as a house with none.", list.HasNoneLines[0]);
-        Assert.Equal("Gordium: This house has no ramps: not set on Project Information: not stated, never read as none. Gordium found " +
-                     "no Ramp elements in the model: tick Yes if the house has none (Gordium never ticks it for you).",
-                     list.HasNoneLines.Single(l => l.StartsWith("Gordium: This house has no ramps", StringComparison.Ordinal)));
-        Assert.Equal("Gordium: This house has no basements: not set on Project Information: not stated, never read as none.",
-                     list.HasNoneLines.Single(l => l.StartsWith("Gordium: This house has no basements", StringComparison.Ordinal)));
+        Assert.Equal("\"Gordium: This house has no stairs\": Yes (on Project Information): read as having none.", list.HasNoneLines[0]);
+        Assert.Equal("\"Gordium: This house has no ramps\": not set on Project Information: not stated, never read as none. Gordium found " +
+                     "no Ramp elements in the model: tick Yes if there is none (Gordium never ticks it for you).",
+                     list.HasNoneLines.Single(l => l.StartsWith("\"Gordium: This house has no ramps\"", StringComparison.Ordinal)));
+        Assert.Equal("\"Gordium: This house has no basements\": not set on Project Information: not stated, never read as none.",
+                     list.HasNoneLines.Single(l => l.StartsWith("\"Gordium: This house has no basements\"", StringComparison.Ordinal)));
         house.ProjectMarks[Marks.NoBasements.Guid] = No;
-        Assert.Contains("Gordium: This house has no basements: No (on Project Information): not stated as none, so the rules for basements need review.",
+        Assert.Contains("\"Gordium: This house has no basements\": No (on Project Information): not stated as none, so the rules for basements need review.",
                         MarkingList.Build(house.Model()).HasNoneLines);
         Assert.Contains("Gordium: This house has no", MarkingList.Text(list));
         // the proposal is shown, never sent
@@ -464,7 +464,7 @@ public sealed class HasNoneTests
         house.ProjectMarks.Remove(Marks.AllStairs.Guid);
         var line = MarkingList.Build(house.Model()).HasNoneLines[0];
         Assert.DoesNotContain("read as drawn", line);
-        Assert.StartsWith("Gordium: This house has no stairs: No (on Project Information): not stated as none, so no stairs are " +
+        Assert.StartsWith("\"Gordium: This house has no stairs\": No (on Project Information): not stated as none, so no stairs are " +
                           "read for egress (Gordium: These are all the stairs is not set", line);
         // house 2 with its stair read: "read as drawn" is true
         house = FakeHouse.Draw("2_two_story_small_window");
@@ -485,7 +485,7 @@ public sealed class HasNoneTests
         var model = house.Model();
         var reasons = InteriorReader.Read(model).GuardsNotRead;
         Assert.True(reasons.Count > 3, $"the house must give more than 3 reasons, gave {reasons.Count}");
-        var line = MarkingList.Build(model).HasNoneLines.Single(l => l.StartsWith("Gordium: This house has no guards", StringComparison.Ordinal));
+        var line = MarkingList.Build(model).HasNoneLines.Single(l => l.StartsWith("\"Gordium: This house has no guards\"", StringComparison.Ordinal));
         Assert.All(reasons, r => Assert.Contains(r, line));
     }
 
@@ -505,7 +505,7 @@ public sealed class HasNoneTests
         // without the inside read (any other caller), a tick isn't called held back: it says it isn't checked yet
         var bare = MarkingList.Build(house.Model() with { Interior = null });
         Assert.Empty(bare.HasNoneConflicts);
-        Assert.Equal("Gordium: This house has no stairs: Yes on Project Information (not yet checked against the model: Project " +
+        Assert.Equal("\"Gordium: This house has no stairs\": Yes on Project Information (not yet checked against the model: Project " +
                      "details checks it, reading the model's inside).", bare.HasNoneLines[0]);
         Assert.All(bare.HasNoneLines, l => Assert.DoesNotContain("wasn't read", l));
     }
