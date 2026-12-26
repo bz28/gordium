@@ -465,7 +465,9 @@ def test_r3_beside_another_group_and_more_than_two_stated_units_is_held(groups):
 ADU_ATTACHED = {"accessory_dwelling_unit": True, "adu_detached": False, "adus_on_parcel": 1}
 
 
-@pytest.mark.parametrize("extra", [{"home_occupation": True}, {"care_facility": True}, {"rooms_let_for_profit": 2}])
+@pytest.mark.parametrize("extra", [{"home_occupation": True}, {"care_facility": True}, {"rooms_let_for_profit": 2},
+                                   {"rooms_let_for_profit": "two"}, {code_scope.SET_ASIDE: {"stories": "x"}},
+                                   {"bed_and_breakfast": True}, {"townhouse_units": None}])
 def test_another_hold_first_never_hides_r3_beside_three_units_in_one_building(extra):
     # review round 3 (a skeptic's confirmed false pass): a two-family dwelling and its attached ADU, chosen the
     # Building Code, with another hold reached first: the wrapper's check reads the stated units, whatever held first
@@ -497,3 +499,22 @@ def test_a_house_chosen_the_building_code_beside_another_group_is_not_held(group
                    {"use": "two_family", "dwelling_units": 2}):
         got = decide(values, {**R3, "occupancy_groups": groups, "follows_building_code": True}, _interior())
         assert got["code"] == code_scope.BUILDING, (values, got["why"])
+
+
+def test_every_hold_reached_first_still_reads_the_stated_units():
+    """Whatever held the decision first, R-3 beside 3+ units stated in one building is the groups' hold (the coordinator,
+    round 3: no earlier hold may hide it): each use, each count, every other fact stated or not, chosen the Building Code
+    or not."""
+    import itertools
+    for use, (key, n), fbc, extra in itertools.product(
+            ["one_family_detached", "two_family", "one_family_attached", "one_family_semi_detached", "multiple_family",
+             "bed_and_breakfast_inn", "dormitory"],
+            [("dwelling_units", 3), ("dwelling_units", 12), ("attached_units_in_building", 4)], [None, True],
+            [{}, {"home_occupation": True}, {"care_facility": True}, {"rooms_let_for_profit": 2},
+             {"separate_means_of_egress": False}, {"stories": 4}]):
+        values = {"use": use, key: n, **extra}
+        building = {**R3, **({"follows_building_code": True} if fbc else {})}
+        got = decide(values, building, _interior())
+        if got["code"] == code_scope.RESIDENTIAL:
+            continue  # reads no group (a townhouse)
+        assert got["ask_headline"] in code_scope.GROUP_CONFLICTS, (values, fbc, got["why"])
