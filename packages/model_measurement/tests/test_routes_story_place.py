@@ -1268,3 +1268,24 @@ def test_a_part_too_small_for_a_wall_still_needs_its_spot():
     bare, _ = _bare_walls(at, {"L0": unary_union([TWO_WINGS, pier])}, None)
     assert [(lid, wall) for lid, wall, _, _ in bare] == [("L0", None)]
     assert _bare_walls(at, {"L0": TWO_WINGS}, None)[0] == []
+    # an empty outline (a Story given one directly; the reader refuses it) is one bare wall too, never skipped
+    # (round 1): with the spots all round the other story, it alone is bare, in both readings' rule
+    for empty in (Polygon(), unary_union([])):
+        bare, _ = _bare_walls(at, {"L0": TWO_WINGS, "L1": empty}, {"L0": 0, "L1": 120})
+        assert [(lid, wall) for lid, wall, _, _ in bare] == [("L1", None)], (empty.wkt, bare)
+
+
+def test_the_grounds_reason_names_every_story_whose_outline_isnt_read():
+    """GOD-266: each story with rooms and no outline read, by name and why (Story.outline_why, or Gordium's own
+    words where none is given), in the story places' reason and the level facts' alike."""
+    from model_measurement.routes.story_place import building as level_facts
+    desc, stories = building([[0], [10], [20]])
+    stories["L0"].outer, stories["L0"].outline_why = None, "Revit's outline of the building is 2 separate pieces"
+    stories["L2"].outer = None
+    ground = {"spots": [[x, y, 0] for x, y in WALL_SPOTS]}
+    said = STOPS["ground_no_outline"].format(missing="Level 0's outline isn't read (Revit's outline of the building "
+                                             "is 2 separate pieces); Level 2's outline isn't read (no outline is "
+                                             "given for it)")
+    got = places(desc, Reader("ft"), {k: s.name for k, s in stories.items()}, stories, ground)
+    assert got["L1"]["not_measured"][SECOND] == said, got
+    assert set(level_facts(desc, Reader("ft"), stories, ground)["not_measured"].values()) == {said}

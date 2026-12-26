@@ -1501,7 +1501,21 @@ public sealed class RouteTests
                              new Dictionary<string, double> { ["wall-s1"] = 0.5, ["wall-s2"] = 0.5, ["wall-e"] = 0.5, ["wall-n"] = northWidth, ["wall-w"] = 0.5 });
     }
 
-    private static string? OutlineNote(InteriorReadResult r) => r.RouteNotes.SingleOrDefault(n => n.Field == "story_outlines")?.Why;
+    private static string? OutlineNote(InteriorReadResult r)
+    {
+        var why = r.RouteNotes.SingleOrDefault(n => n.Field == "story_outlines")?.Why;
+        // GOD-266: the same words sent beside the outlines for the level, so the ground's reason names them
+        var sent = r.Interior["story_outlines_not_read"]?.AsArray();
+        if (why is null)
+            Assert.Null(sent);
+        else
+        {
+            var one = Assert.Single(sent!)!;
+            Assert.Equal(FakeFloor.Level, one["level"]!.GetValue<string>());
+            Assert.Equal(why, one["why"]!.GetValue<string>() + ": the diagonal and the story's areas aren't measured");
+        }
+        return why;
+    }
 
     [Fact]
     public void A_storys_outlines_are_revits_gross_area_and_its_walls_inside_faces()

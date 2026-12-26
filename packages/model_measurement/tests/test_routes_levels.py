@@ -728,7 +728,8 @@ def test_two_wings_joined_only_by_a_breezeway_state_none_of_the_building_facts()
 def test_spot_grades_with_no_story_outlined_state_none_of_the_building_facts():
     """No story's rooms or outline read (no walls to hold the spots against): never stated on the spots' heights alone."""
     got = measured(*two_story(), _ring_spots(CORNERS))
-    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["ground_no_outline"]
+    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["ground_no_outline"].format(
+        missing="no story's rooms are read")
 
 
 def bare_said(reason, key="levels_ground_bare"):

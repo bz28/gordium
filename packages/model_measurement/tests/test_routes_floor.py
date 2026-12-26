@@ -362,3 +362,42 @@ def test_a_story_outline_in_two_parts_is_never_read_as_one_of_them(outlines, why
     alone (Revit's add-in sends none for a building outline in separate pieces: StoryOutlines.cs)."""
     got = read(_with(room_on_corridor(), outlines, "story_outlines")).stories["L1"]
     assert got.outer is None and why in got.outline_stop, got.outline_stop
+
+
+PIECES = "Revit's outline of the building is 2 separate pieces, not one outline"
+WINGS = [{"level": "L1", "outer": rect(-21, -1, 9, 24), "inner": rect(-20, 0, 8, 23)},
+         {"level": "L1", "outer": rect(11, -1, 41, 24), "inner": rect(12, 0, 40, 23)}]
+PINCHED = [{"level": "L1", "outer": [[-21, -1], [10, 12], [41, -1], [41, 24], [10, 12], [-21, 24]],
+            "inner": rect(-20, 0, 40, 23)}]
+
+
+@pytest.mark.parametrize("outlines, whys, why", [
+    ([], [{"level": "L1", "why": PIECES}], PIECES),
+    (None, [{"level": "L1", "why": PIECES}], PIECES),
+    (WINGS, [], "2 outlines are given for it"),
+    (WINGS, [{"level": "L1", "why": PIECES}], "2 outlines are given for it"),
+    (PINCHED, [], "the story's outer outline isn't an outline of at least 3 points that encloses an area"),
+    ([], [], "no outline is given for it"),
+    ([], [{"level": "L1", "why": "  "}, {"level": 1, "why": PIECES}, "x"], "no outline is given for it"),
+    (None, [], "the model doesn't give the stories' outlines")],
+    ids=["pieces", "pieces_none_sent", "two_outlines", "two_outlines_over_a_note", "pinched_ring", "none",
+         "notes_not_read", "key_left_out"])
+def test_the_grounds_reason_names_the_story_whose_outline_isnt_read_and_why(outlines, whys, why):
+    """GOD-266: where a story's outline isn't read, the ground's reason (story_place's ground_no_outline: the
+    building's level facts and each story's place) names the story and why, in the host's words where it says
+    (`story_outlines_not_read`: Revit's add-in for an outline in separate pieces) or the reader's (two outlines
+    given, a ring touching itself), so the architect knows what to fix; before, it said only that the stories'
+    outlines aren't all given. An entry that isn't a level and words is passed over, never trusted."""
+    from model_measurement.routes import measure
+    d = _with(room_on_corridor(), whys, "story_outlines_not_read")
+    d["all_levels"] = d["levels"]
+    if outlines is None:
+        del d["story_outlines"]
+    else:
+        d["story_outlines"] = outlines
+    story = read(d).stories["L1"]
+    assert story.outer is None and story.outline_why == why, story.outline_why
+    said = STOPS["ground_no_outline"].format(missing=f"Level 1's outline isn't read ({why})")
+    spots = [[-30, -10, 0], [50, -10, 0], [50, 30, 0], [-30, 30, 0]]
+    got = measure(d, ground={"spots": spots})["building"]["not_measured"]
+    assert got and all(v == said for v in got.values()), got
