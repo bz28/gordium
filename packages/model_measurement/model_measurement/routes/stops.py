@@ -308,9 +308,9 @@ STOPS = {
                  "which story is above or below it, isn't known",
     "ground_existing": "the ground given is the existing ground, not the finished ground the grade plane is "
                        "measured from (the Building Code's grade plane, 202)",
-    # spot grades stated not finished (Rhino's unticked spot ground, Revit's No: the same facts), naming each host's own
+    # spot grades taken as the existing ground (Rhino's unticked spot ground, Revit's No: the same facts), naming each host's own
     # control quoted whole, as the zoning stop's (model_measurement/stops.py existing_spots; GOD-218 round 6)
-    "ground_existing_spots": "the spot grades are stated as the existing ground, not the finished ground the grade "
+    "ground_existing_spots": "the spot grades are taken as the existing ground, not the finished ground the grade "
                              "plane is measured from (the Building Code's grade plane, 202), so which story is above "
                              "or below the grade plane isn't known. Where nothing will be regraded near the house, say "
                              "so: in Rhino, tick \"No regrading near the house\"; in Revit, answer \"Spot grades are "

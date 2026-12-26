@@ -216,15 +216,15 @@ Every reason the code gives today comes from the table:
   instead". Measured from existing ground instead of finished: "measured from existing
   grade; the code's grade plane is finished ground level (§325-3): tick "No regrading near the house", or set the
   finished ground" (height and stories; each tick, question or mark named whole, in quotes, as the host shows it).
-  Spot grades stated not finished (Rhino's unticked spot ground, or Revit's "Gordium: Spot grades are finished ground"
-  No: the same facts), naming each host's control: "measured from existing grade (spot grades stated not the finished
+  Spot grades taken as the existing ground (Rhino's unticked spot ground, which states nothing, or Revit's "Gordium:
+  Spot grades are finished ground" No: the same facts), naming each host's control: "measured from existing grade (spot grades taken as the existing
   ground); the code's grade plane is finished ground level (§325-3), so height and stories need review. Where nothing
   will be regraded near the house, say so: in Rhino, tick "No regrading near the house"; in Revit, answer "Spot grades
   are the finished ground (no regrading near the house)" Yes in Project details (the mark "Gordium: Spot grades are
   finished ground"). Else set the finished ground (in Rhino, click "I'll regrade: set finished ground…"; in
   Revit, choose "Finished spot grades" and place them: "Place
   finished spot grades")". The same with nothing measured (no heights sent, as for Revit's No, or none read; never "measured from" where
-  nothing was, PR #18): "not measured: the spot grades are stated not the finished ground, and no heights were read
+  nothing was, PR #18): "not measured: the spot grades are taken as the existing ground, and no heights were read
   from them (the code's grade plane is finished ground level, §325-3), so height and stories need review. Where
   nothing will be regraded near the house, say so: in Rhino, tick "No regrading near the house"; in Revit, answer
   "Spot grades are the finished ground (no regrading near the house)" Yes in Project details (the mark "Gordium: Spot
