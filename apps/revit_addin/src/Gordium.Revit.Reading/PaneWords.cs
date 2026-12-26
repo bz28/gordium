@@ -223,6 +223,10 @@ public static class PaneWords
 
     public const string PickEsc = "Esc cancels.";
 
+    /// <summary>The street edge's picking card (<see cref="PickTitle"/>, <see cref="PickWords"/>, <see cref="PickEsc"/>);
+    /// the Ground row's Place says its own (SpotGrades, GOD-218).</summary>
+    public static readonly PickCardWords StreetPick = new(PickTitle, PickWords, PickEsc);
+
     /// <summary>Under the card when the Setup form is behind it.</summary>
     public const string PickFormStays = "The form stays as you left it.";
 
@@ -879,3 +883,7 @@ public static class PaneWords
     /// <summary>The check's progress card's title.</summary>
     public static string Checking(string? project) => $"Checking {project ?? "this project"}…";
 }
+
+/// <summary>What the pane's picking card says while Revit waits for a click: its title, the words under it, its last line,
+/// and its link's word ("Cancel" where nothing is kept; spot grades say "Done": the markers placed stay, review round 1).</summary>
+public sealed record PickCardWords(string Title, string Words, string Esc, string Stop = "Cancel");

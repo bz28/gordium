@@ -594,6 +594,82 @@ public sealed class SetupTests
         Assert.Equal([new MarkValue(true, 3)], draft.Writes(Screen(Model(), draft).Fields).Writes.Select(w => w.Value));
     }
 
+    /// <summary>GOD-218 PR 2: plain spot grades are finished only where the architect says so ("Spot grades are the
+    /// finished ground (no regrading near the house)": Yes finished, No existing, blank not sent, so height and stories
+    /// need review); never sent with Finished spot grades, which are finished already (a No there would make them
+    /// existing ground, measure.ground_not_finished), and said there as not read.</summary>
+    [Theory]
+    [InlineData("Spot grades", true, "finished")]
+    [InlineData("Spot grades", false, "existing")]
+    [InlineData("Spot grades", null, null)]
+    [InlineData("Finished spot grades", false, null)]
+    [InlineData("Finished spot grades", true, null)]
+    [InlineData(null, true, null)]
+    public void Plain_spot_grades_are_finished_only_where_the_architect_says_so(string? ground, bool? finished, string? sent)
+    {
+        var project = new Dictionary<Guid, MarkValue>(AllStated());
+        if (ground is not null)
+            project[Marks.GroundFrom.Guid] = new(true, Text: ground);
+        if (finished is { } yes)
+            project[Marks.SpotGradesFinished.Guid] = new(true, yes ? 1 : 0);
+        var model = Model(project);
+        Assert.Equal(sent, ProjectFacts.Read(model).Facts["grade_is"]?.GetValue<string>());
+        var screen = Screen(model);
+        Assert.Contains(screen.Fields, f => f.Mark == Marks.SpotGradesFinished);
+        Assert.Equal(ground == "Finished spot grades", SpotGrades.FinishedNotReadNow(screen, new SetupDraft()));
+        // a choice not saved yet decides it as the saved one would
+        var draft = new SetupDraft();
+        draft.Choose(Marks.GroundFrom, "Finished spot grades");
+        Assert.True(SpotGrades.FinishedNotReadNow(screen, draft));
+        Assert.Equal(SpotGrades.FinishedQuestion, SetupSteps.Question(screen.Fields.Single(f => f.Mark == Marks.SpotGradesFinished)));
+        // the checker's reasons name it as the add-in does (model_measurement test_building_words.HOST_TICKS)
+        Assert.Equal("Spot grades are the finished ground (no regrading near the house)", SpotGrades.FinishedQuestion);
+        Assert.Equal(FactTopics.Lot, FactTopics.Of(Marks.SpotGradesFinished));
+        // the Ground row's words follow the answer: stated finished, read as the finished set; No, the existing ground
+        Assert.Equal(finished, SpotGrades.PlainStated(screen, new SetupDraft()));
+        var state = SpotGrades.State(SpotKind.Plain, new SpotCounts(4, 0), finished, toposolidFinished: true);
+        if (finished == true)
+        {
+            Assert.Equal("4 placed", state);
+            // round 6: with the Toposolid not stated finished, the row says what the check will hold them to
+            Assert.Equal("4 placed, read only where \"Toposolid is finished ground\" is Yes or the phases show the finished ground",
+                         SpotGrades.State(SpotKind.Plain, new SpotCounts(4, 0), true, SpotGrades.ToposolidStated(screen, new SetupDraft())));
+            Assert.Equal("4 placed, not read while \"Toposolid is finished ground\" is No",
+                         SpotGrades.State(SpotKind.Plain, new SpotCounts(4, 0), true, false));
+            Assert.Equal(SpotGrades.ToposolidQuestion, screen.Fields.Single(f => f.Mark == Marks.ToposolidFinished).Label);
+            var topo = new SetupDraft();
+            topo.Choose(Marks.ToposolidFinished, "Yes");
+            Assert.True(SpotGrades.ToposolidStated(screen, topo));
+        }
+        else
+            Assert.Contains("height and stories need review", state, StringComparison.Ordinal);
+        Assert.Equal(finished == false, state.Contains("the existing ground", StringComparison.Ordinal));
+        // round 3: the marks' help names each button and choice whole, in quotes, as the form shows it
+        // in typographic quotes: a mark's help quotes the law alone in straight ones (HouseFactFieldsTests)
+        Assert.Contains("“Place spot grades” or “Place finished spot grades”", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("(Finished spot grades)", Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
+        // the grade plane whole, under both laws that define it (BCNYS 202, the height Revit checks; Ithaca §325-3B where
+        // zoning is checked): the ground at the exterior walls, and the lowest point out to 6 ft (or the lot line) where
+        // it slopes away
+        Assert.Contains("(Building Code 202; Ithaca zoning §325-3B where zoning is checked)", Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
+        Assert.Contains("its lowest point between the building and the lot line, or within 6 ft of the building where the lot line is more than 6 ft away",
+                        Marks.SpotGradesFinished.Description, StringComparison.Ordinal);
+        // both kinds of marker, as the pick card asks (SpotGrades.PickWords): 6 ft out for the Building Code's height
+        // (spots_bare), within 2 ft of each wall for zoning's grade plane (GOD-253)
+        Assert.Contains("one beyond each corner, at least 6 ft out both ways from the building's outermost edge, roof overhangs and balconies included",
+                        Marks.GroundFrom.Description, StringComparison.Ordinal);
+        // the 2 ft markers are the Building Code stories' (story_place's ground_wall_bare, each story's own walls), never
+        // promised as zoning's: off in Revit (GOD-235), and refusing the corner markers beside them (GOD-253)
+        Assert.Contains("one within 2 ft of every wall of every story, measured in plan (where an upper story overhangs: " +
+                        "outside its walls, and under it beside the walls below)", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ithaca zoning", Marks.GroundFrom.Description, StringComparison.Ordinal);
+        if (finished != true)       // round 2: the question named whole, in quotes, as the form asks it (#661)
+            Assert.Contains("\"" + SpotGrades.FinishedQuestion + "\"", state, StringComparison.Ordinal);
+        var answered = new SetupDraft();
+        answered.Choose(Marks.SpotGradesFinished, "Yes");
+        Assert.True(SpotGrades.PlainStated(screen, answered));
+    }
+
     // ---- review round 2 -------------------------------------------------------------------------------------------
 
     /// <summary>R2 #1: the form calls a fact set exactly when the check reads it: the ground's words in any case (as

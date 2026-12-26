@@ -1039,7 +1039,7 @@ project_information:
   why: the lot's street edge (Revit's internal feet)
 - mark: 'Gordium: Ground from'
   value: Finished spot grades
-  why: the finished ground (the graded pad), drawn as four spot grades
+  why: the finished ground (the graded pad), drawn as four finished spot grades
 - mark: 'Gordium: Stories'
   value: 3
   why: three stories
