@@ -328,6 +328,8 @@ STOPS = {
                          "isn't known",
     "ground_wall_bare": "{count} wall(s) of the building have no spot grade within 2 ft: the ground there, and so the "
                         "grade plane, isn't known",
+    "levels_ground_bare": "{count} wall(s) of the building lack a spot grade within 2 ft outside each end: the "
+                          "lowest and highest ground around the building aren't known",
     "place_no_rooms": "no story has rooms with a floor elevation",
     "place_description": "the model isn't read whole ({reasons}): a story may be missing",
     "place_levels_not_all": "the model doesn't list every one of its levels (one with nothing drawn on it, an open "
