@@ -467,6 +467,52 @@ public sealed class GroundTests
         Assert.Equal(why, read.Evidence[FakeHouse.Uid("d1")]![InteriorReader.GroundNotRead]!.GetValue<string>());
     }
 
+    /// <summary>Live session 11: a twelve-unit's Model Lines beside D21, flat at the ground 1 ft out, the ground falling
+    /// away, were taken for something standing over the ground (a model line's category is its line style, a
+    /// subcategory: never Lines, which the readers already pass over). Anything with no body (the Revit layer's Bodiless: only
+    /// curves and points) never stands over it: d1's ground and landing are read. A 3 ft wall in the same place, a body,
+    /// still refuses.</summary>
+    [Theory]
+    [InlineData(true, 0.0)]
+    [InlineData(false, 3.0)]
+    public void A_model_line_beside_a_door_never_stands_over_the_ground_a_wall_still_does(bool line, double height)
+    {
+        const double fall = 1.0 / 12;
+        var read = DoorOn((_, y) => -(y - 25.5) * fall, ys: [25.5], also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            var at = MarkerBy(h, fall, gradeMarker: false);
+            var thing = line
+                ? at with { UniqueId = "line-1", BuiltInCategory = "INVALID", Name = "Model Lines", Bodiless = true }   // a line style's own
+                : at with { UniqueId = "wall-9", BuiltInCategory = "OST_Walls", Name = "Garden wall",
+                            Box = new RevitBox(at.Box!.Min, at.Box.Max + (h.Fake.Place(0, 0, height) - h.Fake.Place(0, 0, 0))) };
+            h.Openings[i] = h.Openings[i] with { Around = [thing] };
+        });
+        Assert.Equal(line, Ground(read, "d1") is not null);
+        Assert.Equal(line, LandingLow(read) is not null);
+        if (!line)
+            Assert.Contains("\"Garden wall\" stands over the ground outside it", InteriorReader.GroundsNotRead(read)[FakeHouse.Uid("d1")]);
+    }
+
+    /// <summary>Live session 11: a door between two rooms was traced as "its room's floor isn't read". Each refusal for
+    /// want of its room says what it is: a room on each side (a porch or a deck drawn as a Room may be one, so never
+    /// "no outside wall", review), from no room, or its one room's floor not read (a room not read: "r-a" isn't one).</summary>
+    [Theory]
+    [InlineData("r-a", "r-b", "it has a room on each side, so no ground outside it is read")]
+    [InlineData(null, null, "it opens from no room, so which side of its wall is outside isn't known")]
+    [InlineData("r-a", "r-a", "its room's floor isn't read, so which side of its wall is outside isn't known")]
+    [InlineData("r-a", null, "its room's floor isn't read, so which side of its wall is outside isn't known")]
+    public void A_door_with_no_room_of_its_own_is_traced_as_it_is(string? from, string? to, string want)
+    {
+        var read = DoorOn((_, _) => 0, also: h =>
+        {
+            var i = h.OpeningIndex("d1");
+            h.Openings[i] = h.Openings[i] with { FromRoom = from, ToRoom = to };
+        });
+        Assert.Null(Ground(read, "d1"));
+        Assert.Equal(want, InteriorReader.GroundsNotRead(read)[FakeHouse.Uid("d1")]);
+    }
+
     /// <summary>A refusal before the ground outside is looked at is traced too (review round 1 of #743): the ground not
     /// stated to be the finished ground, so the set's own why, for an escape window and for d1, a door no escape opening
     /// (no note is said for it).</summary>

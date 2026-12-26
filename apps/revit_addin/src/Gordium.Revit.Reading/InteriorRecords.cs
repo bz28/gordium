@@ -345,6 +345,13 @@ public sealed record NearbyElement(string UniqueId, string BuiltInCategory, stri
     /// (<see cref="GroundReader"/>); the readers round a room keep a marker as they find it, only ever toward review.</summary>
     public bool GradeMarker { get; init; }
 
+    /// <summary>The element has no body (GOD-262, live session 11: a twelve-unit's Model Lines beside a door were taken for
+    /// something standing over the ground, so its ground wasn't read): a model line, or anything whose geometry at every
+    /// detail level is only curves and points, with no solid of any volume or face and no mesh (the Revit layer's
+    /// <c>Bodiless</c>). Its geometry empty, not given or not read is a body. Read by the ground outside an opening alone (<see cref="GroundReader"/>), set where an opening's
+    /// surroundings are read.</summary>
+    public bool Bodiless { get; init; }
+
     /// <summary>Over a room (<see cref="RoomRecord.Over"/>): the faces of what of the element lies in the room's band, from
     /// just above its floor to 80 in up (each of its solids intersected with that slab over the room's box,
     /// <c>BooleanOperationsUtils.ExecuteBooleanOperation</c>, Intersect; empty when none of it does). Null when not
