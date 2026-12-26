@@ -192,9 +192,10 @@ public static class SpotGrades
     /// <summary>The picking card's words under its title.</summary>
     public const string PickWords = "On the top of a Toposolid, in a plan or 3D view: each click places a marker at the ground's " +
                                     "elevation. Place them around the building: one beyond each corner, at least 6 ft out both ways from the " +
-                                    "building's outermost edge, roof overhangs and balconies included, and one within 2 ft of every " +
-                                    "wall of every story, measured in plan (where an upper story overhangs: outside its walls, and under " +
-                                    "it beside the walls below). Floors, decks and patios aren't the ground; click the ground outside the walls. " +
+                                    "building's outermost edge, roof overhangs and balconies included, and one within 2 ft of each end of every " +
+                                    "outside wall, measured in plan: one just outside a corner serves both walls meeting there. An upper " +
+                                    "story's walls need their own only where they overhang the ground (outside them, and under the overhang " +
+                                    "beside the walls below too). Floors, decks and patios aren't the ground; click the ground outside the walls. " +
                                     MarkerHeight;
 
     /// <summary>What a marker's own height counts for: nothing. Each check re-takes it from the ground under the

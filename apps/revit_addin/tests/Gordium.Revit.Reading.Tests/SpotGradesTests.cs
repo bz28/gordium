@@ -44,12 +44,17 @@ public sealed class SpotGradesTests
         // ground round the building, 6 ft out: building_height._sides_bare)
         Assert.DoesNotContain("each wall", SpotGrades.State(SpotKind.Finished, SpotCounts.None), StringComparison.Ordinal);
         Assert.Contains("6 ft out", SpotGrades.PickWords, StringComparison.Ordinal);
-        // the 2 ft markers are the Building Code stories' (story_place's ground_wall_bare: each story's own walls, an
-        // overhang's too), never promised as Ithaca zoning's: zoning is off in Revit (GOD-235) and refuses its grade
-        // plane with the corner markers beside them (GOD-253, which adds its clause when zoning turns on)
-        // and the walls under an overhang keep theirs, under it (story_place: outside each story's own outline)
-        Assert.Contains("one within 2 ft of every wall of every story, measured in plan (where an upper story overhangs: " +
-                        "outside its walls, and under it beside the walls below)", SpotGrades.PickWords, StringComparison.Ordinal);
+        // the 2 ft markers are the Building Code stories' (story_place._bare_walls, GOD-258: a marker near each end of
+        // every wall, but an upper wall's stretches over a lower story or on its wall's line), never promised as Ithaca
+        // zoning's: zoning is off in Revit (GOD-235) and refuses its grade plane with the corner markers beside them
+        // (GOD-253, which adds its clause when zoning turns on). The walls under an overhang keep theirs, under it, and
+        // a cantilever's walls need their own (story_place: outside each story's own outline)
+        Assert.Contains("one within 2 ft of each end of every outside wall, measured in plan: one just outside a corner serves " +
+                        "both walls meeting there. An upper story's walls need their own only where they overhang the ground " +
+                        "(outside them, and under the overhang beside the walls below too).", SpotGrades.PickWords, StringComparison.Ordinal);
+        // never one marker per wall (GOD-251: one spot along a long wall leaves its far end's ground unknown), nor every
+        // wall of every story (GOD-258: a set-back upper floor's walls stand on no ground)
+        Assert.DoesNotContain("of every wall of every story", SpotGrades.PickWords, StringComparison.Ordinal);
         // never "click outside the building": the ground under an overhang is the walls below's own
         Assert.Contains("click the ground outside the walls.", SpotGrades.PickWords, StringComparison.Ordinal);
         Assert.DoesNotContain("click outside the building", SpotGrades.PickWords, StringComparison.Ordinal);
