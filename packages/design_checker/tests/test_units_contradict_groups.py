@@ -546,6 +546,20 @@ def test_r2_beside_a_house_use_with_three_or_more_units_in_one_building_is_not_a
     for values, more in rows:
         got = decide(values, {**R3, **more, "occupancy_groups": ["R-2"]}, _interior())
         assert got["code"] == code_scope.BUILDING, got["why"]
+    # townhouse units stated R-2, or attached units whose kind isn't stated: the use against the group, as before
+    for more in ({"townhouse_units": True}, {}):
+        got = decide({"use": "one_family_attached", "attached_units_in_building": 4},
+                     {**R3, **more, "occupancy_groups": ["R-2"]}, _interior())
+        assert got["ask_headline"] == code_scope.USE_GROUP_CONFLICT, (more, got["why"])
+    # a house of another use with 4 attached units stated, or counts that disagree: the use against the group, as
+    # before (review round 4)
+    for values, more in (({"use": "one_family_detached", "attached_units_in_building": 4}, {"townhouse_units": True}),
+                         ({"use": "one_family_semi_detached", "attached_units_in_building": 4}, {}),
+                         ({"use": "two_family", "dwelling_units": 5, **ADU_ATTACHED}, {}),
+                         ({"use": "one_family_attached", "attached_units_in_building": 4, "dwelling_units": 4},
+                          {"townhouse_units": False})):
+        got = decide(values, {**R3, **more, "occupancy_groups": ["R-2"]}, _interior())
+        assert got["ask_headline"] == code_scope.USE_GROUP_CONFLICT, (values, got["why"])
     # a one-family dwelling stated R-2 is still the use against the group
     got = decide({"use": "one_family_detached"}, {**R3, "occupancy_groups": ["R-2"]}, _interior())
     assert got["ask_headline"] == code_scope.USE_GROUP_CONFLICT

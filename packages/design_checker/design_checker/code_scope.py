@@ -1737,8 +1737,15 @@ def _decide(values: dict, building: dict | None, uses=None, place=None, interior
         return _answer(None, f"the use {value_words(use)} isn't one Gordium knows: correct {MARK['use']}",
                        ["R101.2"], used, f"correct the use ({MARK['use']})")
     groups = facts.get("occupancy_groups") or []
-    counted = stated_building_units(values)
-    r2_agrees = "R-2" in groups and counted is not None and counted[0] >= 3
+    # Group R-2 agrees with a house use only where every stated count puts 3 or more dwelling units in one building
+    # (review rounds 3 and 4): attached units stated not townhouse units (a townhouse is the Residential Code's,
+    # R101.2 item 3), the lot's own one dwelling unit; or a two-family dwelling and its one attached ADU
+    du, au = values.get("dwelling_units"), values.get("attached_units_in_building")
+    r2_agrees = "R-2" in groups and (
+        (use == ATTACHED and facts.get("townhouse_units") is False and type(au) in (int, float) and au >= 3
+         and du in (None, 1)) or
+        (use == "two_family" and values.get("accessory_dwelling_unit") is True and values.get("adu_detached") is False
+         and values.get("adus_on_parcel") in (None, 1) and du in (None, 2) and au in (None, 3)))
     if any(g != "R-3" for g in groups):
         # Group R-2 beside a house use whose stated units put 3 or more in one building (attached units that are not
         # townhouse units, a two-family dwelling and its attached ADU) is what BCNYS 310.3 asks: no conflict (review
