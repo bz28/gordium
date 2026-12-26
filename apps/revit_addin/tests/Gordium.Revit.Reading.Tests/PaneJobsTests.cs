@@ -91,44 +91,44 @@ public sealed class PaneJobsTests
             // every section of rules to check by hand with an open place is counted, none twice
             Assert.Equal(hand.All.Count(s => s.Places.Count > 0), jobs.Counts.Sections);
             Assert.Equal(jobs.Counts.Checklist + jobs.Counts.Questions + jobs.Counts.Fixes, jobs.Counts.NeedsInput);
-            Assert.Equal(jobs.Counts.NeedsInput + jobs.Counts.Review, jobs.Counts.ToDo);
             Assert.Equal(cards.Where(c => PaneJobs.JobOf(c) == Job.Question).Select(c => c.Key).Distinct().Count(), jobs.Counts.Questions);
         }
     }
 
     /// <summary>The buttons are one row, in GOD-20's order (Fail, Needs input, Architect review, Pass, then All), counting
-    /// jobs; each job's button shows exactly the results asking one of its jobs, every fail too (safety rule 2); the old
-    /// names are gone.</summary>
+    /// rules (GOD-121); each job's button shows every open place of exactly its rules, every fail too (safety rule 2); the
+    /// old names are gone.</summary>
     [Fact]
-    public void Each_jobs_button_filters_the_same_tree_to_its_own_results_and_every_fail()
+    public void Each_jobs_button_filters_the_same_tree_to_its_own_rules_and_every_fail()
     {
         Assert.Equal([PaneFilter.Fail, PaneFilter.NeedsInput, PaneFilter.Review, PaneFilter.Pass, PaneFilter.All], PaneTree.Filters);
         Assert.Equal([Job.Checklist, Job.Question, Job.Fix], PaneTree.JobsOf(PaneFilter.NeedsInput));
         Assert.Equal([Job.Review], PaneTree.JobsOf(PaneFilter.Review));
         // its hover says what it holds: the calls, the open questions about the law and the rules to check by hand, by section
-        foreach (var held in new[] { "leaves the decision to you", "questions where the law reads more than one way", "by section" })
+        foreach (var held in new[] { "leaves the decision to you", "where the law reads more than one way", "by section" })
             Assert.Contains(held, PaneTree.FilterTip(PaneFilter.Review), StringComparison.Ordinal);
         foreach (var (name, m) in Real())
         {
             var jobs = PaneJobs.Of(m.Views!);
             var bar = Layout(m, new HashSet<string>()).OfType<FilterBarEntry>().Single();
-            Assert.Equal(jobs.Counts, bar.Jobs);
-            Assert.Equal($"Needs input {jobs.Counts.NeedsInput}", PaneTree.ChipWords(PaneFilter.NeedsInput, bar.Counts, bar.Jobs));
-            Assert.Equal($"Architect review {jobs.Counts.Review}", PaneTree.ChipWords(PaneFilter.Review, bar.Counts, bar.Jobs));
-            var said = string.Join(" | ", PaneTree.Filters.Select(f => PaneTree.ChipWords(f, bar.Counts, bar.Jobs)));
+            var work = m.Views!.Work;
+            Assert.Equal($"? Needs input {work.NeedsInput.Count}", PaneTree.ChipWords(PaneFilter.NeedsInput, bar.Counts));
+            Assert.Equal($"✎ Architect review {work.ForReview.Count}", PaneTree.ChipWords(PaneFilter.Review, bar.Counts));
+            var said = string.Join(" | ", PaneTree.Filters.Select(f => PaneTree.ChipWords(f, bar.Counts)));
             foreach (var old in new[] { "Fixes", "Your call", "Questions", "Checklist", "Check by hand" })
                 Assert.DoesNotContain(old, said, StringComparison.Ordinal);
             var fails = m.Views!.Code.SelectMany(RowsUnder).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).ToHashSet();
             foreach (var f in PaneTree.Filters.Where(f => PaneTree.JobsOf(f) is not null))
             {
-                var mine = PaneTree.JobsOf(f)!;
+                var rules = PaneTree.FilterRules(f, work)!;
+                var ruleOf = m.Views.Code.SelectMany(RowsUnder).ToDictionary(r => r.Id, r => r.RuleKey);
                 var shown = Layout(m, AllOpen(m, f)).OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet();
-                Assert.All(shown, id => Assert.True(fails.Contains(id) || jobs.AsksAny(id, mine), $"{name} {f}: {id}"));
+                Assert.All(shown, id => Assert.True(fails.Contains(id) || rules.Contains(ruleOf[id]) || work.Fails.Contains(ruleOf[id]), $"{name} {f}: {id}"));
                 Assert.True(fails.IsSubsetOf(shown), $"{name} {f}: a fail hidden");
-                var asking = jobs.RowJobs.Where(kv => kv.Value.Overlaps(mine)).Select(kv => kv.Key)
-                                 .Where(id => m.Views.Code.SelectMany(RowsUnder).Any(r => r.Id == id)).ToHashSet();
-                Assert.True(asking.IsSubsetOf(shown), $"{name} {f}: {asking.Except(shown).Count()} results asking it not shown");
-                Assert.Equal(PaneTree.JobCount(f, jobs.Counts) > 0, asking.Count > 0);
+                // every open place of each of its rules is listed (nothing reachable under All alone)
+                var open = jobs.RowJobs.Keys.Where(ruleOf.ContainsKey).Where(id => rules.Contains(ruleOf[id])).ToHashSet();
+                Assert.True(open.IsSubsetOf(shown), $"{name} {f}: {open.Except(shown).Count()} open places of its rules not shown");
+                Assert.Equal(PaneTree.FilterCount(f, bar.Counts) > 0, open.Count > 0);
             }
         }
     }
@@ -182,7 +182,7 @@ public sealed class PaneJobsTests
                 Assert.Equal(PaneTree.AskOf(jobs, e.Row.Row.Id), mark.Ask);
                 var text = PaneTree.StatusText(mark, false);
                 Assert.DoesNotContain(PaneTree.Word(RowStatus.NeedsYou), text, StringComparison.Ordinal);
-                Assert.StartsWith(PaneTree.Icon(mark.Status) + " ", text, StringComparison.Ordinal);
+                Assert.StartsWith(PaneTree.IconOf(mark) + " ", text, StringComparison.Ordinal);
                 if (mark.Ask is { } j)
                 {
                     said.Add(j);
@@ -191,7 +191,8 @@ public sealed class PaneJobsTests
                     Assert.Equal(j == Job.Fix && jobs.GordiumFix.Contains(e.Row.Row.Id), mark.Limit);
                 }
                 else
-                    Assert.Equal($"{PaneTree.Icon(mark.Status)} {(mark.Status == RowStatus.NeedsYou ? PaneTree.ToDoWord : PaneTree.Word(mark.Status))}", text);
+                    // a grey row the checker decided says what it is (GOD-121): "○ Doesn't apply", "= Met as you stated"
+                    Assert.Equal($"{PaneTree.IconOf(mark)} {(mark.Status == RowStatus.NeedsYou ? PaneTree.ToDoWord : PaneTree.WhyWord(mark) ?? PaneTree.Word(mark.Status))}", text);
             }
             // a call's row says "Architect review", never "Check by hand" or "Your call"
             Assert.Contains(Job.Review, said);
@@ -290,24 +291,27 @@ public sealed class PaneJobsTests
         Assert.Equal(PaneFilter.Review, PaneTree.FilterOf(Job.Review));
     }
 
-    /// <summary>The pane's line counts jobs and keeps what isn't checked; the Summary's (no jobs) is the rule line as before.</summary>
+    /// <summary>GOD-121: the pane's line and the Summary's are one, in rules: each filter's count its button's.</summary>
     [Fact]
-    public void The_panes_line_counts_jobs_and_the_summarys_keeps_rules()
+    public void The_panes_line_and_the_summarys_are_one_in_rules()
     {
         foreach (var (name, m) in Real())
         {
             var jobs = PaneJobs.Of(m.Views!).Counts;
-            var pane = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), jobs: true);
+            var pane = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0));
             var summary = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0));
             Assert.Equal(summary.Title, pane.Title);
             Assert.Equal(summary.Status, pane.Status);
             Assert.Equal(CalmPane.CountLine(m.Views!.Work), summary.Line);
-            // the counts add up on screen (Ben, 2026-12-20): "N to do" is exactly Needs input's and Architect review's
-            // buttons added, the law sections of rules to check by hand among them, never said apart
-            Assert.Matches($@"(^| · ){jobs.NeedsInput + jobs.Review} to do( · |$)", pane.Line);
-            Assert.DoesNotContain(" to review", pane.Line, StringComparison.Ordinal);   // never the sections said apart ("N sections to review": counted twice)
+            // GOD-121: the line says each filter's rules as its button does, never "N to do"
+            var buttons = PaneTree.Buttons(m.Views.Work);
+            if (buttons.NeedsYou > 0)
+                Assert.Matches($@"(^| · )({buttons.NeedsYou}|{RuleCounts.RulesWords(buttons.NeedsYou)}) needs? input( · |$)", pane.Line);
+            if (buttons.ByHand > 0)
+                Assert.Matches($@"(^| · )({buttons.ByHand}|{RuleCounts.RulesWords(buttons.ByHand)}) for architect review( · |$)", pane.Line);
+            Assert.DoesNotContain(" to do", pane.Line, StringComparison.Ordinal);
             if (m.Views.Work.Fails.Count > 0)
-                Assert.StartsWith($"{m.Views.Work.Fails.Count} fail", pane.Line, StringComparison.Ordinal);
+                Assert.StartsWith(RuleCounts.RulesWords(m.Views.Work.Fails.Count), pane.Line, StringComparison.Ordinal);
             Assert.DoesNotContain("wait on you", pane.Line, StringComparison.Ordinal);
             Console.WriteLine($"{name}: {pane.Line} | buttons {jobs}");
         }
@@ -336,9 +340,9 @@ public sealed class PaneJobsTests
             Assert.Equal(before.Counts, after.Counts);
             Assert.Equal(before.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))),
                          after.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))));
-            var ticked = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true);
+            var ticked = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks);
             Assert.Equal(CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0)).Title, ticked.Title);
-            Assert.Contains($"{RuleCounts.RulesWords(done.Count)} reviewed by you", ticked.Line, StringComparison.Ordinal);
+            Assert.Contains($"({done.Count} reviewed by you)", ticked.Line, StringComparison.Ordinal);
             // under Architect review, opened, every place ticked is still listed (in "Reviewed by you")
             var open = AllOpen(m, PaneFilter.Review);
             var lay = CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
@@ -352,38 +356,28 @@ public sealed class PaneJobsTests
         }
     }
 
-    /// <summary>Review round 2 of A4: with only ticked rules open, the line still says them, never a Needs review explained
-    /// by its passes alone.</summary>
+    /// <summary>Review round 2 of A4: rules ticked Reviewed stay open and counted, said beside Architect review's count
+    /// (GOD-30; GOD-121: in rules, the button's count).</summary>
     [Fact]
     public void Rules_ticked_done_but_open_are_always_said()
     {
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
-        Assert.Equal("2 rules reviewed by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 2));
-        Assert.Equal("1 rule reviewed by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 1));
-        // one left to review and one done: both said
-        Assert.Equal("1 to do · 1 rule reviewed by you", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }, reviewDone: 1));
+        Assert.Equal("2 rules for architect review (2 reviewed by you)", CalmPane.CountLine(work, 2));
+        Assert.Equal("2 rules for architect review (1 reviewed by you)", CalmPane.CountLine(work, 1));
+        Assert.Equal("2 rules for architect review", CalmPane.CountLine(work));
     }
 
-    /// <summary>The counts add up on screen (Ben, 2026-12-20; it replaces GOD-20's "N to do · M sections to check by
-    /// hand"): "N to do" is exactly the Needs input and Architect review buttons' counts added, the law sections of rules
-    /// to check by hand among them, each once, never said apart, counted twice or left out.</summary>
+    /// <summary>GOD-121: the line says each filter's count as its button does, in rules, never "N to do".</summary>
     [Fact]
-    public void The_lines_to_do_is_the_two_job_buttons_added()
+    public void The_line_says_each_filters_rules_as_its_button()
     {
-        var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2", "r3" }, new HashSet<string>(),
-                                [new RuleTally(Verdict.Complies, 11, 11)]);
-        Assert.Equal("5 to do", PaneJobs.Line(work, JobCounts.Zero with { Fixes = 1, Review = 4, Pass = 11, Sections = 3 }));
-        Assert.Equal("1 to do", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11, Sections = 1 }));
-        Assert.Equal("1 to do", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }));
-        Assert.Equal("2 to do · 1 rule reviewed by you",
-                     PaneJobs.Line(work, JobCounts.Zero with { Review = 2, Pass = 11, Sections = 2 }, reviewDone: 1));
-        var buttons = JobCounts.Zero with { Checklist = 2, Questions = 3, Fixes = 4, Review = 9, Sections = 5 };
-        Assert.Equal($"{PaneTree.JobCount(PaneFilter.NeedsInput, buttons) + PaneTree.JobCount(PaneFilter.Review, buttons)} to do",
-                     PaneJobs.Line(work, buttons));
-        var counts = JobCounts.Zero with { Checklist = 1, Questions = 2, Fixes = 3, Review = 9, Sections = 5 };
-        Assert.Equal(counts.ToDo, counts.Items + counts.Sections);
-        Assert.Equal(10, counts.Items);
+        var work = new RuleWork(new HashSet<string> { "f" }, 3, new HashSet<string> { "q1", "q2" }, new HashSet<string> { "r1", "r2", "r3" },
+                                new HashSet<string>(), [new RuleTally(Verdict.Complies, 11, 11)]);
+        var buttons = PaneTree.Buttons(work);
+        Assert.Equal($"1 rule fails · {PaneTree.FilterCount(PaneFilter.NeedsInput, buttons)} need input · " +
+                     $"{PaneTree.FilterCount(PaneFilter.Review, buttons)} for architect review", CalmPane.CountLine(work));
+        Assert.Equal("1 rule needs input", CalmPane.CountLine(work with { Fails = new HashSet<string>(), FromYou = new HashSet<string> { "q" }, ByHand = new HashSet<string>() }));
     }
 
     /// <summary>An answer that tells nothing apart (an older checker) asks nothing to put in the model; review round 1 of
@@ -401,8 +395,11 @@ public sealed class PaneJobsTests
         Assert.All(jobs.RowJobs.Values, j => Assert.Equal([Job.Review], j));
         Assert.Equal(0, jobs.Counts.NeedsInput);
         Assert.Equal(waiting.Select(r => r.RuleKey).Distinct().Count(), jobs.Counts.Review);
-        Assert.Contains("need review", PaneJobs.Line(v.Work, jobs.Counts), StringComparison.Ordinal);
-        Assert.DoesNotContain("to do", PaneJobs.Line(v.Work, jobs.Counts), StringComparison.Ordinal);
+        Assert.Contains("for architect review", CalmPane.CountLine(v.Work), StringComparison.Ordinal);
+        Assert.DoesNotContain("input", CalmPane.CountLine(v.Work), StringComparison.Ordinal);
+        // its rules are Architect review's (GOD-121), none under Needs input
+        Assert.Empty(PaneTree.FilterRules(PaneFilter.NeedsInput, v.Work)!);
+        Assert.Equal(v.Work.FromYou.Count + v.Work.ByHand.Count, PaneTree.FilterRules(PaneFilter.Review, v.Work)!.Count);
     }
 
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));

@@ -107,13 +107,18 @@ public static class FactTopics
 
     /// <summary>Whether a field holds an answer, chosen here or saved (a blank is not answered). A field with choices
     /// holds one only as one of its choices (<see cref="ChooseMenu.Held"/>, what its switch or menu shows: review round
-    /// 1, words Revit holds that match no choice counted as answered beside a blank toggle); a typed
-    /// field (a number, a length, words) holds what it says.</summary>
+    /// 1, words Revit holds that match no choice counted as answered beside a blank toggle); a many-answer field (the
+    /// occupancy groups, and those before a change) holds one when its text reads as groups, every one a choice
+    /// (<see cref="SetupFacts.Reads"/>: "B, R-3"); a typed field (a number, a length, words) holds what it says.</summary>
     public static bool Answered(SetupField field, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(draft);
-        var held = field.Choices.Count > 0 ? ChooseMenu.Held(field) : field.Current;
+        // a many-answer field holds a list ("B, R-3"), which is no single choice: read as the groups it is (orchestrator
+        // review round 5 of #666: two saved groups counted as not answered); words that aren't groups still count as not
+        var held = field.Many
+            ? field.Current is { } c && SetupFacts.Reads(field.Mark, c, field.Choices) ? c : null
+            : field.Choices.Count > 0 ? ChooseMenu.Held(field) : field.Current;
         return (draft.Chosen(field.Mark) ?? held) is { Length: > 0 };
     }
 

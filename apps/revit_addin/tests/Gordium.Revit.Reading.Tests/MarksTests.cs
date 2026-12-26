@@ -335,7 +335,10 @@ public sealed class MarksTests
         var info = new ProcessStartInfo(Env.Python)
         {
             WorkingDirectory = Env.Repo, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+            StandardOutputEncoding = new System.Text.UTF8Encoding(false),       // as PythonOnce (GOD-239)
+            StandardErrorEncoding = new System.Text.UTF8Encoding(false),
         };
+        info.Environment["PYTHONIOENCODING"] = "utf-8";
         info.ArgumentList.Add("-c");
         info.ArgumentList.Add(code);
         using var p = Process.Start(info)!;
