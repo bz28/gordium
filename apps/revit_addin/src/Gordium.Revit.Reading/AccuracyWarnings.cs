@@ -48,9 +48,11 @@ public static class AccuracyWarnings
 
     /// <summary>What a grade line that reads the existing ground means in Revit, said under it (orchestrator round 2 of GOD-122,
     /// F5: the checker's "Set grade…" beside it is Rhino's; round 3, F8: only what the architect can do in the add-in, which
-    /// since GOD-218 (#710, #713) places finished spot grades and states plain ones finished; in main's words: building
-    /// height and stories need review, a typed story count too, since the measuring refuses it on ground not finished;
-    /// round 4's narrowing, F13, withdrawn after the merge of #713). Null for any other line.</summary>
+    /// since GOD-218 (#710, #713) places finished spot grades and states plain ones finished; in main's words, a safe
+    /// summary that may over-warn, never under-warn: building height and stories need review. The zoning count
+    /// ("Gordium: Stories"), typed or not, is marked missing while the ground isn't finished; a typed state count
+    /// ("Gordium: Stories above grade plane") still stands. Round 4's narrowing, F13, withdrawn after the merge of #713;
+    /// the exact wording per count is GOD-260). Null for any other line.</summary>
     public static string? HowTo(string line)
     {
         ArgumentNullException.ThrowIfNull(line);

@@ -81,8 +81,8 @@ public sealed class AccuracyWarningsTests
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo(existing));
         Assert.Equal(AccuracyWarnings.FinishedHowTo, AccuracyWarnings.HowTo("Ground: 3 spot grades (existing)"));
         // what the architect can do in the add-in (round 3, F8; since GOD-218, #710 and #713: place finished spot grades, or
-        // state plain ones finished); in main's words, height and stories (a typed count too: the measuring refuses it on
-        // ground not finished, so round 4's narrowing is withdrawn)
+        // state plain ones finished); in main's words, height and stories, a safe summary: the zoning count, typed or not,
+        // is marked missing while the ground isn't finished, a typed state count still stands (exact words: GOD-260)
         Assert.Equal("These spot grades are the existing ground, so building height and stories need review: " +
                      "choose Finished spot grades and place them (Project details, More facts, Lot and site).", AccuracyWarnings.FinishedHowTo);
         // plain spot grades not stated as finished (GOD-218's label): the line warns, with the two ways to settle it
@@ -96,7 +96,7 @@ public sealed class AccuracyWarningsTests
         foreach (var how in new[] { AccuracyWarnings.FinishedHowTo, AccuracyWarnings.UnstatedHowTo })
         {
             Assert.DoesNotContain("can't place", how, StringComparison.Ordinal);      // #710: the add-in places them
-            Assert.DoesNotContain("worked out from the ground", how, StringComparison.Ordinal);   // a typed count waits too
+            Assert.DoesNotContain("worked out from the ground", how, StringComparison.Ordinal);   // the broad summary: never under-warns
         }
         // round 4, F15: the hover names plain spot grades only where a line says them
         Assert.Equal(AccuracyWarnings.SpotsTip, AccuracyWarnings.TipOf([existing]));

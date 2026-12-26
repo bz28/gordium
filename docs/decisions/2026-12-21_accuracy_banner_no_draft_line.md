@@ -22,8 +22,10 @@ GOD-122, decided by Ben on 2026-12-21 (Dec 21 readiness batch, GOD-118).
    house)" Yes, or choose Finished spot grades and place them."; "(existing)" gets "These spot grades are the existing
    ground, so building height and stories need review: choose Finished spot grades and place
    them (Project details, More facts, Lot and site)." In main's words (the Ground from mark's): building height and stories
-   need review, a typed story count too, since the measuring refuses it on ground not finished (round 4's narrowing to
-   "stories worked out from the ground" withdrawn after the merge of #713).
+   need review, a safe summary that may over-warn but never under-warns. The zoning count ("Gordium: Stories"), typed or
+   not, is marked missing while the ground isn't finished; a typed state count ("Gordium: Stories above grade plane")
+   still stands, never checked against the ground. Round 4's narrowing to "stories worked out from the ground" was
+   withdrawn after the merge of #713; saying exactly which count waits is GOD-260.
 2. **The grade line is true of a Revit check.** The add-in sends the model's spot grades as the site description's
    grade, and the measuring puts them in the facts the header reads. No spot grades sent: "Grade: not set". Finished
    spot grades (Gordium: Ground from = Finished spot grades): "3 finished spot grades you placed (your statement of the
